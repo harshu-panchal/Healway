@@ -85,6 +85,17 @@ adminSettingsSchema.statics.getSettings = async function () {
   if (!settings) {
     settings = await this.create({});
   } else {
+    // One-time rename: records created before the RefNex rebrand still hold the old default name.
+    // Only that exact default is replaced, so a name chosen in Admin > Branding is never overwritten.
+    if (settings.platformSettings?.name === 'Healway') {
+      settings.platformSettings.name = 'RefNex';
+      if (!settings.platformSettings.tagline) {
+        settings.platformSettings.tagline = 'The Future of Doctor Referrals';
+      }
+      settings.markModified('platformSettings');
+      await settings.save();
+    }
+
     // If we have more than one, clean up others to avoid non-deterministic behavior
     // This is a self-healing measure to ensure only ONE settings record exists
     const count = await this.countDocuments();

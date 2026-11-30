@@ -23,6 +23,7 @@ import {
   IoAddOutline,
   IoSearchOutline,
 } from 'react-icons/io5'
+import { FaStethoscope, FaUserMd } from 'react-icons/fa'
 import { useToast } from '../../../contexts/ToastContext'
 import { getAuthToken } from '../../../utils/apiClient'
 import {
@@ -1197,13 +1198,13 @@ const DoctorLogin = ({ embedded = false, initialMode, initialRole = 'patient' })
       {/* Main Content - Centered on mobile */}
       <main className={embedded ? 'flex flex-col items-center justify-start' : 'flex flex-1 flex-col items-center justify-center px-4 py-6 sm:px-6 sm:py-8'}>
         {/* Form Section - Centered with max width */}
-        <div className={embedded ? 'w-full max-w-2xl mx-auto rounded-3xl bg-white p-6 shadow-2xl sm:p-8' : 'w-full max-w-md mx-auto'}>
+        <div className={embedded ? 'w-full' : 'w-full max-w-md mx-auto'}>
           {/* Title */}
-          <div className="mb-8 text-center">
-            <h2 className="text-3xl font-bold text-slate-900 mb-2">
-              {isLogin ? 'Welcome Back' : 'Create Your Account'}
+          <div className="mb-7 text-center md:text-left">
+            <h2 className="mb-1.5 text-2xl font-bold tracking-tight text-secondary sm:text-3xl">
+              {isLogin ? 'Welcome back' : 'Create your account'}
             </h2>
-            <p className="text-sm text-slate-600 leading-relaxed">
+            <p className="text-sm leading-relaxed text-slate-500">
               {isLogin
                 ? `Sign in to your ${roleLabel} account to continue.`
                 : `Join ${appName} as a ${roleLabel} to get started.`}
@@ -1211,16 +1212,16 @@ const DoctorLogin = ({ embedded = false, initialMode, initialRole = 'patient' })
           </div>
 
           {/* Login/Signup Mode Toggle */}
-          <div className="mb-6 flex items-center justify-center">
-            <div className="relative flex items-center gap-1 rounded-2xl bg-slate-100 p-1.5 shadow-inner w-full max-w-xs">
+          <div className="mb-4 flex items-center justify-center">
+            <div className="relative flex w-full items-center gap-1 rounded-xl bg-slate-100 p-1">
               {/* Sliding background indicator */}
               <motion.div
                 layoutId="loginSignupToggle"
-                className="absolute rounded-xl bg-primary shadow-md shadow-[#1B9A2F]/15"
+                className="absolute rounded-lg bg-white shadow ring-1 ring-slate-200"
                 style={{
-                  left: isLogin ? '0.375rem' : 'calc(50% + 0.1875rem)',
-                  width: 'calc(50% - 0.5625rem)',
-                  height: 'calc(100% - 0.75rem)',
+                  left: isLogin ? '0.25rem' : 'calc(50% + 0.125rem)',
+                  width: 'calc(50% - 0.375rem)',
+                  height: 'calc(100% - 0.5rem)',
                 }}
                 transition={{
                   type: 'spring',
@@ -1231,8 +1232,8 @@ const DoctorLogin = ({ embedded = false, initialMode, initialRole = 'patient' })
               <motion.button
                 type="button"
                 onClick={() => handleModeChange('login')}
-                className={`relative z-10 flex-1 rounded-xl py-2.5 text-sm font-semibold text-center sm:py-3 sm:text-base ${isLogin
-                  ? 'text-white'
+                className={`relative z-10 flex-1 rounded-lg py-2.5 text-sm font-semibold text-center transition-colors ${isLogin
+                  ? 'text-secondary'
                   : 'text-slate-500 hover:text-slate-700'
                   }`}
                 whileHover={{ scale: 1.02 }}
@@ -1244,8 +1245,8 @@ const DoctorLogin = ({ embedded = false, initialMode, initialRole = 'patient' })
               <motion.button
                 type="button"
                 onClick={() => handleModeChange('signup')}
-                className={`relative z-10 flex-1 rounded-xl py-2.5 text-sm font-semibold text-center sm:py-3 sm:text-base ${!isLogin
-                  ? 'text-white'
+                className={`relative z-10 flex-1 rounded-lg py-2.5 text-sm font-semibold text-center transition-colors ${!isLogin
+                  ? 'text-secondary'
                   : 'text-slate-500 hover:text-slate-700'
                   }`}
                 whileHover={{ scale: 1.02 }}
@@ -1258,15 +1259,15 @@ const DoctorLogin = ({ embedded = false, initialMode, initialRole = 'patient' })
           </div>
 
           {/* Role Toggle (General Practitioner / Consultant) */}
-          <div className="mb-6 flex items-center justify-center">
-            <div className="relative flex items-center gap-1 rounded-2xl bg-slate-100 p-1.5 shadow-inner w-full max-w-xs">
+          <div className="mb-7 flex items-center justify-center">
+            <div className="relative flex w-full items-center gap-1 rounded-xl bg-slate-100 p-1">
               {/* Sliding background indicator */}
               <motion.div
-                className="absolute rounded-xl bg-emerald-600 shadow-md shadow-emerald-600/15"
+                className="absolute rounded-lg bg-secondary shadow"
                 style={{
-                  left: userRole === 'patient' ? '0.375rem' : 'calc(50% + 0.1875rem)',
-                  width: 'calc(50% - 0.5625rem)',
-                  height: 'calc(100% - 0.75rem)',
+                  left: userRole === 'patient' ? '0.25rem' : 'calc(50% + 0.125rem)',
+                  width: 'calc(50% - 0.375rem)',
+                  height: 'calc(100% - 0.5rem)',
                 }}
                 transition={{
                   type: 'spring',
@@ -1277,28 +1278,24 @@ const DoctorLogin = ({ embedded = false, initialMode, initialRole = 'patient' })
               <motion.button
                 type="button"
                 onClick={() => handleRoleChange('patient')}
-                className={`relative z-10 flex-1 rounded-xl py-2 text-sm font-semibold text-center ${userRole === 'patient'
-                  ? 'text-white'
-                  : 'text-slate-500 hover:text-slate-700'
-                  }`}
+                className={`relative z-10 flex flex-1 items-center justify-center gap-2 whitespace-nowrap rounded-lg px-2 py-2.5 text-sm font-semibold transition-colors ${userRole === 'patient' ? 'text-white' : 'text-slate-500 hover:text-slate-700'}`}
                 whileHover={{ scale: 1.02 }}
                 whileTap={{ scale: 0.98 }}
                 transition={{ type: 'spring', stiffness: 400, damping: 17 }}
               >
-                🩺 General Practitioner
+                <FaStethoscope className="h-4 w-4 shrink-0" aria-hidden="true" />
+                <span>General Practitioner</span>
               </motion.button>
               <motion.button
                 type="button"
                 onClick={() => handleRoleChange('doctor')}
-                className={`relative z-10 flex-1 rounded-xl py-2 text-sm font-semibold text-center ${userRole === 'doctor'
-                  ? 'text-white'
-                  : 'text-slate-500 hover:text-slate-700'
-                  }`}
+                className={`relative z-10 flex flex-1 items-center justify-center gap-2 whitespace-nowrap rounded-lg px-2 py-2.5 text-sm font-semibold transition-colors ${userRole === 'doctor' ? 'text-white' : 'text-slate-500 hover:text-slate-700'}`}
                 whileHover={{ scale: 1.02 }}
                 whileTap={{ scale: 0.98 }}
                 transition={{ type: 'spring', stiffness: 400, damping: 17 }}
               >
-                👨‍⚕️ Consultant
+                <FaUserMd className="h-4 w-4 shrink-0" aria-hidden="true" />
+                <span>Consultant</span>
               </motion.button>
             </div>
           </div>
