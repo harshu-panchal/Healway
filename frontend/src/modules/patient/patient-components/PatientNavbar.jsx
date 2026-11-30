@@ -15,6 +15,7 @@ import refnexLogo from '../../../assets/logo/refnex-logo.png'
 import PatientSidebar from './PatientSidebar'
 import { useToast } from '../../../contexts/ToastContext'
 import NotificationBell from '../../../components/NotificationBell'
+import RoleSwitcher from '../../../components/RoleSwitcher'
 
 // All nav items for sidebar and desktop navbar (includes Support)
 // This is used for: Sidebar (mobile menu) and Desktop top navbar
@@ -197,6 +198,7 @@ const PatientNavbar = () => {
                 <span>{label}</span>
               </NavLink>
             ))}
+            <RoleSwitcher currentRole="patient" />
             <button
               type="button"
               onClick={handleLogout}
@@ -227,6 +229,7 @@ const PatientNavbar = () => {
         onClose={handleSidebarClose}
         navItems={allNavItems}
         onLogout={handleLogout}
+        footerExtra={<RoleSwitcher currentRole="patient" className="w-full justify-center py-2.5 text-sm" onSwitch={handleSidebarClose} />}
       />
 
       {/* Mobile Bottom Navbar - Uses navItems (excludes Support) */}

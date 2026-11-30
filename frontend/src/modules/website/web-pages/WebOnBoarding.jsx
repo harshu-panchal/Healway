@@ -38,7 +38,7 @@ const WebOnBoarding = () => {
           <div className="w-full">
             <div className="mb-8 text-center">
               <h1 className="mb-2 text-3xl font-bold text-white sm:text-4xl">Join RefNex</h1>
-              <p className="text-sm text-white/80 sm:text-base">Start your healthcare journey with us</p>
+              <p className="text-sm text-white/80 sm:text-base">The Future of Doctor Referrals</p>
             </div>
 
             <DoctorLogin embedded initialMode={initialMode} initialRole={initialRole} />

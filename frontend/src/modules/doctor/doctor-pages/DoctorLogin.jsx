@@ -39,6 +39,7 @@ import {
   storePatientTokensFromDoctor,
 } from '../doctor-services/doctorService'
 import { registerFCMToken } from '../../../services/pushNotificationService'
+import { PROVIDER_TYPE_OPTIONS, PROVIDER_TYPES, isCentreType } from '../../../utils/providerTypes'
 
 // Helper to get initial login state based on role and saved "remember me" values
 const getInitialLoginStateForRole = (role) => {
@@ -164,11 +165,13 @@ const DoctorLogin = ({ embedded = false, initialMode, initialRole = 'patient' })
     termsAccepted: false,
     isDoctor: true,
     referenceName: '',
+    providerType: PROVIDER_TYPES.CONSULTANT_DOCTOR,
   }
   const [doctorSignupData, setDoctorSignupData] = useState(() => {
     const saved = localStorage.getItem('doctorSignupData')
-    return saved ? JSON.parse(saved) : initialDoctorSignupState
+    return saved ? { ...initialDoctorSignupState, ...JSON.parse(saved) } : initialDoctorSignupState
   })
+  const isConsultantDoctorType = doctorSignupData.providerType === PROVIDER_TYPES.CONSULTANT_DOCTOR
 
   // Patient signup state
   const initialPatientSignupState = {
@@ -177,11 +180,13 @@ const DoctorLogin = ({ embedded = false, initialMode, initialRole = 'patient' })
     email: '',
     phone: '',
     referenceName: '',
+    degree: '',
+    profession: '',
     termsAccepted: false,
   }
   const [patientSignupData, setPatientSignupData] = useState(() => {
     const saved = localStorage.getItem('patientSignupData')
-    return saved ? JSON.parse(saved) : initialPatientSignupState
+    return saved ? { ...initialPatientSignupState, ...JSON.parse(saved) } : initialPatientSignupState
   })
 
   // Sync state to localStorage
@@ -209,6 +214,7 @@ const DoctorLogin = ({ embedded = false, initialMode, initialRole = 'patient' })
   }
 
   const isLogin = mode === 'login'
+  const roleLabel = userRole === 'patient' ? 'General Practitioner' : 'Consultant'
 
   useEffect(() => {
     const restoreAuthView = location.state?.restoreAuthView
@@ -220,6 +226,10 @@ const DoctorLogin = ({ embedded = false, initialMode, initialRole = 'patient' })
 
     if (restoreAuthView.userRole === 'doctor' || restoreAuthView.userRole === 'patient') {
       setUserRole(restoreAuthView.userRole)
+      setDoctorLoginData({
+        ...getInitialLoginStateForRole(restoreAuthView.userRole),
+        ...(location.state?.switchPhone ? { phone: location.state.switchPhone } : {}),
+      })
     }
 
     if (typeof restoreAuthView.signupStep === 'number' && restoreAuthView.signupStep >= 1 && restoreAuthView.signupStep <= totalSignupSteps) {
@@ -647,7 +657,7 @@ const DoctorLogin = ({ embedded = false, initialMode, initialRole = 'patient' })
       return
     }
 
-    if (!patientSignupData.firstName || !patientSignupData.email || !patientSignupData.phone) {
+    if (!patientSignupData.firstName || !patientSignupData.email || !patientSignupData.phone || !patientSignupData.degree.trim() || !patientSignupData.profession.trim()) {
       toast.error('Please fill in all required fields.')
       return
     }
@@ -677,6 +687,8 @@ const DoctorLogin = ({ embedded = false, initialMode, initialRole = 'patient' })
         email: patientSignupData.email,
         phone: patientSignupData.phone,
         referenceName: patientSignupData.referenceName || '',
+        degree: patientSignupData.degree.trim(),
+        profession: patientSignupData.profession.trim(),
       }
 
       const response = await signupPatientFromDoctor(payload)
@@ -1063,7 +1075,7 @@ const DoctorLogin = ({ embedded = false, initialMode, initialRole = 'patient' })
       return
     }
 
-    if (!doctorSignupData.firstName || !doctorSignupData.email || !doctorSignupData.phone || !doctorSignupData.specialization) {
+    if (!doctorSignupData.firstName || !doctorSignupData.email || !doctorSignupData.phone || (isConsultantDoctorType && !doctorSignupData.specialization)) {
       toast.error('Please fill in all required fields.')
       return
     }
@@ -1087,7 +1099,7 @@ const DoctorLogin = ({ embedded = false, initialMode, initialRole = 'patient' })
       return
     }
 
-    if (!availableSpecializations.includes(doctorSignupData.specialization)) {
+    if (isConsultantDoctorType && !availableSpecializations.includes(doctorSignupData.specialization)) {
       toast.error('Please select a specialization from the list.')
       return
     }
@@ -1100,7 +1112,8 @@ const DoctorLogin = ({ embedded = false, initialMode, initialRole = 'patient' })
         lastName: doctorSignupData.lastName.trim() || '',
         email: doctorSignupData.email.trim(),
         phone: doctorSignupData.phone,
-        specialization: doctorSignupData.specialization,
+        providerType: doctorSignupData.providerType,
+        specialization: isConsultantDoctorType ? doctorSignupData.specialization : undefined,
         gender: doctorSignupData.gender,
         licenseNumber: doctorSignupData.licenseNumber,
         experienceYears: doctorSignupData.experienceYears ? Number(doctorSignupData.experienceYears) : undefined,
@@ -1190,8 +1203,8 @@ const DoctorLogin = ({ embedded = false, initialMode, initialRole = 'patient' })
             </h2>
             <p className="text-sm text-slate-600 leading-relaxed">
               {isLogin
-                ? `Sign in to your ${userRole} account to continue.`
-                : `Join RefNex as a ${userRole} to get started.`}
+                ? `Sign in to your ${roleLabel} account to continue.`
+                : `Join RefNex as a ${roleLabel} to get started.`}
             </p>
           </div>
 
@@ -1242,7 +1255,7 @@ const DoctorLogin = ({ embedded = false, initialMode, initialRole = 'patient' })
             </div>
           </div>
 
-          {/* Role Toggle (Doctor / Patient) */}
+          {/* Role Toggle (General Practitioner / Consultant) */}
           <div className="mb-6 flex items-center justify-center">
             <div className="relative flex items-center gap-1 rounded-2xl bg-slate-100 p-1.5 shadow-inner w-full max-w-xs">
               {/* Sliding background indicator */}
@@ -1270,7 +1283,7 @@ const DoctorLogin = ({ embedded = false, initialMode, initialRole = 'patient' })
                 whileTap={{ scale: 0.98 }}
                 transition={{ type: 'spring', stiffness: 400, damping: 17 }}
               >
-                🧑 Patient
+                🩺 General Practitioner
               </motion.button>
               <motion.button
                 type="button"
@@ -1283,7 +1296,7 @@ const DoctorLogin = ({ embedded = false, initialMode, initialRole = 'patient' })
                 whileTap={{ scale: 0.98 }}
                 transition={{ type: 'spring', stiffness: 400, damping: 17 }}
               >
-                🩺 Doctor
+                👨‍⚕️ Consultant
               </motion.button>
             </div>
           </div>
@@ -1443,8 +1456,8 @@ const DoctorLogin = ({ embedded = false, initialMode, initialRole = 'patient' })
                 onSubmit={handlePatientSignupSubmit}
               >
                 <div className="mb-4 pb-4 border-b border-slate-200">
-                  <h3 className="text-xl font-bold text-slate-900 mb-1">Patient Registration</h3>
-                  <p className="text-xs text-slate-500">Create your patient account to book appointments</p>
+                  <h3 className="text-xl font-bold text-slate-900 mb-1">General Practitioner Registration</h3>
+                  <p className="text-xs text-slate-500">Create your account to refer patients to consultants and diagnostic centres</p>
                 </div>
 
                 <section className="grid gap-3 sm:gap-4 sm:grid-cols-2">
@@ -1558,6 +1571,40 @@ const DoctorLogin = ({ embedded = false, initialMode, initialRole = 'patient' })
                   </div>
                 </div>
 
+                <div className="flex flex-col gap-1.5">
+                  <label htmlFor="patient-degree" className="text-sm font-semibold text-slate-700">
+                    Degree <span className="text-red-500">*</span>
+                  </label>
+                  <input
+                    id="patient-degree"
+                    name="degree"
+                    type="text"
+                    value={patientSignupData.degree}
+                    onChange={handlePatientSignupChange}
+                    required
+                    maxLength={100}
+                    placeholder="e.g., MBBS, BAMS"
+                    className="w-full rounded-xl border border-slate-200 bg-white px-4 py-3.5 text-sm text-slate-900 shadow-sm outline-none transition focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
+                  />
+                </div>
+
+                <div className="flex flex-col gap-1.5">
+                  <label htmlFor="patient-profession" className="text-sm font-semibold text-slate-700">
+                    Profession <span className="text-red-500">*</span>
+                  </label>
+                  <input
+                    id="patient-profession"
+                    name="profession"
+                    type="text"
+                    value={patientSignupData.profession}
+                    onChange={handlePatientSignupChange}
+                    required
+                    maxLength={100}
+                    placeholder="e.g., General Practitioner"
+                    className="w-full rounded-xl border border-slate-200 bg-white px-4 py-3.5 text-sm text-slate-900 shadow-sm outline-none transition focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
+                  />
+                </div>
+
                 {/* Terms */}
                 <div className="flex items-start gap-2 text-sm">
                   <label className="flex items-start gap-2 text-slate-600 cursor-pointer">
@@ -1603,7 +1650,7 @@ const DoctorLogin = ({ embedded = false, initialMode, initialRole = 'patient' })
                 >
                   {isSubmitting ? 'Creating Account...' : (
                     <>
-                      Create Patient Account
+                      Create GP Account
                       <IoArrowForwardOutline className="h-5 w-5" aria-hidden="true" />
                     </>
                   )}
@@ -1642,6 +1689,30 @@ const DoctorLogin = ({ embedded = false, initialMode, initialRole = 'patient' })
                         <h3 className="text-xl font-bold text-slate-900 mb-1">Basic Information</h3>
                         <p className="text-xs text-slate-500">Let's start with your essential details</p>
                       </div>
+                      {/* Provider type (fixed list) */}
+                      <section className="flex flex-col gap-1.5">
+                        <label htmlFor="providerType" className="text-sm font-semibold text-slate-700">
+                          I am registering as <span className="text-red-500">*</span>
+                        </label>
+                        <select
+                          id="providerType"
+                          name="providerType"
+                          value={doctorSignupData.providerType}
+                          onChange={handleDoctorSignupChange}
+                          className="w-full rounded-xl border border-slate-200 bg-white px-4 py-3.5 text-sm text-slate-900 shadow-sm outline-none transition focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
+                        >
+                          {PROVIDER_TYPE_OPTIONS.map((o) => (
+                            <option key={o.value} value={o.value}>{o.label}</option>
+                          ))}
+                        </select>
+                        <p className="text-xs text-slate-500">
+                          {isCentreType(doctorSignupData.providerType)
+                            ? 'Enter your centre name in the first name field.'
+                            : doctorSignupData.providerType === PROVIDER_TYPES.CONSULTANT_DOCTOR
+                              ? 'Receive referrals from general practitioners.'
+                              : 'This account type has view-only access.'}
+                        </p>
+                      </section>
                       {/* Basic Information */}
                       <section className="grid gap-3 sm:gap-4 sm:grid-cols-2">
                         <div className="flex flex-col gap-1.5">
@@ -1734,7 +1805,8 @@ const DoctorLogin = ({ embedded = false, initialMode, initialRole = 'patient' })
                       </section>
 
                       <section className="grid gap-3 sm:gap-4">
-                        <div className="flex flex-col gap-1.5">
+                        {isConsultantDoctorType && (
+<div className="flex flex-col gap-1.5">
                           <label htmlFor="specialization" className="text-sm font-semibold text-slate-700">
                             Specializations <span className="text-red-500">*</span>
                           </label>
@@ -1763,6 +1835,7 @@ const DoctorLogin = ({ embedded = false, initialMode, initialRole = 'patient' })
                             Only specializations added by admin can be selected.
                           </p>
                         </div>
+)}
 
                         <div className="flex flex-col gap-1.5">
                           <label htmlFor="doctor-reference" className="text-sm font-semibold text-slate-700">

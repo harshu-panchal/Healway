@@ -1,7 +1,7 @@
 const mongoose = require('mongoose');
 const bcrypt = require('bcryptjs');
 const { registerModel, ROLES } = require('../utils/getModelForRole');
-const { APPROVAL_STATUS, DOCTOR_ACCESS_MODES } = require('../utils/constants');
+const { APPROVAL_STATUS, DOCTOR_ACCESS_MODES, PROVIDER_TYPES } = require('../utils/constants');
 
 const doctorSchema = new mongoose.Schema(
   {
@@ -11,7 +11,20 @@ const doctorSchema = new mongoose.Schema(
     phone: { type: String, required: true, unique: true, trim: true },
     password: { type: String, minlength: 8 },
     referenceName: { type: String, trim: true },
-    specialization: { type: String, required: true, trim: true },
+    providerType: {
+      type: String,
+      enum: Object.values(PROVIDER_TYPES),
+      default: PROVIDER_TYPES.CONSULTANT_DOCTOR,
+      index: true,
+    },
+    // Required only for consultant doctors (centres, agents and marketers have none)
+    specialization: {
+      type: String,
+      trim: true,
+      required: function () {
+        return !this.providerType || this.providerType === PROVIDER_TYPES.CONSULTANT_DOCTOR;
+      },
+    },
     gender: { type: String, enum: ['male', 'female', 'other', 'prefer_not_to_say'] },
     licenseNumber: { type: String, trim: true, unique: true, sparse: true },
     experienceYears: { type: Number, min: 0 },

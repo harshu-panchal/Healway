@@ -10,6 +10,9 @@ const patientSchema = new mongoose.Schema(
     phone: { type: String, required: true, unique: true, trim: true },
     password: { type: String, minlength: 8 },
     referenceName: { type: String, trim: true },
+    // General Practitioner details
+    degree: { type: String, trim: true },
+    profession: { type: String, trim: true },
     dateOfBirth: { type: Date },
     gender: { type: String, enum: ['male', 'female', 'other', 'prefer_not_to_say'] },
     bloodGroup: {

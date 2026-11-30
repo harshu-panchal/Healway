@@ -18,7 +18,7 @@ import { getPublicFooterSettings } from '../../../services/publicSettingsService
 
 const defaultFooterSettings = {
   brandImage: '',
-  description: 'Your trusted partner in healthcare. Simplifying access to quality medical services, connecting patients with doctors all in one platform.',
+  description: 'RefNex - The Future of Doctor Referrals. Connecting general practitioners with consultants and diagnostic centres on one platform.',
   supportPhone: '+91 1234567890',
   supportEmail: 'support@healway.com',
   whatsappNumber: '911234567890',
@@ -98,7 +98,7 @@ const WebFooter = () => {
   const patientLinks = [
     {
       icon: IoPersonOutline,
-      label: 'Patient Signup',
+      label: 'GP Signup',
       action: () => navigate('/onboarding', { state: { initialMode: 'signup', initialRole: 'patient' } }),
     },
   ]
@@ -106,7 +106,7 @@ const WebFooter = () => {
   const doctorLinks = [
     {
       icon: FaUserMd,
-      label: 'Doctor',
+      label: 'Consultant Signup',
       action: () => navigate('/onboarding', { state: { initialMode: 'signup', initialRole: 'doctor' } }),
     },
   ]
@@ -214,7 +214,7 @@ const WebFooter = () => {
           <div>
             <h4 className="mb-4 flex items-center gap-2 text-base font-semibold text-white">
               <span className="h-6 w-1 rounded-full bg-gradient-to-b from-blue-400 to-cyan-400"></span>
-              For Patients
+              For General Practitioners
             </h4>
             <ul className="space-y-2.5">
               {patientLinks.map((link, index) => (
@@ -235,7 +235,7 @@ const WebFooter = () => {
           <div>
             <h4 className="mb-4 flex items-center gap-2 text-base font-semibold text-white">
               <span className="h-6 w-1 rounded-full bg-gradient-to-b from-green-400 to-emerald-400"></span>
-              For Doctors
+              For Consultants
             </h4>
             <ul className="space-y-2.5">
               {doctorLinks.map((link, index) => (
@@ -280,13 +280,13 @@ const WebFooter = () => {
                         onClick={() => openLegalPage(link.type, 'patient')}
                         className="rounded-lg px-3 py-2 text-left text-xs font-medium text-slate-200 transition hover:bg-white/10 hover:text-white"
                       >
-                        Patient
+                        General Practitioner
                       </button>
                       <button
                         onClick={() => openLegalPage(link.type, 'doctor')}
                         className="rounded-lg px-3 py-2 text-left text-xs font-medium text-slate-200 transition hover:bg-white/10 hover:text-white"
                       >
-                        Doctor
+                        Consultant
                       </button>
                     </div>
                   )}
@@ -315,13 +315,13 @@ const WebFooter = () => {
                       onClick={() => openLegalPage('privacy', 'patient')}
                       className="rounded-lg px-3 py-2 text-left text-xs font-medium text-slate-200 transition hover:bg-white/10 hover:text-white"
                     >
-                      Patient
+                      General Practitioner
                     </button>
                     <button
                       onClick={() => openLegalPage('privacy', 'doctor')}
                       className="rounded-lg px-3 py-2 text-left text-xs font-medium text-slate-200 transition hover:bg-white/10 hover:text-white"
                     >
-                      Doctor
+                      Consultant
                     </button>
                   </div>
                 )}
@@ -340,13 +340,13 @@ const WebFooter = () => {
                       onClick={() => openLegalPage('terms', 'patient')}
                       className="rounded-lg px-3 py-2 text-left text-xs font-medium text-slate-200 transition hover:bg-white/10 hover:text-white"
                     >
-                      Patient
+                      General Practitioner
                     </button>
                     <button
                       onClick={() => openLegalPage('terms', 'doctor')}
                       className="rounded-lg px-3 py-2 text-left text-xs font-medium text-slate-200 transition hover:bg-white/10 hover:text-white"
                     >
-                      Doctor
+                      Consultant
                     </button>
                   </div>
                 )}

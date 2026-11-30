@@ -6,7 +6,7 @@ const { sendSignupAcknowledgementEmail } = require('../../services/emailService'
 const { requestLoginOtp, verifyLoginOtp } = require('../../services/loginOtpService');
 const { getProfileByRoleAndId, updateProfileByRoleAndId } = require('../../services/profileService');
 const { notifyAdminsOfPendingSignup } = require('../../services/adminNotificationService');
-const { ROLES, APPROVAL_STATUS } = require('../../utils/constants');
+const { ROLES, APPROVAL_STATUS, PROVIDER_TYPES } = require('../../utils/constants');
 const {
   LOCATION_SOURCES,
   normalizeLocationSource,
@@ -81,7 +81,14 @@ exports.registerDoctor = asyncHandler(async (req, res) => {
     isDoctor,
     hospitalImages,
     referenceName,
+    providerType: rawProviderType,
   } = req.body;
+
+  const providerType = rawProviderType || PROVIDER_TYPES.CONSULTANT_DOCTOR;
+  if (!Object.values(PROVIDER_TYPES).includes(providerType)) {
+    return res.status(400).json({ success: false, message: 'Invalid provider type.' });
+  }
+  const isConsultantDoctor = providerType === PROVIDER_TYPES.CONSULTANT_DOCTOR;
 
   // Debug: Log received data
   console.log('📥 Registration Request Received:', {
@@ -97,10 +104,10 @@ exports.registerDoctor = asyncHandler(async (req, res) => {
 
   const resolvedName = parseName({ name, firstName, lastName });
 
-  if (!resolvedName.firstName || !email || !phone || !specialization) {
+  if (!resolvedName.firstName || !email || !phone || (isConsultantDoctor && !specialization)) {
     return res.status(400).json({
       success: false,
-      message: 'Required fields missing. Provide name/firstName, email, phone, and specialization.',
+      message: 'Required fields missing. Provide name, email, phone' + (isConsultantDoctor ? ' and specialization.' : '.'),
     });
   }
 
@@ -122,13 +129,12 @@ exports.registerDoctor = asyncHandler(async (req, res) => {
 
   const normalizedEmail = String(email).trim().toLowerCase();
   const normalizedPhone = String(phone).trim();
-  const normalizedSpecialization = String(specialization).trim();
+  const normalizedSpecialization = specialization ? String(specialization).trim() : '';
   const normalizedLicenseNumber = licenseNumber ? String(licenseNumber).trim() : undefined;
 
-  const specialtyExists = await Specialty.findOne({
-    name: normalizedSpecialization,
-    isActive: true,
-  }).lean();
+  const specialtyExists = isConsultantDoctor
+    ? await Specialty.findOne({ name: normalizedSpecialization, isActive: true }).lean()
+    : true;
 
   if (!specialtyExists) {
     return res.status(400).json({
@@ -541,7 +547,8 @@ exports.registerDoctor = asyncHandler(async (req, res) => {
     lastName: resolvedName.lastName || '',
     email: normalizedEmail,
     phone: normalizedPhone,
-    specialization: normalizedSpecialization,
+    providerType,
+    specialization: isConsultantDoctor ? normalizedSpecialization : undefined,
     licenseNumber: normalizedLicenseNumber || undefined,
     gender,
     experienceYears: experienceYears ?? experience,

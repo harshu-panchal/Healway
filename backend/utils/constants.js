@@ -4,6 +4,24 @@ const ROLES = {
   ADMIN: 'admin',
 };
 
+// Fixed list of provider types a Consultant account can be
+const PROVIDER_TYPES = {
+  CONSULTANT_DOCTOR: 'consultant_doctor',
+  SONOGRAPHY_CENTRE: 'sonography_centre',
+  XRAY_CENTRE: 'xray_centre',
+  MRI_CENTRE: 'mri_centre',
+  INSURANCE_AGENT: 'insurance_agent',
+  MARKETING_PERSON: 'marketing_person',
+};
+
+// Types that can receive referrals and are listed to GPs
+const REFERRABLE_PROVIDER_TYPES = [
+  PROVIDER_TYPES.CONSULTANT_DOCTOR,
+  PROVIDER_TYPES.SONOGRAPHY_CENTRE,
+  PROVIDER_TYPES.XRAY_CENTRE,
+  PROVIDER_TYPES.MRI_CENTRE,
+];
+
 const APPROVAL_STATUS = {
   PENDING: 'pending',
   APPROVED: 'approved',
@@ -51,6 +69,8 @@ const PASSWORD_RESET_CONFIG = {
 module.exports = {
   ROLES,
   APPROVAL_STATUS,
+  PROVIDER_TYPES,
+  REFERRABLE_PROVIDER_TYPES,
   DOCTOR_ACCESS_MODES,
   WITHDRAWAL_STATUS,
   JOB_NAMES,

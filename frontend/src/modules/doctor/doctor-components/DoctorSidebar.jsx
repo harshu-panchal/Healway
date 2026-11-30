@@ -2,7 +2,7 @@ import { useEffect, useRef } from 'react'
 import { NavLink } from 'react-router-dom'
 import { IoCloseOutline, IoLogOutOutline } from 'react-icons/io5'
 
-const DoctorSidebar = ({ isOpen, onClose, navItems = [], onLogout }) => {
+const DoctorSidebar = ({ isOpen, onClose, navItems = [], onLogout, footerExtra }) => {
   const closeButtonRef = useRef(null)
   const overlayClasses = `fixed inset-0 z-40 bg-slate-900/40 transition-opacity duration-200 ${
     isOpen ? 'pointer-events-auto opacity-100' : 'pointer-events-none opacity-0'
@@ -70,6 +70,8 @@ const DoctorSidebar = ({ isOpen, onClose, navItems = [], onLogout }) => {
             </NavLink>
           ))}
         </nav>
+
+        {footerExtra ? <div className="mt-6 border-t border-slate-200 pt-4">{footerExtra}</div> : null}
 
         {onLogout ? (
           <div className="mt-6 border-t border-slate-200 pt-4">

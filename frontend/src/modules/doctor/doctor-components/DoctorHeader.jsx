@@ -14,6 +14,7 @@ import {
 import refnexLogo from '../../../assets/logo/refnex-logo.png'
 import { useToast } from '../../../contexts/ToastContext'
 import NotificationBell from '../../../components/NotificationBell'
+import RoleSwitcher from '../../../components/RoleSwitcher'
 
 const navItems = [
   { id: 'home', label: 'Dashboard', to: '/doctor/dashboard', Icon: IoHomeOutline },
@@ -106,6 +107,7 @@ const DoctorHeader = () => {
           {/* Right Side - Notifications & Profile */}
           <div className="flex items-center gap-4">
             <NotificationBell />
+            <RoleSwitcher currentRole="doctor" />
 
             <button
               type="button"

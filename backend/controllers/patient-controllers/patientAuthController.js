@@ -44,14 +44,16 @@ exports.registerPatient = asyncHandler(async (req, res) => {
     email,
     phone,
     referenceName,
+    degree,
+    profession,
   } = req.body;
 
   const resolvedName = parseName({ name, firstName, lastName });
 
-  if (!resolvedName.firstName || !email || !phone) {
+  if (!resolvedName.firstName || !email || !phone || !String(degree || '').trim() || !String(profession || '').trim()) {
     return res.status(400).json({
       success: false,
-      message: 'Required fields missing. Provide name/firstName, email, and phone.',
+      message: 'Required fields missing. Provide name, email, phone, degree and profession.',
     });
   }
 
@@ -88,6 +90,8 @@ exports.registerPatient = asyncHandler(async (req, res) => {
     email,
     phone,
     referenceName: referenceName || '',
+    degree: String(degree).trim(),
+    profession: String(profession).trim(),
   });
 
 

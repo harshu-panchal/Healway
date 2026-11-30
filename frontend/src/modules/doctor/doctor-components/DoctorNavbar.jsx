@@ -15,6 +15,7 @@ import refnexLogo from '../../../assets/logo/refnex-logo.png'
 import DoctorSidebar from './DoctorSidebar'
 import { useToast } from '../../../contexts/ToastContext'
 import NotificationBell from '../../../components/NotificationBell'
+import RoleSwitcher from '../../../components/RoleSwitcher'
 
 const allNavItems = [
   { id: 'home', label: 'Dashboard', to: '/doctor/dashboard', Icon: IoHomeOutline },
@@ -216,6 +217,7 @@ const DoctorNavbar = () => {
                 <span>{label}</span>
               </NavLink>
             ))}
+            <RoleSwitcher currentRole="doctor" />
             <button
               type="button"
               onClick={handleLogout}
@@ -246,6 +248,7 @@ const DoctorNavbar = () => {
         onClose={handleSidebarClose}
         navItems={filteredNavItems}
         onLogout={handleLogout}
+        footerExtra={<RoleSwitcher currentRole="doctor" className="w-full justify-center py-2.5 text-sm" onSwitch={handleSidebarClose} />}
       />
 
       {!isLoginPage && !isKeyboardOpen && (
