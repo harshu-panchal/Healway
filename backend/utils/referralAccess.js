@@ -5,9 +5,9 @@ const { DOCTOR_ACCESS_MODES } = require('./constants');
 /**
  * A provider can receive referrals when it is an approved, active, referrable type
  * (consultant doctor / sonography / X-ray / MRI centre) with an active subscription.
- * Subscription enforcement is added in the subscription phase.
  */
-const hasActiveSubscription = () => true;
+const hasActiveSubscription = (provider) =>
+  Boolean(provider?.subscription?.expiresAt && new Date(provider.subscription.expiresAt) > new Date());
 
 const getReferralBlockReason = (provider) => {
   if (!provider || !isDoctorVisibleToPatients(provider)) return 'Provider not found.';
@@ -16,7 +16,7 @@ const getReferralBlockReason = (provider) => {
   if (!REFERRABLE_PROVIDER_TYPES.includes(provider.providerType || 'consultant_doctor')) {
     return 'This provider type cannot receive referrals.';
   }
-  if (!hasActiveSubscription(provider)) return 'This provider does not have an active plan and cannot accept referrals.';
+  if (!hasActiveSubscription(provider)) return 'This provider does not have an active plan, so referrals cannot be sent right now.';
   return null;
 };
 

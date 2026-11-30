@@ -73,6 +73,8 @@ const AdminSupport = lazy(() => import('./modules/admin/admin-pages/AdminSupport
 const AdminVerification = lazy(() => import('./modules/admin/admin-pages/AdminVerification'))
 const AdminAnnouncements = lazy(() => import('./modules/admin/admin-pages/AdminAnnouncements'))
 const AdminBanners = lazy(() => import('./modules/admin/admin-pages/AdminBanners'))
+const AdminSubscriptions = lazy(() => import('./modules/admin/admin-pages/AdminSubscriptions'))
+const DoctorSubscription = lazy(() => import('./modules/doctor/doctor-pages/DoctorSubscription'))
 const AdminSpecialization = lazy(() => import('./modules/admin/admin-pages/AdminSpecialization'))
 const AdminLocationManagement = lazy(() => import('./modules/admin/admin-pages/AdminLocationManagement'))
 const AdminServices = lazy(() => import('./modules/admin/admin-pages/AdminServices.jsx'))
@@ -232,6 +234,9 @@ function AdminRoutes() {
           <Route path="/banners" element={
             <Suspense fallback={<PageLoader />}><ProtectedRoute module="admin"><AdminBanners /></ProtectedRoute></Suspense>
           } />
+          <Route path="/subscriptions" element={
+            <Suspense fallback={<PageLoader />}><ProtectedRoute module="admin"><AdminSubscriptions /></ProtectedRoute></Suspense>
+          } />
           <Route path="/profile" element={
             <Suspense fallback={<PageLoader />}><ProtectedRoute module="admin"><AdminProfile /></ProtectedRoute></Suspense>
           } />
@@ -378,6 +383,16 @@ function DoctorRoutes() {
                 <Suspense fallback={<PageLoader />}>
                   <ProtectedRoute module="doctor">
                     <DoctorReferrals />
+                  </ProtectedRoute>
+                </Suspense>
+              }
+            />
+            <Route
+              path="/subscription"
+              element={
+                <Suspense fallback={<PageLoader />}>
+                  <ProtectedRoute module="doctor">
+                    <DoctorSubscription />
                   </ProtectedRoute>
                 </Suspense>
               }

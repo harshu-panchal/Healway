@@ -886,3 +886,27 @@ export const updateReferralStatus = async (referralId, status, note = '') => {
   if (!response.success) throw new Error(response.message || 'Failed to update status')
   return response.data
 }
+
+// ---------------------------------------------------------------------------
+// Subscription (plans required to receive referrals)
+// ---------------------------------------------------------------------------
+
+/** Plans, durations, GST, current status and history */
+export const getSubscriptionOverview = async () => {
+  const response = await apiClient.get('/doctors/subscription')
+  if (!response.success) throw new Error(response.message || 'Failed to load plans')
+  return response.data
+}
+
+/** Create a payment order for a plan + duration */
+export const createSubscriptionCheckout = async (planId, durationKey) => {
+  const response = await apiClient.post('/doctors/subscription/checkout', { planId, durationKey })
+  if (!response.success) throw new Error(response.message || 'Could not start payment')
+  return response.data
+}
+
+export const verifySubscriptionPayment = async (payload) => {
+  const response = await apiClient.post('/doctors/subscription/verify', payload)
+  if (!response.success) throw new Error(response.message || 'Payment verification failed')
+  return response.data
+}

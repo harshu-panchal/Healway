@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { IoCallOutline, IoSendOutline, IoPersonOutline } from 'react-icons/io5'
-import { getDoctorReferrals, updateReferralStatus } from '../doctor-services/doctorService'
+import { Link } from 'react-router-dom'
+import { getDoctorReferrals, updateReferralStatus, getSubscriptionOverview } from '../doctor-services/doctorService'
 import { REFERRAL_STATUSES, REFERRAL_STATUS_META, REFERRAL_NEXT_ACTIONS, formatReferralDate } from '../../../utils/referralStatus'
 import ReferralStatusBadge from '../../../components/ReferralStatusBadge'
 import PageLoader from '../../../components/PageLoader'
@@ -13,6 +14,11 @@ const DoctorReferrals = () => {
   const [counts, setCounts] = useState({})
   const [loading, setLoading] = useState(true)
   const [busyId, setBusyId] = useState(null)
+  const [plan, setPlan] = useState(null)
+
+  useEffect(() => {
+    getSubscriptionOverview().then(setPlan).catch(() => {})
+  }, [])
 
   const load = useCallback(async () => {
     try {
@@ -50,6 +56,13 @@ const DoctorReferrals = () => {
         <h1 className="text-2xl font-bold text-secondary">Referrals</h1>
         <p className="text-sm text-slate-500">Patients referred to you. Update the status when they visit.</p>
       </div>
+
+      {plan?.required && !plan.current.active && (
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-amber-200 bg-amber-50 p-4 text-sm">
+          <p className="text-amber-800"><span className="font-bold">No active plan.</span> General practitioners can’t send you new referrals until you subscribe.</p>
+          <Link to="/doctor/subscription" className="rounded-lg bg-primary px-4 py-2 font-semibold text-white hover:bg-primary-dark">View plans</Link>
+        </div>
+      )}
 
       <div className="mb-4 flex gap-2 overflow-x-auto pb-1">
         {['all', ...REFERRAL_STATUSES].map((s) => (

@@ -20,6 +20,7 @@ import RoleSwitcher from '../../../components/RoleSwitcher'
 const allNavItems = [
   { id: 'home', label: 'Dashboard', to: '/doctor/dashboard', Icon: IoHomeOutline },
   { id: 'referrals', label: 'Referrals', to: '/doctor/referrals', Icon: IoTimeOutline },
+  { id: 'subscription', label: 'Plan', to: '/doctor/subscription', Icon: IoTrendingUpOutline },
   { id: 'consultations', label: 'Consultations', to: '/doctor/consultations?filter=active', Icon: IoDocumentTextOutline },
   { id: 'patients', label: 'Patients', to: '/doctor/patients', Icon: IoPeopleOutline },
   { id: 'support', label: 'Support', to: '/doctor/support', Icon: IoHelpCircleOutline },
@@ -61,7 +62,7 @@ const DoctorNavbar = () => {
     : allNavItems
 
   // Header nav keeps existing session-aware behavior.
-  const navbarItems = filteredNavItems.filter((item) => item.id !== 'support' && item.id !== 'announcements' && item.id !== 'queue' && item.id !== 'analytics')
+  const navbarItems = filteredNavItems.filter((item) => item.id !== 'support' && item.id !== 'announcements' && item.id !== 'queue' && item.id !== 'analytics' && item.id !== 'subscription')
 
   // Bottom nav should remain stable with items for consistent mobile UX.
   const bottomNavbarItems = allNavItems.filter((item) => item.id !== 'support' && item.id !== 'announcements' && item.id !== 'queue' && item.id !== 'analytics')

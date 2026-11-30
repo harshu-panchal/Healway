@@ -21,6 +21,7 @@ const sidebarNavItems = [
   { id: 'locations', label: 'Location Management', to: '/admin/locations', Icon: IoLocationOutline },
   { id: 'service', label: 'Services', to: '/admin/services', Icon: IoMegaphoneOutline },
   { id: 'announcements', label: 'Announcements', to: '/admin/announcements', Icon: IoMegaphoneOutline },
+  { id: 'subscriptions', label: 'Subscriptions', to: '/admin/subscriptions', Icon: IoDocumentTextOutline },
   { id: 'banners', label: 'Banners', to: '/admin/banners', Icon: IoImageOutline },
   { id: 'legal-content', label: 'Legal Content', to: '/admin/legal-content', Icon: IoDocumentTextOutline },
   { id: 'support', label: 'Support', to: '/admin/support', Icon: IoHelpCircleOutline },

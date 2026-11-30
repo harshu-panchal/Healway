@@ -17,6 +17,12 @@ const doctorSchema = new mongoose.Schema(
       default: PROVIDER_TYPES.CONSULTANT_DOCTOR,
       index: true,
     },
+    // Active paid plan (denormalised from the latest active Subscription)
+    subscription: {
+      planCode: { type: String },
+      startedAt: { type: Date },
+      expiresAt: { type: Date },
+    },
     // Required only for consultant doctors (centres, agents and marketers have none)
     specialization: {
       type: String,

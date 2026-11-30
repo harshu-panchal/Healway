@@ -13,12 +13,14 @@ import {
 } from 'react-icons/io5'
 import refnexLogo from '../../../assets/logo/refnex-logo.png'
 import { useToast } from '../../../contexts/ToastContext'
+import { IoTrendingUpOutline } from 'react-icons/io5'
 import NotificationBell from '../../../components/NotificationBell'
 import RoleSwitcher from '../../../components/RoleSwitcher'
 
 const navItems = [
   { id: 'home', label: 'Dashboard', to: '/doctor/dashboard', Icon: IoHomeOutline },
   { id: 'referrals', label: 'Referrals', to: '/doctor/referrals', Icon: IoTimeOutline },
+  { id: 'subscription', label: 'Plan', to: '/doctor/subscription', Icon: IoTrendingUpOutline },
   { id: 'consultations', label: 'Consultations', to: '/doctor/consultations?filter=active', Icon: IoDocumentTextOutline },
   { id: 'patients', label: 'Patients', to: '/doctor/patients', Icon: IoPeopleOutline },
   { id: 'support', label: 'Support', to: '/doctor/support', Icon: IoHelpCircleOutline },

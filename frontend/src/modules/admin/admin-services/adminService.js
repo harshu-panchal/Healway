@@ -976,3 +976,45 @@ export default {
   }
 }
 
+
+// ---------------------------------------------------------------------------
+// Subscriptions
+// ---------------------------------------------------------------------------
+
+export const getSubscriptionPlans = async () => {
+  const response = await apiClient.get('/admin/subscriptions/plans')
+  if (!response.success) throw new Error(response.message || 'Failed to load plans')
+  return response.data
+}
+
+export const saveSubscriptionPlan = async (plan) => {
+  const response = plan._id
+    ? await apiClient.patch(`/admin/subscriptions/plans/${plan._id}`, plan)
+    : await apiClient.post('/admin/subscriptions/plans', plan)
+  if (!response.success) throw new Error(response.message || 'Failed to save plan')
+  return response.data
+}
+
+export const updateSubscriptionConfig = async (config) => {
+  const response = await apiClient.put('/admin/subscriptions/config', config)
+  if (!response.success) throw new Error(response.message || 'Failed to save settings')
+  return response.data
+}
+
+export const getAdminSubscriptions = async (filters = {}) => {
+  const response = await apiClient.get('/admin/subscriptions', filters)
+  if (!response.success) throw new Error(response.message || 'Failed to load subscriptions')
+  return response.data
+}
+
+export const activateSubscriptionManually = async (payload) => {
+  const response = await apiClient.post('/admin/subscriptions/activate', payload)
+  if (!response.success) throw new Error(response.message || 'Failed to activate plan')
+  return response.data
+}
+
+export const cancelAdminSubscription = async (id) => {
+  const response = await apiClient.patch(`/admin/subscriptions/${id}/cancel`)
+  if (!response.success) throw new Error(response.message || 'Failed to cancel subscription')
+  return response.data
+}
