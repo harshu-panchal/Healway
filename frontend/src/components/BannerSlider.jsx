@@ -27,7 +27,7 @@ const BannerSlider = ({ banners = [] }) => {
           <div
             key={b._id || i}
             onClick={() => open(b.link)}
-            className={`relative aspect-[21/9] w-full flex-shrink-0 overflow-hidden sm:aspect-[24/8] md:aspect-[3/1] ${b.link ? 'cursor-pointer' : ''}`}
+            className={`relative aspect-[21/9] w-full flex-shrink-0 overflow-hidden sm:aspect-[24/8] md:aspect-[3/1] lg:aspect-auto lg:h-64 ${b.link ? 'cursor-pointer' : ''}`}
           >
             <img src={b.imageUrl} alt={b.title || 'Banner'} className="h-full w-full object-cover" loading="lazy" />
             {b.title && (

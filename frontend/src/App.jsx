@@ -11,10 +11,7 @@ import { initializePushNotifications, setupForegroundNotificationHandler } from 
 import ScrollToTop from './components/ScrollToTop'
 
 // Shared Components
-import PatientNavbar from './modules/patient/patient-components/PatientNavbar'
-import DoctorNavbar from './modules/doctor/doctor-components/DoctorNavbar'
-import DoctorHeader from './modules/doctor/doctor-components/DoctorHeader'
-import DoctorFooter from './modules/doctor/doctor-components/DoctorFooter'
+import AppShell from './components/shell/AppShell'
 import AdminNavbar from './modules/admin/admin-components/AdminNavbar'
 import WebNavbar from './modules/website/web-components/WebNavbar'
 import DoctorApprovalPopup from './modules/doctor/doctor-components/DoctorApprovalPopup'
@@ -24,6 +21,7 @@ import DoctorApprovalPopup from './modules/doctor/doctor-components/DoctorApprov
 // Patient Pages
 const PatientDashboard = lazy(() => import('./modules/patient/patient-pages/PatientDashboard'))
 const PatientCategories = lazy(() => import('./modules/patient/patient-pages/PatientCategories'))
+const PatientReferPage = lazy(() => import('./modules/patient/patient-pages/PatientReferPage'))
 const PatientProviderList = lazy(() => import('./modules/patient/patient-pages/PatientProviderList'))
 const PatientProviderDetails = lazy(() => import('./modules/patient/patient-pages/PatientProviderDetails'))
 const PatientReferrals = lazy(() => import('./modules/patient/patient-pages/PatientReferrals'))
@@ -94,8 +92,7 @@ function PatientRoutes() {
 
   return (
     <NotificationProvider module="patient">
-      {!isLoginPage && <PatientNavbar />}
-      <main className={isLoginPage ? '' : 'px-4 pb-[calc(6rem+var(--app-safe-bottom))] pt-[calc(5rem+var(--app-safe-top))] sm:px-6'}>
+      <AppShell role="patient" bare={isLoginPage}>
         <Routes>
           <Route path="/" element={
             token ? <ProtectedRoute module="patient"><Navigate to="/patient/dashboard" replace /></ProtectedRoute> : <Navigate to="/doctor/login" replace />
@@ -108,6 +105,9 @@ function PatientRoutes() {
             <Suspense fallback={<PageLoader />}><ProtectedRoute module="patient"><PatientDashboard /></ProtectedRoute></Suspense>
           } />
           {/* Specific route must come before general route */}
+          <Route path="/refer/:id" element={
+            <Suspense fallback={<PageLoader />}><ProtectedRoute module="patient"><PatientReferPage /></ProtectedRoute></Suspense>
+          } />
           <Route path="/doctors/list" element={
             <Suspense fallback={<PageLoader />}><ProtectedRoute module="patient"><PatientProviderList /></ProtectedRoute></Suspense>
           } />
@@ -146,8 +146,7 @@ function PatientRoutes() {
             token ? <ProtectedRoute module="patient"><Navigate to="/patient/dashboard" replace /></ProtectedRoute> : <Navigate to="/doctor/login" replace />
           } />
         </Routes>
-        {/* Call Popup - Only for patients */}
-      </main>
+      </AppShell>
     </NotificationProvider>
   )
 }
@@ -291,21 +290,11 @@ function DoctorRoutes() {
 
   return (
     <NotificationProvider module="doctor">
-      {/* Mobile Navbar - Only visible on mobile/tablet */}
-      {!isPublicDoctorPage && <DoctorNavbar />}
-
-      {/* Desktop Header - Only visible on desktop */}
-      {!isPublicDoctorPage && <DoctorHeader />}
-
-      {/* Doctor Call Status Indicator */}
-
-      {/* Call Popup - For doctors to join WebRTC */}
-
       {/* Approval Popup */}
       {!isPublicDoctorPage && <DoctorApprovalPopup />}
 
-      <main className={isPublicDoctorPage ? '' : 'px-4 pb-[calc(6rem+var(--app-safe-bottom))] pt-[calc(5rem+var(--app-safe-top))] sm:px-6 lg:px-8 lg:pb-8 lg:pt-24 lg:min-h-screen lg:flex lg:flex-col'}>
-        <div className="max-w-7xl mx-auto w-full lg:flex-1">
+      <AppShell role="doctor" bare={isPublicDoctorPage}>
+        <div className="w-full">
           <Routes>
             <Route
               path="/"
@@ -466,10 +455,7 @@ function DoctorRoutes() {
             />
           </Routes>
         </div>
-      </main>
-
-      {/* Desktop Footer - Only visible on desktop */}
-      {!isPublicDoctorPage && <DoctorFooter />}
+      </AppShell>
     </NotificationProvider>
   )
 }

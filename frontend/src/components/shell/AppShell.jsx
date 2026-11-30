@@ -1,0 +1,197 @@
+import { useEffect, useRef, useState } from 'react'
+import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom'
+import {
+  IoChevronDownOutline,
+  IoHelpCircleOutline,
+  IoLogOutOutline,
+  IoPersonOutline,
+} from 'react-icons/io5'
+import { NAV_ITEMS, ROLE_META, isNavActive } from './navConfig'
+import { useBranding } from '../../contexts/BrandingContext'
+import { useToast } from '../../contexts/ToastContext'
+import BrandLogo from '../BrandLogo'
+import NotificationBell from '../NotificationBell'
+import RoleSwitcher from '../RoleSwitcher'
+import { getPatientProfile } from '../../modules/patient/patient-services/patientService'
+import { getDoctorProfile } from '../../modules/doctor/doctor-services/doctorService'
+
+const initials = (name) =>
+  name.split(' ').filter(Boolean).slice(0, 2).map((p) => p[0]?.toUpperCase()).join('') || 'U'
+
+export const Avatar = ({ name = '', src = '', size = 'h-9 w-9', text = 'text-sm' }) =>
+  src ? (
+    <img src={src} alt={name} className={`${size} shrink-0 rounded-full object-cover ring-2 ring-white`} />
+  ) : (
+    <span className={`${size} ${text} flex shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-secondary to-secondary-light font-bold text-white ring-2 ring-white`}>
+      {initials(name)}
+    </span>
+  )
+
+const AppShell = ({ role, children, bare = false }) => {
+  const { appName, tagline } = useBranding()
+  const toast = useToast()
+  const navigate = useNavigate()
+  const { pathname } = useLocation()
+  const [profile, setProfile] = useState(null)
+  const [menuOpen, setMenuOpen] = useState(false)
+  const menuRef = useRef(null)
+  const items = NAV_ITEMS[role]
+  const meta = ROLE_META[role]
+
+  useEffect(() => {
+    if (bare) return
+    let active = true
+    const load = role === 'patient' ? getPatientProfile() : getDoctorProfile()
+    load
+      .then((res) => {
+        if (!active) return
+        const p = role === 'patient' ? res?.data?.patient || res?.data : res?.doctor || res
+        setProfile(p || null)
+      })
+      .catch(() => {})
+    return () => { active = false }
+  }, [role, bare])
+
+  useEffect(() => { setMenuOpen(false) }, [pathname])
+
+  useEffect(() => {
+    const close = (e) => { if (menuRef.current && !menuRef.current.contains(e.target)) setMenuOpen(false) }
+    document.addEventListener('mousedown', close)
+    return () => document.removeEventListener('mousedown', close)
+  }, [])
+
+  if (bare) return children
+
+  const fullName = [profile?.firstName, profile?.lastName].filter(Boolean).join(' ')
+  const displayName = role === 'doctor' && (!profile?.providerType || profile.providerType === 'consultant_doctor') && fullName ? `Dr. ${fullName}` : role === 'patient' && fullName ? `Dr. ${fullName}` : fullName
+
+  const handleLogout = async () => {
+    try {
+      if (role === 'patient') {
+        const { logoutPatient } = await import('../../modules/patient/patient-services/patientService')
+        await logoutPatient()
+      } else {
+        const { logoutDoctor } = await import('../../modules/doctor/doctor-services/doctorService')
+        await logoutDoctor()
+      }
+    } catch {
+      if (role === 'patient') (await import('../../modules/patient/patient-services/patientService')).clearPatientTokens()
+      else (await import('../../modules/doctor/doctor-services/doctorService')).clearDoctorTokens()
+    }
+    toast.success('Signed out')
+    setTimeout(() => navigate('/doctor/login?force=1', { replace: true }), 300)
+  }
+
+  // Focused flows (e.g. the refer form) hide the bottom tab bar
+  const hideTabBar = pathname.startsWith('/patient/refer/')
+
+  return (
+    <div className="flex min-h-screen flex-col bg-slate-50">
+      {/* Header */}
+      <header className="sticky top-0 z-40 border-b border-slate-200 bg-white/90 pt-[var(--app-safe-top)] backdrop-blur supports-[backdrop-filter]:bg-white/80">
+        <div className="mx-auto flex h-16 max-w-6xl items-center gap-4 px-4 sm:px-6 lg:px-8">
+          <Link to={meta.home} className="flex shrink-0 items-center gap-2.5" aria-label={`${appName} home`}>
+            <BrandLogo className="h-9 w-9 object-contain" />
+            <span className="text-lg font-bold tracking-tight text-secondary">{appName}</span>
+          </Link>
+
+          <nav className="ml-6 hidden items-center gap-1 lg:flex" aria-label="Primary">
+            {items.map((item) => {
+              const active = isNavActive(item, pathname)
+              return (
+                <NavLink
+                  key={item.to}
+                  to={item.to}
+                  className={`relative rounded-lg px-3.5 py-2 text-sm font-semibold transition-colors ${active ? 'text-primary-dark' : 'text-slate-600 hover:bg-slate-100 hover:text-secondary'}`}
+                  aria-current={active ? 'page' : undefined}
+                >
+                  {item.label}
+                  {active && <span className="absolute inset-x-3.5 -bottom-[17px] h-0.5 rounded-full bg-primary" />}
+                </NavLink>
+              )
+            })}
+          </nav>
+
+          <div className="ml-auto flex items-center gap-2 sm:gap-3">
+            <RoleSwitcher currentRole={role} className="hidden md:flex" />
+            <NotificationBell />
+            <div className="relative" ref={menuRef}>
+              <button
+                onClick={() => setMenuOpen((o) => !o)}
+                className="flex items-center gap-2 rounded-full border border-slate-200 bg-white py-1 pl-1 pr-2 transition hover:border-primary sm:pr-3"
+                aria-haspopup="menu"
+                aria-expanded={menuOpen}
+              >
+                <Avatar name={fullName || 'User'} src={profile?.profileImage} />
+                <span className="hidden max-w-[130px] truncate text-sm font-semibold text-slate-700 sm:block">{displayName || meta.label}</span>
+                <IoChevronDownOutline className="hidden h-4 w-4 text-slate-400 sm:block" />
+              </button>
+
+              {menuOpen && (
+                <div role="menu" className="absolute right-0 mt-2 w-64 overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xl">
+                  <div className="border-b border-slate-100 bg-slate-50 px-4 py-3">
+                    <p className="truncate text-sm font-bold text-secondary">{displayName || meta.label}</p>
+                    <p className="truncate text-xs text-slate-500">{profile?.email || meta.label}</p>
+                  </div>
+                  <div className="p-1.5 text-sm">
+                    <Link role="menuitem" to={`/${role}/profile`} className="flex items-center gap-2.5 rounded-lg px-3 py-2.5 font-medium text-slate-700 hover:bg-slate-50"><IoPersonOutline className="h-4 w-4" /> My profile</Link>
+                    <Link role="menuitem" to={meta.support} className="flex items-center gap-2.5 rounded-lg px-3 py-2.5 font-medium text-slate-700 hover:bg-slate-50"><IoHelpCircleOutline className="h-4 w-4" /> Help &amp; support</Link>
+                    <div className="px-1.5 py-1.5 md:hidden"><RoleSwitcher currentRole={role} className="w-full justify-center py-2.5 text-sm" /></div>
+                    <button role="menuitem" onClick={handleLogout} className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2.5 font-medium text-red-600 hover:bg-red-50"><IoLogOutOutline className="h-4 w-4" /> Sign out</button>
+                  </div>
+                </div>
+              )}
+            </div>
+          </div>
+        </div>
+      </header>
+
+      {/* Page */}
+      <main className={`mx-auto w-full max-w-6xl flex-1 px-4 pt-6 sm:px-6 lg:px-8 lg:pt-8 ${hideTabBar ? 'pb-10' : 'pb-[calc(5.5rem+var(--app-safe-bottom))] md:pb-10'}`}>
+        {children}
+      </main>
+
+      {/* Footer (desktop / tablet) */}
+      <footer className="hidden border-t border-slate-200 bg-white md:block">
+        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-4 px-4 py-6 text-sm text-slate-500 sm:px-6 lg:px-8">
+          <div className="flex items-center gap-3">
+            <BrandLogo className="h-8 w-8 object-contain" />
+            <div>
+              <p className="font-semibold text-secondary">{appName}</p>
+              <p className="text-xs">{tagline}</p>
+            </div>
+          </div>
+          <nav className="flex items-center gap-5" aria-label="Footer">
+            <Link to={meta.support} className="hover:text-primary">Help &amp; support</Link>
+            <Link to={meta.privacy} className="hover:text-primary">Privacy policy</Link>
+            <Link to={meta.terms} className="hover:text-primary">Terms of service</Link>
+          </nav>
+          <p className="text-xs">&copy; {new Date().getFullYear()} {appName}. All rights reserved.</p>
+        </div>
+      </footer>
+
+      {/* Bottom tab bar (mobile) */}
+      {!hideTabBar && (
+        <nav className="fixed inset-x-0 bottom-0 z-40 border-t border-slate-200 bg-white/95 pb-[var(--app-safe-bottom)] shadow-[0_-4px_16px_rgba(15,23,42,0.06)] backdrop-blur md:hidden" aria-label="Primary">
+          <ul className="mx-auto grid max-w-md grid-cols-5">
+            {items.map((item) => {
+              const active = isNavActive(item, pathname)
+              const Icon = active ? item.activeIcon : item.icon
+              return (
+                <li key={item.to}>
+                  <NavLink to={item.to} className="relative flex flex-col items-center gap-0.5 px-1 pb-2 pt-2.5" aria-current={active ? 'page' : undefined}>
+                    {active && <span className="absolute inset-x-6 top-0 h-0.5 rounded-b-full bg-primary" />}
+                    <Icon className={`h-6 w-6 ${active ? 'text-primary' : 'text-slate-400'}`} aria-hidden="true" />
+                    <span className={`text-[11px] font-semibold ${active ? 'text-primary-dark' : 'text-slate-500'}`}>{item.label}</span>
+                  </NavLink>
+                </li>
+              )
+            })}
+          </ul>
+        </nav>
+      )}
+    </div>
+  )
+}
+
+export default AppShell

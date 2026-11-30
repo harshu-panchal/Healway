@@ -1,6 +1,5 @@
 import { useState, useEffect, useRef } from "react";
 import { useLocation } from "react-router-dom";
-import DoctorNavbar from "../doctor-components/DoctorNavbar";
 import {
   getDoctorProfile,
   updateDoctorProfile,
@@ -2384,9 +2383,8 @@ const DoctorProfile = () => {
   if (isLoading) {
     return (
       <>
-        <DoctorNavbar />
         <section
-          className={`flex flex-col gap-4 pb-24 lg:pb-8 ${isDashboardPage ? "-mt-20" : ""} lg:mt-0`}
+          className={`flex flex-col gap-4 pb-24 lg:pb-8`}
         >
           <div className="flex items-center justify-center py-12">
             <div className="text-center">
@@ -2401,9 +2399,8 @@ const DoctorProfile = () => {
 
   return (
     <>
-      <DoctorNavbar />
       <section
-        className={`flex flex-col gap-4 pb-24 lg:pb-8 ${isDashboardPage ? "-mt-20" : ""} lg:mt-0`}
+        className={`flex flex-col gap-4 pb-24 lg:pb-8`}
       >
         {/* Desktop Layout: Two Column Grid */}
         <div className="lg:grid lg:grid-cols-3 lg:gap-4 lg:max-w-5xl lg:mx-auto lg:px-4">

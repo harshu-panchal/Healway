@@ -3,7 +3,8 @@ import { useNavigate, useSearchParams } from 'react-router-dom'
 import { IoArrowBackOutline, IoSearchOutline, IoLocationOutline } from 'react-icons/io5'
 import { getDiscoveryDoctors, getSpecialties } from '../patient-services/patientService'
 import { getCategory } from '../../../utils/providerCategories'
-import ReferralForm from '../patient-components/ReferralForm'
+import { Avatar } from '../../../components/shell/AppShell'
+import { Card, EmptyState, PageHeader, fieldClass } from '../../../components/ui'
 import PageLoader from '../../../components/PageLoader'
 import { useToast } from '../../../contexts/ToastContext'
 
@@ -12,7 +13,7 @@ const PAGE_SIZE = 20
 const Chip = ({ active, onClick, children }) => (
   <button
     onClick={onClick}
-    className={`shrink-0 rounded-full border px-3.5 py-1.5 text-sm font-semibold transition ${active ? 'border-primary bg-primary text-white' : 'border-slate-200 bg-white text-slate-600 hover:border-primary'}`}
+    className={`shrink-0 rounded-full border px-4 py-1.5 text-sm font-semibold transition ${active ? 'border-primary bg-primary text-white shadow-sm' : 'border-slate-200 bg-white text-slate-600 hover:border-primary hover:text-primary'}`}
   >
     {children}
   </button>
@@ -35,7 +36,6 @@ const PatientProviderList = () => {
   const [page, setPage] = useState(1)
   const [hasMore, setHasMore] = useState(false)
   const [loading, setLoading] = useState(true)
-  const [referTo, setReferTo] = useState(null)
 
   const update = (changes) => {
     const next = new URLSearchParams(params)
@@ -74,40 +74,38 @@ const PatientProviderList = () => {
   const symptoms = selectedSpecialty?.symptoms || []
 
   return (
-    <div className="mx-auto max-w-3xl">
-      <button onClick={() => navigate('/patient/doctors')} className="mb-3 flex items-center gap-1.5 text-sm font-semibold text-slate-600 hover:text-primary">
-        <IoArrowBackOutline /> Categories
-      </button>
-      <h1 className="text-2xl font-bold text-secondary">{category.label}</h1>
+    <div>
+      <PageHeader
+        back={<button onClick={() => navigate('/patient/doctors')} className="mb-2 inline-flex items-center gap-1.5 text-sm font-semibold text-slate-600 hover:text-primary"><IoArrowBackOutline /> All categories</button>}
+        title={category.label}
+        subtitle={isConsultant ? 'Filter by specialization or symptom, then refer your patient.' : 'Choose a centre and refer your patient.'}
+      />
 
-      <form onSubmit={(e) => { e.preventDefault(); update({ search: searchInput.trim() }) }} className="relative my-4">
-        <IoSearchOutline className="absolute left-4 top-1/2 h-5 w-5 -translate-y-1/2 text-slate-400" />
+      <form onSubmit={(e) => { e.preventDefault(); update({ search: searchInput.trim() }) }} className="relative mb-5 max-w-2xl">
+        <IoSearchOutline className="pointer-events-none absolute left-4 top-1/2 h-5 w-5 -translate-y-1/2 text-slate-400" />
         <input
           value={searchInput}
           onChange={(e) => setSearchInput(e.target.value)}
           placeholder={isConsultant ? 'Search by name or specialization' : 'Search by centre name'}
-          className="w-full rounded-2xl border border-slate-200 bg-white py-3 pl-12 pr-4 text-sm outline-none focus:border-primary focus:ring-2 focus:ring-primary/20"
+          className={`${fieldClass} !rounded-2xl !py-3 pl-12 shadow-sm`}
+          aria-label="Search"
         />
       </form>
 
       {isConsultant && specialties.length > 0 && (
-        <div className="mb-3 space-y-2">
-          <div className="flex gap-2 overflow-x-auto pb-1">
+        <div className="mb-5 space-y-3">
+          <div className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 sm:mx-0 sm:flex-wrap sm:px-0">
             <Chip active={!specialty} onClick={() => update({ specialty: '', symptom: '' })}>All</Chip>
             {specialties.map((s) => (
-              <Chip key={s._id || s.name} active={specialty.toLowerCase() === s.name.toLowerCase()} onClick={() => update({ specialty: s.name, symptom: '' })}>
-                {s.name}
-              </Chip>
+              <Chip key={s._id || s.name} active={specialty.toLowerCase() === s.name.toLowerCase()} onClick={() => update({ specialty: s.name, symptom: '' })}>{s.name}</Chip>
             ))}
           </div>
           {symptoms.length > 0 && (
             <div>
-              <p className="mb-1 text-xs font-semibold uppercase tracking-wide text-slate-400">Symptoms</p>
-              <div className="flex gap-2 overflow-x-auto pb-1">
+              <p className="mb-1.5 text-xs font-semibold uppercase tracking-wide text-slate-400">Symptoms</p>
+              <div className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 sm:mx-0 sm:flex-wrap sm:px-0">
                 <Chip active={!symptom} onClick={() => update({ symptom: '' })}>Any</Chip>
-                {symptoms.map((s) => (
-                  <Chip key={s} active={symptom.toLowerCase() === s.toLowerCase()} onClick={() => update({ symptom: s })}>{s}</Chip>
-                ))}
+                {symptoms.map((s) => <Chip key={s} active={symptom.toLowerCase() === s.toLowerCase()} onClick={() => update({ symptom: s })}>{s}</Chip>)}
               </div>
             </div>
           )}
@@ -117,68 +115,52 @@ const PatientProviderList = () => {
       {loading ? (
         <PageLoader />
       ) : items.length === 0 ? (
-        <div className="rounded-2xl border border-dashed border-slate-300 bg-white p-10 text-center text-slate-500">
-          No {category.short.toLowerCase()} found{search || specialty || symptom ? ' for these filters' : ' yet'}.
-        </div>
+        <EmptyState icon={IoSearchOutline} title={`No ${category.short.toLowerCase()} found`} text={search || specialty || symptom ? 'Try clearing a filter or searching with a different word.' : 'Providers will appear here once they join and are approved.'} />
       ) : (
-        <div className="space-y-3">
-          {items.map((p) => {
-            const name = [p.firstName, p.lastName].filter(Boolean).join(' ')
-            const clinic = p.clinicDetails
-            const city = clinic?.address?.city
-            const fee = p.fees?.inPerson ?? p.consultationFee
-            return (
-              <div key={p._id} className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
-                <div className="flex gap-3">
-                  {p.profileImage ? (
-                    <img src={p.profileImage} alt={name} className="h-16 w-16 shrink-0 rounded-xl object-cover" />
-                  ) : (
-                    <div className="flex h-16 w-16 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-xl font-bold text-primary">{(p.firstName || '?').charAt(0)}</div>
-                  )}
-                  <div className="min-w-0 flex-1">
-                    <p className="truncate font-bold text-slate-900">{isConsultant ? `Dr. ${name}` : name}</p>
-                    {isConsultant && p.specialization && <p className="text-sm text-slate-600">{p.specialization}</p>}
-                    {(clinic?.name || city) && (
-                      <p className="mt-0.5 flex items-center gap-1 truncate text-xs text-slate-500">
-                        <IoLocationOutline className="shrink-0" /> {[clinic?.name, city].filter(Boolean).join(', ')}
-                      </p>
-                    )}
-                    <p className="mt-0.5 text-xs text-slate-500">
-                      {p.experienceYears ? `${p.experienceYears} yrs experience` : ''}
-                      {isConsultant && Number(fee) > 0 ? `${p.experienceYears ? ' · ' : ''}OPD ₹${fee}` : ''}
-                    </p>
+        <>
+          <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+            {items.map((p) => {
+              const name = [p.firstName, p.lastName].filter(Boolean).join(' ')
+              const clinic = p.clinicDetails
+              const city = clinic?.address?.city
+              const fee = p.fees?.inPerson ?? p.consultationFee
+              return (
+                <Card key={p._id} className="flex flex-col p-5 transition hover:shadow-md">
+                  <div className="flex gap-3">
+                    <Avatar name={name} src={p.profileImage} size="h-14 w-14" text="text-lg" />
+                    <div className="min-w-0 flex-1">
+                      <p className="truncate font-bold text-slate-900">{isConsultant ? `Dr. ${name}` : name}</p>
+                      {isConsultant && p.specialization && <p className="truncate text-sm font-medium text-primary-dark">{p.specialization}</p>}
+                      {(clinic?.name || city) && (
+                        <p className="mt-0.5 flex items-center gap-1 truncate text-xs text-slate-500"><IoLocationOutline className="shrink-0" /> {[clinic?.name, city].filter(Boolean).join(', ')}</p>
+                      )}
+                    </div>
                   </div>
-                </div>
-                <div className="mt-3 flex items-center gap-2">
-                  <button onClick={() => navigate(`/patient/doctors/${p._id}`)} className="flex-1 rounded-xl border border-slate-200 py-2.5 text-sm font-semibold text-slate-700 hover:border-primary">View profile</button>
-                  <button
-                    onClick={() => setReferTo({ provider: p, name: isConsultant ? `Dr. ${name}` : name })}
-                    disabled={!p.canRefer}
-                    title={p.canRefer ? '' : 'Not accepting referrals right now'}
-                    className="flex-1 rounded-xl bg-primary py-2.5 text-sm font-semibold text-white transition hover:bg-primary-dark disabled:cursor-not-allowed disabled:opacity-50"
-                  >
-                    Refer Now
-                  </button>
-                </div>
-                {!p.canRefer && <p className="mt-1.5 text-xs text-amber-600">Not accepting referrals right now.</p>}
-              </div>
-            )
-          })}
+                  <div className="mt-3 flex flex-wrap gap-2 text-xs">
+                    {p.experienceYears ? <span className="rounded-full bg-slate-100 px-2.5 py-1 font-medium text-slate-600">{p.experienceYears} yrs experience</span> : null}
+                    {isConsultant && Number(fee) > 0 ? <span className="rounded-full bg-slate-100 px-2.5 py-1 font-medium text-slate-600">OPD ₹{fee}</span> : null}
+                    {!p.canRefer && <span className="rounded-full bg-amber-50 px-2.5 py-1 font-medium text-amber-700">Not accepting referrals</span>}
+                  </div>
+                  <div className="mt-auto flex gap-2 pt-4">
+                    <button onClick={() => navigate(`/patient/doctors/${p._id}`)} className="flex-1 rounded-xl border border-slate-200 py-2.5 text-sm font-semibold text-slate-700 transition hover:border-primary hover:text-primary">View profile</button>
+                    <button
+                      onClick={() => navigate(`/patient/refer/${p._id}`)}
+                      disabled={!p.canRefer}
+                      className="flex-1 rounded-xl bg-primary py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-primary-dark disabled:cursor-not-allowed disabled:opacity-50"
+                    >
+                      Refer now
+                    </button>
+                  </div>
+                </Card>
+              )
+            })}
+          </div>
           {hasMore && (
-            <button onClick={() => { const n = page + 1; setPage(n); load(n) }} className="w-full rounded-xl border border-slate-200 bg-white py-3 text-sm font-semibold text-primary hover:border-primary">
-              Load more
-            </button>
+            <div className="mt-6 text-center">
+              <button onClick={() => { const n = page + 1; setPage(n); load(n) }} className="rounded-xl border border-slate-200 bg-white px-8 py-3 text-sm font-semibold text-primary hover:border-primary">Load more</button>
+            </div>
           )}
-        </div>
-      )}
-
-      {referTo && (
-        <ReferralForm
-          provider={referTo.provider}
-          providerName={referTo.name}
-          onClose={() => setReferTo(null)}
-          onSuccess={() => { setReferTo(null); navigate('/patient/referrals') }}
-        />
+        </>
       )}
     </div>
   )

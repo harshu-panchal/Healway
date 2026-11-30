@@ -1,20 +1,16 @@
 import { useEffect, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
-import { IoAlertCircleOutline, IoCheckmarkCircle, IoChevronForwardOutline } from 'react-icons/io5'
+import { IoAlertCircleOutline, IoArrowForwardOutline, IoCheckmarkCircle, IoChevronForwardOutline, IoDocumentTextOutline } from 'react-icons/io5'
 import { getDoctorProfile, getDoctorReferrals, getSubscriptionOverview } from '../doctor-services/doctorService'
 import { REFERRAL_STATUS_META, formatReferralDate } from '../../../utils/referralStatus'
 import { getProviderTypeLabel, PROVIDER_TYPES } from '../../../utils/providerTypes'
 import ReferralStatusBadge from '../../../components/ReferralStatusBadge'
 import DoctorPendingApproval from '../doctor-components/DoctorPendingApproval'
+import { Card, EmptyState } from '../../../components/ui'
 import PageLoader from '../../../components/PageLoader'
 
 const STAT_ORDER = ['pending', 'accepted', 'visited', 'completed']
-const STAT_STYLE = {
-  pending: 'from-amber-50 to-white border-amber-100 text-amber-700',
-  accepted: 'from-blue-50 to-white border-blue-100 text-blue-700',
-  visited: 'from-indigo-50 to-white border-indigo-100 text-indigo-700',
-  completed: 'from-emerald-50 to-white border-emerald-100 text-emerald-700',
-}
+const STAT_DOT = { pending: 'bg-amber-500', accepted: 'bg-blue-500', visited: 'bg-indigo-500', completed: 'bg-emerald-500' }
 
 const DoctorDashboard = () => {
   const navigate = useNavigate()
@@ -41,85 +37,96 @@ const DoctorDashboard = () => {
   const isConsultant = type === PROVIDER_TYPES.CONSULTANT_DOCTOR
   const name = [doctor?.firstName, doctor?.lastName].filter(Boolean).join(' ')
   const viewOnly = plan && !plan.required
+  const total = Object.values(referrals.counts).reduce((a, b) => a + b, 0)
 
-  if (doctor?.status === 'pending') {
-    return <DoctorPendingApproval doctorName={name} />
-  }
+  if (doctor?.status === 'pending') return <DoctorPendingApproval doctorName={name} />
 
   return (
-    <div className="mx-auto max-w-3xl space-y-6">
-      <div>
-        <p className="text-sm text-slate-500">{getProviderTypeLabel(type)}</p>
-        <h1 className="text-2xl font-bold text-secondary">{isConsultant ? `Dr. ${name}` : name || 'Welcome'}</h1>
-      </div>
+    <div className="space-y-6 lg:space-y-8">
+      <section className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-secondary-dark via-secondary to-secondary-light p-6 text-white shadow-lg sm:p-8">
+        <div className="pointer-events-none absolute -right-16 -top-16 h-64 w-64 rounded-full bg-primary/25 blur-3xl" />
+        <div className="relative flex flex-col gap-6 md:flex-row md:items-center md:justify-between">
+          <div className="max-w-xl">
+            <p className="text-sm font-medium text-white/70">{getProviderTypeLabel(type)}</p>
+            <h1 className="mt-1 text-2xl font-bold tracking-tight sm:text-3xl">{isConsultant ? `Dr. ${name}` : name || 'Welcome'}</h1>
+            <p className="mt-2 text-sm leading-relaxed text-white/80 sm:text-base">
+              {viewOnly ? 'Your account has view-only access.' : 'General practitioners refer patients to you here. Update each referral as the patient visits.'}
+            </p>
+            {!viewOnly && (
+              <button onClick={() => navigate('/doctor/referrals')} className="mt-5 inline-flex items-center gap-2 rounded-xl bg-primary px-5 py-3 text-sm font-semibold text-white shadow-md transition hover:bg-primary-dark">
+                Open referrals <IoArrowForwardOutline />
+              </button>
+            )}
+          </div>
+          {!viewOnly && (
+            <div className="grid grid-cols-2 gap-3 md:w-72">
+              <div className="rounded-2xl bg-white/10 p-4 ring-1 ring-white/15 backdrop-blur"><p className="text-3xl font-extrabold">{total}</p><p className="text-xs font-medium uppercase tracking-wide text-white/70">Total referrals</p></div>
+              <div className="rounded-2xl bg-white/10 p-4 ring-1 ring-white/15 backdrop-blur"><p className="text-3xl font-extrabold">{referrals.counts.pending || 0}</p><p className="text-xs font-medium uppercase tracking-wide text-white/70">Awaiting you</p></div>
+            </div>
+          )}
+        </div>
+      </section>
 
       {viewOnly ? (
-        <div className="rounded-2xl border border-slate-200 bg-white p-6 text-center text-slate-600">
-          <p className="font-semibold text-secondary">View-only account</p>
-          <p className="mt-1 text-sm">Your account type does not receive referrals.</p>
-        </div>
+        <EmptyState title="View-only account" text="Your account type does not receive referrals." />
       ) : (
         <>
           {plan && (
-            <div className={`flex flex-wrap items-center justify-between gap-3 rounded-2xl border p-4 ${plan.current.active ? 'border-emerald-200 bg-gradient-to-r from-emerald-50 to-white' : 'border-amber-200 bg-gradient-to-r from-amber-50 to-white'}`}>
+            <div className={`flex flex-wrap items-center justify-between gap-3 rounded-2xl border p-4 sm:p-5 ${plan.current.active ? 'border-emerald-200 bg-emerald-50' : 'border-amber-200 bg-amber-50'}`}>
               <div className="flex items-start gap-3 text-sm">
                 {plan.current.active ? <IoCheckmarkCircle className="mt-0.5 h-6 w-6 shrink-0 text-emerald-600" /> : <IoAlertCircleOutline className="mt-0.5 h-6 w-6 shrink-0 text-amber-600" />}
                 <div>
-                  <p className={`font-bold ${plan.current.active ? 'text-emerald-800' : 'text-amber-800'}`}>
-                    {plan.current.active ? `${plan.current.planCode} plan active` : 'No active plan'}
-                  </p>
-                  <p className={plan.current.active ? 'text-emerald-700' : 'text-amber-700'}>
-                    {plan.current.active ? `${plan.current.daysLeft} days left` : 'GPs cannot send you referrals until you subscribe.'}
-                  </p>
+                  <p className={`font-bold ${plan.current.active ? 'text-emerald-800' : 'text-amber-800'}`}>{plan.current.active ? `${plan.current.planCode} plan active` : 'No active plan'}</p>
+                  <p className={plan.current.active ? 'text-emerald-700' : 'text-amber-700'}>{plan.current.active ? `${plan.current.daysLeft} days left` : 'General practitioners cannot send you referrals until you subscribe.'}</p>
                 </div>
               </div>
-              <Link to="/doctor/subscription" className="rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-white hover:bg-primary-dark">
-                {plan.current.active ? 'Manage plan' : 'View plans'}
-              </Link>
+              <Link to="/doctor/subscription" className="rounded-xl bg-primary px-5 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-primary-dark">{plan.current.active ? 'Manage plan' : 'View plans'}</Link>
             </div>
           )}
 
-          <section>
-            <h2 className="mb-3 text-lg font-bold text-secondary">Referrals received</h2>
-            <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-              {STAT_ORDER.map((s) => (
-                <button key={s} onClick={() => navigate('/doctor/referrals')} className={`rounded-2xl border bg-gradient-to-br p-4 text-left transition hover:shadow-md ${STAT_STYLE[s]}`}>
-                  <p className="text-2xl font-extrabold">{referrals.counts[s] || 0}</p>
-                  <p className="text-xs font-semibold uppercase tracking-wide">{REFERRAL_STATUS_META[s].label}</p>
-                </button>
-              ))}
-            </div>
-          </section>
-
-          <section>
-            <div className="mb-3 flex items-center justify-between">
-              <h2 className="text-lg font-bold text-secondary">Latest referrals</h2>
-              {referrals.items.length > 0 && (
-                <button onClick={() => navigate('/doctor/referrals')} className="flex items-center gap-0.5 text-sm font-semibold text-primary">View all <IoChevronForwardOutline /></button>
-              )}
-            </div>
-            {referrals.items.length === 0 ? (
-              <div className="rounded-2xl border border-dashed border-slate-300 bg-white p-8 text-center text-sm text-slate-500">
-                No referrals yet. They will appear here when general practitioners refer patients to you.
-              </div>
-            ) : (
-              <div className="space-y-2">
-                {referrals.items.map((r) => (
-                  <button key={r._id} onClick={() => navigate('/doctor/referrals')} className="flex w-full items-center justify-between gap-3 rounded-xl border border-slate-200 bg-white p-3.5 text-left shadow-sm hover:border-primary">
-                    <div className="min-w-0">
-                      <p className="truncate font-semibold text-slate-900">{r.patient?.name}</p>
-                      <p className="truncate text-xs text-slate-500">
-                        {[r.patient?.age != null ? `${r.patient.age}y` : null, r.patient?.gender].filter(Boolean).join(' · ')}
-                        {r.referrer ? ` · from Dr. ${[r.referrer.firstName, r.referrer.lastName].filter(Boolean).join(' ')}` : ''}
-                      </p>
-                      <p className="text-xs text-slate-400">{formatReferralDate(r.createdAt)}</p>
-                    </div>
-                    <ReferralStatusBadge status={r.status} />
+          <div className="grid gap-6 lg:grid-cols-3 lg:gap-8">
+            <section className="lg:col-span-1">
+              <h2 className="mb-3 text-lg font-bold text-secondary">Referral status</h2>
+              <div className="grid grid-cols-2 gap-3 sm:gap-4">
+                {STAT_ORDER.map((s) => (
+                  <button key={s} onClick={() => navigate('/doctor/referrals')} className="rounded-2xl border border-slate-200 bg-white p-4 text-left shadow-sm transition hover:border-primary hover:shadow-md">
+                    <span className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wide text-slate-500"><span className={`h-2 w-2 rounded-full ${STAT_DOT[s]}`} /> {REFERRAL_STATUS_META[s].label}</span>
+                    <p className="mt-2 text-3xl font-extrabold text-secondary">{referrals.counts[s] || 0}</p>
                   </button>
                 ))}
               </div>
-            )}
-          </section>
+            </section>
+
+            <section className="lg:col-span-2">
+              <Card className="p-5">
+                <div className="mb-3 flex items-center justify-between">
+                  <h2 className="text-lg font-bold text-secondary">Latest referrals</h2>
+                  {referrals.items.length > 0 && <button onClick={() => navigate('/doctor/referrals')} className="flex items-center gap-0.5 text-sm font-semibold text-primary hover:text-primary-dark">View all <IoChevronForwardOutline /></button>}
+                </div>
+                {referrals.items.length === 0 ? (
+                  <EmptyState icon={IoDocumentTextOutline} title="No referrals yet" text="They appear here when general practitioners refer patients to you." />
+                ) : (
+                  <ul className="divide-y divide-slate-100">
+                    {referrals.items.map((r) => (
+                      <li key={r._id}>
+                        <button onClick={() => navigate('/doctor/referrals')} className="flex w-full items-center justify-between gap-3 py-3 text-left">
+                          <span className="min-w-0">
+                            <span className="block truncate text-sm font-semibold text-slate-900">{r.patient?.name}</span>
+                            <span className="block truncate text-xs text-slate-500">
+                              {[r.patient?.age != null ? `${r.patient.age}y` : null, r.patient?.gender].filter(Boolean).join(' · ')}
+                              {r.referrer ? ` · from Dr. ${[r.referrer.firstName, r.referrer.lastName].filter(Boolean).join(' ')}` : ''}
+                            </span>
+                            <span className="block text-xs text-slate-400">{formatReferralDate(r.createdAt)}</span>
+                          </span>
+                          <ReferralStatusBadge status={r.status} />
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </Card>
+            </section>
+          </div>
         </>
       )}
     </div>
