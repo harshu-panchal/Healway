@@ -328,11 +328,6 @@ const doctorSchema = new mongoose.Schema(
       type: Number,
       default: 0,
     },
-    walletBalance: {
-      type: Number,
-      default: 0,
-      min: 0,
-    },
     fcmTokens: { type: [String], default: [] },
     fcmTokenMobile: { type: [String], default: [] },
     withdrawalMethod: {

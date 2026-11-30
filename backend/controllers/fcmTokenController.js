@@ -30,7 +30,6 @@ const formatAuthUser = (user, role) => {
         name: fullName || user.name,
         phone: user.phone,
         email: user.email,
-        walletAmount: typeof user.walletBalance === 'number' ? user.walletBalance : 0,
         status,
     };
 };

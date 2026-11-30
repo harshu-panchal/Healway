@@ -63,21 +63,6 @@ export const updateAdminAnnouncement = async (id, announcementData) => {
   }
 }
 
-/**
- * Update announcement status (Approve/Reject)
- * @param {string} id
- * @param {string} status - 'approved' or 'rejected'
- * @returns {Promise<object>}
- */
-export const updateAdminAnnouncementStatus = async (id, status) => {
-  try {
-    const response = await apiClient.patch(`/admin/announcements/${id}/status`, { status })
-    return response.data
-  } catch (error) {
-    console.error('Error updating announcement status:', error)
-    throw error
-  }
-}
 
 /**
  * Delete any announcement
@@ -456,18 +441,6 @@ export const getRecentActivities = async (limit = 10) => {
   }
 }
 
-/**
- * Get pending verifications
- */
-export const getPendingVerifications = async (filters = {}) => {
-  try {
-    const response = await apiClient.get('/admin/verifications/pending', filters)
-    return response
-  } catch (error) {
-    console.error('Error fetching pending verifications:', error)
-    throw error
-  }
-}
 
 /**
  * Get admin profile
@@ -540,20 +513,6 @@ export const updateAdminSettings = async (settings) => {
   }
 }
 
-/**
- * Update doctor commission rate specifically
- */
-export const updateDoctorCommissionRate = async (rate) => {
-  try {
-    const response = await apiClient.patch('/admin/settings/commission', { rate })
-    // Invalidate cache
-    settingsCache = null
-    return response
-  } catch (error) {
-    console.error('Error updating commission rate:', error)
-    throw error
-  }
-}
 
 /**
  * Logout admin
@@ -620,41 +579,11 @@ export const resetPassword = async (data) => {
 
 
 
-/**
- * Get provider summaries (doctors, etc.)
- */
-export const getProviderSummaries = async (role = null, period = 'all') => {
-  try {
-    const params = {}
-    if (role) params.role = role
-    if (period) params.period = period
-    // Pass query params directly so they serialize correctly (?period=monthly)
-    const response = await apiClient.get('/admin/wallet/providers', params)
-    return response.data
-  } catch (error) {
-    console.error('Error fetching provider summaries:', error)
-    throw error
-  }
-}
 
 
 
 
 
-/**
- * Get admin appointments
- * @param {object} filters - Filter options (status, dateFrom, dateTo, etc.)
- * @returns {Promise<object>} Appointments data
- */
-export const getAdminAppointments = async (filters = {}) => {
-  try {
-    const response = await apiClient.get('/admin/appointments', filters)
-    return response
-  } catch (error) {
-    console.error('Error fetching admin appointments:', error)
-    throw error
-  }
-}
 
 
 
@@ -674,36 +603,7 @@ export const getSupportTickets = async (filters = {}) => {
   }
 }
 
-/**
- * Get support ticket by ID
- * @param {string} ticketId - Ticket ID
- * @returns {Promise<object>} Support ticket data
- */
-export const getSupportTicketById = async (ticketId) => {
-  try {
-    const response = await apiClient.get(`/admin/support/${ticketId}`)
-    return response
-  } catch (error) {
-    console.error('Error fetching support ticket:', error)
-    throw error
-  }
-}
 
-/**
- * Respond to support ticket
- * @param {string} ticketId - Ticket ID
- * @param {object} responseData - Response data (message, attachments)
- * @returns {Promise<object>} Response data
- */
-export const respondToSupportTicket = async (ticketId, responseData) => {
-  try {
-    const response = await apiClient.post(`/admin/support/${ticketId}/respond`, responseData)
-    return response
-  } catch (error) {
-    console.error('Error responding to support ticket:', error)
-    throw error
-  }
-}
 
 /**
  * Update support ticket status
@@ -784,23 +684,17 @@ export default {
   rejectDoctor,
   toggleDoctorFeatured,
   getRecentActivities,
-  getPendingVerifications,
   getAdminProfile,
   updateAdminProfile,
   updateAdminPassword,
   getAdminSettings,
   updateAdminSettings,
-  updateDoctorCommissionRate,
   logoutAdmin,
   uploadFooterImage,
   forgotPassword,
   verifyPasswordOtp,
   resetPassword,
-  getProviderSummaries,
-  getAdminAppointments,
   getSupportTickets,
-  getSupportTicketById,
-  respondToSupportTicket,
   updateSupportTicketStatus,
   getAllBanners,
   createBanner,

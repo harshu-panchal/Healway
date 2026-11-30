@@ -436,124 +436,78 @@ exports.getDoctorById = asyncHandler(async (req, res) => {
   });
 });
 
-// GET /api/admin/doctors/:id/stats
+// GET /api/admin/doctors/:id/stats  -> referrals received by this provider
 exports.getDoctorStats = asyncHandler(async (req, res) => {
   const { id } = req.params;
   const { filter = 'all' } = req.query; // 'all' or 'today'
 
   const doctor = await Doctor.findById(id);
   if (!doctor) {
-    return res.status(404).json({
-      success: false,
-      message: 'Doctor not found.',
-    });
+    return res.status(404).json({ success: false, message: 'Doctor not found.' });
   }
 
-  const Appointment = require('../../models/Appointment');
+  const Referral = require('../../models/Referral');
   const Patient = require('../../models/Patient');
 
-  // Build date filter for 'today'
-  let dateFilter = {};
+  const query = { providerId: doctor._id };
   if (filter === 'today') {
-    const startOfDay = new Date();
-    startOfDay.setHours(0, 0, 0, 0);
-    const endOfDay = new Date();
-    endOfDay.setHours(23, 59, 59, 999);
-
-    dateFilter = {
-      createdAt: {
-        $gte: startOfDay,
-        $lte: endOfDay
-      }
-    };
+    const start = new Date();
+    start.setHours(0, 0, 0, 0);
+    const end = new Date();
+    end.setHours(23, 59, 59, 999);
+    query.createdAt = { $gte: start, $lte: end };
   }
 
-  // Get total appointments count
-  const appointmentsFilter = { doctorId: id, ...dateFilter };
-  const totalAppointments = await Appointment.countDocuments(appointmentsFilter);
-
-  // Get unique patients count
-  const uniquePatientIds = await Appointment.distinct('patientId', appointmentsFilter);
-  const totalPatients = uniquePatientIds.length;
-
-  // Get appointments by status (for additional insights)
-  const appointmentsByStatus = await Appointment.aggregate([
-    { $match: appointmentsFilter },
-    { $group: { _id: '$status', count: { $sum: 1 } } }
-  ]);
+  const referrals = await Referral.find(query).sort({ createdAt: -1 }).lean();
 
   const statusBreakdown = {};
-  appointmentsByStatus.forEach(item => {
-    statusBreakdown[item._id] = item.count;
+  referrals.forEach((r) => {
+    statusBreakdown[r.status] = (statusBreakdown[r.status] || 0) + 1;
   });
 
-  // Get detailed patient list with their appointments
-  const patientsWithAppointments = [];
+  const byReferrer = new Map();
+  referrals.forEach((r) => {
+    const key = String(r.referrerId);
+    if (!byReferrer.has(key)) byReferrer.set(key, []);
+    byReferrer.get(key).push(r);
+  });
 
-  for (const patientId of uniquePatientIds) {
-    try {
-      // Get patient details
-      const patient = await Patient.findById(patientId).select('-password').lean();
+  const gps = await Patient.find({ _id: { $in: [...byReferrer.keys()] } })
+    .select('firstName lastName degree profession phone')
+    .lean();
+  const gpById = Object.fromEntries(gps.map((g) => [String(g._id), g]));
 
-      if (patient) {
-        // Get all appointments for this patient with this doctor
-        const patientAppointments = await Appointment.find({
-          doctorId: id,
-          patientId: patientId,
-          ...dateFilter
-        })
-          .sort({ appointmentDate: -1 })
-          .lean();
-
-        patientsWithAppointments.push({
-          patientId: patient._id,
-          patientName: `${patient.firstName || ''} ${patient.lastName || ''}`.trim() || 'N/A',
-          email: patient.email || 'N/A',
-          phone: patient.phone || 'N/A',
-          gender: patient.gender || 'N/A',
-          dateOfBirth: patient.dateOfBirth || null,
-          bloodGroup: patient.bloodGroup || 'N/A',
-          totalAppointments: patientAppointments.length,
-          appointments: patientAppointments.map(apt => ({
-            appointmentId: apt._id,
-            appointmentDate: apt.appointmentDate,
-            timeSlot: apt.timeSlot,
-            status: apt.status,
-            consultationType: apt.consultationMode,
-            symptoms: apt.symptoms || [],
-            diagnosis: apt.diagnosis || '',
-            prescription: apt.prescription || [],
-            notes: apt.notes || '',
-            fee: apt.fee || 0,
-            paymentStatus: apt.paymentStatus || 'pending',
-            createdAt: apt.createdAt,
-            updatedAt: apt.updatedAt
-          }))
-        });
-      }
-    } catch (error) {
-      console.error(`Error fetching patient ${patientId}:`, error);
-      // Continue with next patient even if one fails
-    }
-  }
-
-  // Sort patients by total appointments (descending)
-  patientsWithAppointments.sort((a, b) => b.totalAppointments - a.totalAppointments);
+  const referrers = [...byReferrer.entries()]
+    .map(([gpId, list]) => {
+      const gp = gpById[gpId];
+      return {
+        referrerId: gpId,
+        name: gp ? `${gp.firstName} ${gp.lastName || ''}`.trim() : 'Unknown',
+        degree: gp?.degree || '',
+        phone: gp?.phone || '',
+        totalReferrals: list.length,
+        referrals: list.map((r) => ({
+          referralId: r._id,
+          patientName: r.patient?.name,
+          status: r.status,
+          createdAt: r.createdAt,
+        })),
+      };
+    })
+    .sort((a, b) => b.totalReferrals - a.totalReferrals);
 
   return res.status(200).json({
     success: true,
     data: {
       doctorId: id,
       doctorName: `${doctor.firstName} ${doctor.lastName || ''}`.trim(),
-      followerCount: doctor.followerCount || 0,
-      viewCount: doctor.viewCount || 0,
       filter,
       stats: {
-        totalPatients,
-        totalAppointments,
-        statusBreakdown
+        totalReferrals: referrals.length,
+        totalReferrers: referrers.length,
+        statusBreakdown,
       },
-      patients: patientsWithAppointments
+      referrers,
     },
   });
 });

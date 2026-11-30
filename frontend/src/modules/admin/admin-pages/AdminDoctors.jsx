@@ -1,3 +1,4 @@
+import ReferralStatusBadge from '../../../components/ReferralStatusBadge'
 import { PROVIDER_TYPE_OPTIONS } from '../../../utils/providerTypes'
 import { useState, useEffect } from 'react'
 import { useNavigate, Link } from 'react-router-dom'
@@ -1051,178 +1052,69 @@ const AdminDoctors = () => {
                 <div className="space-y-4">
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div className="bg-gradient-to-br from-blue-50 to-blue-100/50 p-5 rounded-xl border border-blue-200/50 shadow-sm">
-                      <div className="flex items-start justify-between mb-3">
-                        <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-blue-500 shadow-lg">
-                          <IoPeopleOutline className="h-6 w-6 text-white" />
-                        </div>
-                      </div>
-                      <p className="text-sm font-medium text-blue-700 mb-1">Total Patients</p>
-                      <p className="text-3xl font-black text-blue-900">
-                        {doctorStats.stats.totalPatients}
-                      </p>
-                      <p className="text-xs text-blue-600 mt-2">
-                        {statsFilter === 'today' ? 'Today' : 'All time'}
-                      </p>
+                      <p className="text-sm font-medium text-blue-700 mb-1">Referring GPs</p>
+                      <p className="text-3xl font-black text-blue-900">{doctorStats.stats.totalReferrers}</p>
+                      <p className="text-xs text-blue-600 mt-2">{statsFilter === 'today' ? 'Today' : 'All time'}</p>
                     </div>
-
                     <div className="bg-gradient-to-br from-green-50 to-green-100/50 p-5 rounded-xl border border-green-200/50 shadow-sm">
-                      <div className="flex items-start justify-between mb-3">
-                        <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-green-500 shadow-lg">
-                          <IoCalendarOutline className="h-6 w-6 text-white" />
-                        </div>
-                      </div>
-                      <p className="text-sm font-medium text-green-700 mb-1">Total Appointments</p>
-                      <p className="text-3xl font-black text-green-900">
-                        {doctorStats.stats.totalAppointments}
-                      </p>
-                      <p className="text-xs text-green-600 mt-2">
-                        {statsFilter === 'today' ? 'Today' : 'All time'}
-                      </p>
-                    </div>
-
-                    <div className="bg-gradient-to-br from-purple-50 to-purple-100/50 p-5 rounded-xl border border-purple-200/50 shadow-sm">
-                      <div className="flex items-start justify-between mb-3">
-                        <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-purple-500 shadow-lg">
-                          <IoPeopleOutline className="h-6 w-6 text-white" />
-                        </div>
-                        <button
-                          onClick={() => openCountsModal({ _id: selectedDoctor.id, followerCount: selectedDoctor.followersCount || 0, viewCount: selectedDoctor.profileViews || 0 })}
-                          className="p-1.5 rounded-lg bg-purple-100 hover:bg-purple-200 text-purple-600 transition-colors"
-                          title="Edit Counts"
-                        >
-                          <IoPencilOutline className="w-4 h-4" />
-                        </button>
-                      </div>
-                      <p className="text-sm font-medium text-purple-700 mb-1">Total Followers</p>
-                      <p className="text-3xl font-black text-purple-900">
-                        {doctorStats.followerCount || 0}
-                      </p>
-                      <p className="text-xs text-purple-600 mt-2">All time</p>
-                    </div>
-
-                    <div className="bg-gradient-to-br from-amber-50 to-amber-100/50 p-5 rounded-xl border border-amber-200/50 shadow-sm">
-                      <div className="flex items-start justify-between mb-3">
-                        <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-amber-500 shadow-lg">
-                          <IoEyeOutline className="h-6 w-6 text-white" />
-                        </div>
-                        <button
-                          onClick={() => openCountsModal({ _id: selectedDoctor.id, followerCount: selectedDoctor.followersCount || 0, viewCount: selectedDoctor.profileViews || 0 })}
-                          className="p-1.5 rounded-lg bg-amber-100 hover:bg-amber-200 text-amber-600 transition-colors"
-                          title="Edit Counts"
-                        >
-                          <IoPencilOutline className="w-4 h-4" />
-                        </button>
-                      </div>
-                      <p className="text-sm font-medium text-amber-700 mb-1">Profile Views</p>
-                      <p className="text-3xl font-black text-amber-900">
-                        {doctorStats.viewCount || 0}
-                      </p>
-                      <p className="text-xs text-amber-600 mt-2">All time</p>
+                      <p className="text-sm font-medium text-green-700 mb-1">Total Referrals</p>
+                      <p className="text-3xl font-black text-green-900">{doctorStats.stats.totalReferrals}</p>
+                      <p className="text-xs text-green-600 mt-2">{statsFilter === 'today' ? 'Today' : 'All time'}</p>
                     </div>
                   </div>
 
-                  {doctorStats.stats.statusBreakdown && Object.keys(doctorStats.stats.statusBreakdown).length > 0 && (
+                  {Object.keys(doctorStats.stats.statusBreakdown || {}).length > 0 && (
                     <div className="bg-slate-50 p-5 rounded-xl border border-slate-200">
-                      <h3 className="text-sm font-bold text-slate-900 mb-4 flex items-center gap-2">
+                      <h3 className="text-sm font-bold text-slate-900 mb-3 flex items-center gap-2">
                         <IoStatsChartOutline className="h-4 w-4 text-slate-600" />
-                        Appointment Status Breakdown
+                        Referral Status Breakdown
                       </h3>
-                      <div className="space-y-3">
-                        {doctorStats.stats.statusBreakdown.completed !== undefined && (
-                          <div className="flex items-center justify-between p-3 bg-white rounded-lg border border-slate-200">
-                            <div className="flex items-center gap-2">
-                              <div className="h-2 w-2 rounded-full bg-green-500"></div>
-                              <span className="text-sm font-medium text-slate-700">Completed</span>
-                            </div>
-                            <span className="text-lg font-bold text-green-600">
-                              {doctorStats.stats.statusBreakdown.completed || 0}
-                            </span>
+                      <div className="space-y-2">
+                        {Object.entries(doctorStats.stats.statusBreakdown).map(([status, count]) => (
+                          <div key={status} className="flex items-center justify-between p-3 bg-white rounded-lg border border-slate-200">
+                            <ReferralStatusBadge status={status} />
+                            <span className="text-lg font-bold text-slate-800">{count}</span>
                           </div>
-                        )}
-                        {doctorStats.stats.statusBreakdown.pending !== undefined && (
-                          <div className="flex items-center justify-between p-3 bg-white rounded-lg border border-slate-200">
-                            <div className="flex items-center gap-2">
-                              <div className="h-2 w-2 rounded-full bg-blue-500"></div>
-                              <span className="text-sm font-medium text-slate-700">Pending</span>
-                            </div>
-                            <span className="text-lg font-bold text-blue-600">
-                              {doctorStats.stats.statusBreakdown.pending || 0}
-                            </span>
-                          </div>
-                        )}
-                        {doctorStats.stats.statusBreakdown.cancelled !== undefined && (
-                          <div className="flex items-center justify-between p-3 bg-white rounded-lg border border-slate-200">
-                            <div className="flex items-center gap-2">
-                              <div className="h-2 w-2 rounded-full bg-red-500"></div>
-                              <span className="text-sm font-medium text-slate-700">Cancelled</span>
-                            </div>
-                            <span className="text-lg font-bold text-red-600">
-                              {doctorStats.stats.statusBreakdown.cancelled || 0}
-                            </span>
-                          </div>
-                        )}
+                        ))}
                       </div>
                     </div>
                   )}
 
-                  {doctorStats.patients && doctorStats.patients.length > 0 && (
+                  {doctorStats.referrers?.length > 0 && (
                     <div className="bg-white p-5 rounded-xl border border-slate-200">
                       <h3 className="text-sm font-bold text-slate-900 mb-4 flex items-center gap-2">
                         <IoPeopleOutline className="h-4 w-4 text-slate-600" />
-                        Patients List ({doctorStats.patients.length})
+                        Referring GPs ({doctorStats.referrers.length})
                       </h3>
                       <div className="space-y-3 max-h-96 overflow-y-auto">
-                        {doctorStats.patients.map((patient, index) => (
-                          <div key={patient.patientId} className="border border-slate-200 rounded-lg overflow-hidden">
+                        {doctorStats.referrers.map((gp, index) => (
+                          <div key={gp.referrerId} className="border border-slate-200 rounded-lg overflow-hidden">
                             <div
-                              className="p-4 bg-slate-50 cursor-pointer hover:bg-slate-100 transition"
-                              onClick={() => setSelectedPatient(selectedPatient === patient.patientId ? null : patient.patientId)}
+                              className="p-4 bg-slate-50 cursor-pointer hover:bg-slate-100 transition flex items-center justify-between"
+                              onClick={() => setSelectedPatient(selectedPatient === gp.referrerId ? null : gp.referrerId)}
                             >
-                              <div className="flex items-start justify-between">
-                                <div className="flex-1">
-                                  <div className="flex items-center gap-2 mb-2">
-                                    <div className="flex h-8 w-8 items-center justify-center rounded-full bg-primary/10">
-                                      <span className="text-xs font-bold text-primary">{index + 1}</span>
-                                    </div>
-                                    <div>
-                                      <h4 className="text-sm font-bold text-slate-900">{patient.patientName}</h4>
-                                      <p className="text-xs text-slate-500">
-                                        {patient.totalAppointments} appointment{patient.totalAppointments !== 1 ? 's' : ''}
-                                      </p>
-                                    </div>
-                                  </div>
+                              <div className="flex items-center gap-2">
+                                <div className="flex h-8 w-8 items-center justify-center rounded-full bg-primary/10">
+                                  <span className="text-xs font-bold text-primary">{index + 1}</span>
                                 </div>
-                                <button className="text-slate-400 hover:text-slate-600">
-                                  {selectedPatient === patient.patientId ? (
-                                    <IoChevronUpOutline className="h-5 w-5" />
-                                  ) : (
-                                    <IoChevronDownOutline className="h-5 w-5" />
-                                  )}
-                                </button>
+                                <div>
+                                  <h4 className="text-sm font-bold text-slate-900">Dr. {gp.name}{gp.degree ? ` (${gp.degree})` : ''}</h4>
+                                  <p className="text-xs text-slate-500">{gp.totalReferrals} referral{gp.totalReferrals !== 1 ? 's' : ''}{gp.phone ? ` · ${gp.phone}` : ''}</p>
+                                </div>
                               </div>
+                              {selectedPatient === gp.referrerId ? <IoChevronUpOutline className="h-5 w-5 text-slate-400" /> : <IoChevronDownOutline className="h-5 w-5 text-slate-400" />}
                             </div>
-
-                            {selectedPatient === patient.patientId && (
-                              <div className="p-4 bg-white border-t border-slate-200">
-                                <div className="space-y-2">
-                                  {patient.appointments.map((apt) => (
-                                    <div key={apt.appointmentId} className="p-3 bg-slate-50 rounded-lg border border-slate-200">
-                                      <div className="flex items-start justify-between">
-                                        <div>
-                                          <p className="text-xs font-bold text-slate-900">
-                                            {new Date(apt.appointmentDate).toLocaleDateString()} at {apt.timeSlot}
-                                          </p>
-                                          <p className="text-[10px] text-slate-500 uppercase font-semibold mt-1">
-                                            {apt.consultationType} • {apt.status}
-                                          </p>
-                                        </div>
-                                        <div className="text-right">
-                                          <p className="text-xs font-bold text-primary">₹{apt.fee}</p>
-                                        </div>
-                                      </div>
+                            {selectedPatient === gp.referrerId && (
+                              <div className="p-4 bg-white border-t border-slate-200 space-y-2">
+                                {gp.referrals.map((r) => (
+                                  <div key={r.referralId} className="flex items-center justify-between p-3 bg-slate-50 rounded-lg border border-slate-200">
+                                    <div>
+                                      <p className="text-xs font-bold text-slate-900">{r.patientName}</p>
+                                      <p className="text-[10px] text-slate-500 mt-0.5">{new Date(r.createdAt).toLocaleDateString()}</p>
                                     </div>
-                                  ))}
-                                </div>
+                                    <ReferralStatusBadge status={r.status} />
+                                  </div>
+                                ))}
                               </div>
                             )}
                           </div>

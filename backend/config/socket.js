@@ -1,7 +1,6 @@
 const { Server } = require('socket.io');
 const { verifyAccessToken } = require('../utils/tokenService');
 const { getModelForRole } = require('../utils/getModelForRole');
-const Appointment = require('../models/Appointment');
 const { buildAllowedOrigins, createCorsOriginChecker } = require('./cors');
 
 let io;

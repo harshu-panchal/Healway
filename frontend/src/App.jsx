@@ -4,7 +4,6 @@ import { ToastContainer } from 'react-toastify'
 import 'react-toastify/dist/ReactToastify.css'
 import { getAuthToken } from './utils/apiClient'
 import { NotificationProvider } from './contexts/NotificationContext'
-import { CallProvider } from './contexts/CallContext'
 import PageLoader from './components/PageLoader'
 import ProtectedRoute from './components/ProtectedRoute'
 import { initializePushNotifications, setupForegroundNotificationHandler } from './services/pushNotificationService'
@@ -40,10 +39,6 @@ const PatientSupport = lazy(() => import('./modules/patient/patient-pages/Patien
 const DoctorLogin = lazy(() => import('./modules/doctor/doctor-pages/DoctorLogin'))
 const DoctorDashboard = lazy(() => import('./modules/doctor/doctor-pages/DoctorDashboard'))
 const DoctorProfile = lazy(() => import('./modules/doctor/doctor-pages/DoctorProfile'))
-const DoctorConsultations = lazy(() => import('./modules/doctor/doctor-pages/DoctorConsultations'))
-const DoctorPatients = lazy(() => import('./modules/doctor/doctor-pages/DoctorPatients'))
-const DoctorAllPatients = lazy(() => import('./modules/doctor/doctor-pages/DoctorAllPatients'))
-const DoctorAllConsultations = lazy(() => import('./modules/doctor/doctor-pages/DoctorAllConsultations'))
 const DoctorSupport = lazy(() => import('./modules/doctor/doctor-pages/DoctorSupport'))
 const PrivacyPolicy = lazy(() => import('./modules/doctor/doctor-pages/PrivacyPolicy'))
 const TermsOfService = lazy(() => import('./modules/doctor/doctor-pages/TermsOfService'))
@@ -343,36 +338,6 @@ function DoctorRoutes() {
               }
             />
             <Route
-              path="/patients"
-              element={
-                <Suspense fallback={<PageLoader />}>
-                  <ProtectedRoute module="doctor">
-                    <DoctorAllPatients />
-                  </ProtectedRoute>
-                </Suspense>
-              }
-            />
-            <Route
-              path="/queue"
-              element={
-                <Suspense fallback={<PageLoader />}>
-                  <ProtectedRoute module="doctor">
-                    <DoctorPatients />
-                  </ProtectedRoute>
-                </Suspense>
-              }
-            />
-            <Route
-              path="/all-patients"
-              element={
-                <Suspense fallback={<PageLoader />}>
-                  <ProtectedRoute module="doctor">
-                    <DoctorAllPatients />
-                  </ProtectedRoute>
-                </Suspense>
-              }
-            />
-            <Route
               path="/referrals"
               element={
                 <Suspense fallback={<PageLoader />}>
@@ -393,26 +358,10 @@ function DoctorRoutes() {
               }
             />
             <Route path="/appointments" element={<Navigate to="/doctor/referrals" replace />} />
-            <Route
-              path="/all-consultations"
-              element={
-                <Suspense fallback={<PageLoader />}>
-                  <ProtectedRoute module="doctor">
-                    <DoctorAllConsultations />
-                  </ProtectedRoute>
-                </Suspense>
-              }
-            />
-            <Route
-              path="/consultations"
-              element={
-                <Suspense fallback={<PageLoader />}>
-                  <ProtectedRoute module="doctor">
-                    <DoctorConsultations />
-                  </ProtectedRoute>
-                </Suspense>
-              }
-            />
+            <Route path="/consultations" element={<Navigate to="/doctor/referrals" replace />} />
+            <Route path="/consultations/*" element={<Navigate to="/doctor/referrals" replace />} />
+            <Route path="/patients" element={<Navigate to="/doctor/referrals" replace />} />
+            <Route path="/patients/*" element={<Navigate to="/doctor/referrals" replace />} />
             <Route
               path="/profile"
               element={
@@ -605,7 +554,6 @@ function App() {
   }, [])
 
   return (
-    <CallProvider>
       <Router>
         <ScrollToTop />
         <div className="min-h-screen bg-slate-50 text-slate-900">
@@ -671,7 +619,6 @@ function App() {
           limit={1}
         />
       </Router>
-    </CallProvider>
   )
 }
 

@@ -62,7 +62,6 @@ const patientSchema = new mongoose.Schema(
         },
       ],
     },
-    walletBalance: { type: Number, default: 0, min: 0 }, // Wallet balance for refunds/credits
     isActive: { type: Boolean, default: true },
     lastLoginAt: { type: Date },
     // FCM Push Notification Tokens

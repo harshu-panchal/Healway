@@ -35,9 +35,9 @@ const sendAnnouncementPushNotifications = async (announcement) => {
       const patients = await Patient.find({ isActive: { $ne: false } }).select('fcmTokens fcmTokenMobile');
       tokens = collectUserTokens(patients);
     } else if (normalizedTargetType === 'my_patients' && announcement.senderId) {
-      const Appointment = require('../../models/Appointment');
-      const appointments = await Appointment.find({ doctorId: announcement.senderId }).select('patientId');
-      const patientIds = [...new Set(appointments.map(app => app.patientId.toString()))];
+      const Referral = require('../../models/Referral');
+      const referrals = await Referral.find({ providerId: announcement.senderId }).select('referrerId');
+      const patientIds = [...new Set(referrals.map(r => r.referrerId.toString()))];
       const patients = await Patient.find({ _id: { $in: patientIds }, isActive: { $ne: false } }).select('fcmTokens fcmTokenMobile');
       tokens = collectUserTokens(patients);
     } else if (normalizedTargetType === 'specific_patients' && Array.isArray(announcement.targetPatients) && announcement.targetPatients.length > 0) {
@@ -84,9 +84,9 @@ const createAnnouncementInAppNotifications = async (announcement) => {
       const patients = await Patient.find({ isActive: { $ne: false } }).select('_id');
       userIds = patients.map(p => ({ userId: p._id, userType: 'patient' }));
     } else if (normalizedTargetType === 'my_patients' && announcement.senderId) {
-      const Appointment = require('../../models/Appointment');
-      const appointments = await Appointment.find({ doctorId: announcement.senderId }).select('patientId');
-      const patientIds = [...new Set(appointments.map(app => app.patientId.toString()))];
+      const Referral = require('../../models/Referral');
+      const referrals = await Referral.find({ providerId: announcement.senderId }).select('referrerId');
+      const patientIds = [...new Set(referrals.map(r => r.referrerId.toString()))];
       const patients = await Patient.find({ _id: { $in: patientIds }, isActive: { $ne: false } }).select('_id');
       userIds = patients.map(p => ({ userId: p._id, userType: 'patient' }));
     } else if (normalizedTargetType === 'specific_patients' && Array.isArray(announcement.targetPatients) && announcement.targetPatients.length > 0) {

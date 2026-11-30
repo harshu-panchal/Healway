@@ -26,15 +26,6 @@ exports.updateSettings = asyncHandler(async (req, res) => {
     settings.markModified('platformSettings');
   }
 
-  if (updateData.paymentSettings) {
-    const freshPayment = {
-      ...(settings.paymentSettings?.toObject?.() || settings.paymentSettings || {}),
-      ...updateData.paymentSettings,
-    };
-    settings.paymentSettings = freshPayment;
-    settings.markModified('paymentSettings');
-  }
-
   if (updateData.notificationSettings) {
     const freshNotification = {
       ...(settings.notificationSettings?.toObject?.() || settings.notificationSettings || {}),
@@ -65,7 +56,7 @@ exports.updateSettings = asyncHandler(async (req, res) => {
   }
 
   // Handle remaining top-level fields
-  const handled = ['platformSettings', 'paymentSettings', 'notificationSettings', 'legalContent', 'footerSettings'];
+  const handled = ['platformSettings', 'notificationSettings', 'legalContent', 'footerSettings'];
   Object.keys(updateData).forEach(key => {
     if (!handled.includes(key)) {
       settings[key] = updateData[key];
@@ -81,62 +72,4 @@ exports.updateSettings = asyncHandler(async (req, res) => {
   });
 });
 
-// PATCH /api/admin/settings/commission
-// Convenience endpoint to update doctor commission rate from the Admin Wallet UI
-exports.updateCommissionRate = asyncHandler(async (req, res) => {
-  const { doctorCommissionRate, commission, rate } = req.body || {};
-
-  let input = doctorCommissionRate;
-  if (input == null && commission != null) input = commission;
-  if (input == null && rate != null) input = rate;
-
-  const numeric = Number(input);
-
-  if (!Number.isFinite(numeric)) {
-    return res.status(400).json({
-      success: false,
-      message: 'Valid numeric commission rate is required',
-    });
-  }
-
-  // Accept either decimal (0.1) or percentage (10) from clients
-  let normalized = numeric;
-  if (normalized <= 0) {
-    return res.status(400).json({
-      success: false,
-      message: 'Commission rate must be greater than 0',
-    });
-  }
-
-  if (normalized > 1) {
-    normalized = normalized / 100;
-  }
-
-  if (normalized >= 1) {
-    return res.status(400).json({
-      success: false,
-      message: 'Commission rate must be less than 100%',
-    });
-  }
-
-  const settings = await AdminSettings.getSettings();
-
-  // Set value explicitly using nested path for better Mongoose tracking
-  settings.set('paymentSettings.commissionRate.doctor', normalized);
-
-  // Mark multiple levels as modified to be absolutely certain
-  settings.markModified('paymentSettings');
-  settings.markModified('paymentSettings.commissionRate');
-
-  await settings.save();
-  console.log(`✅ Doctor commission updated to: ${normalized * 100}% (Decimal: ${normalized})`);
-
-  return res.status(200).json({
-    success: true,
-    message: 'Doctor commission rate updated successfully',
-    data: {
-      doctorCommissionRate: normalized,
-    },
-  });
-});
 

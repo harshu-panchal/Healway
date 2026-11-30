@@ -1,5 +1,5 @@
 const Announcement = require('../../models/Announcement');
-const Appointment = require('../../models/Appointment');
+const Referral = require('../../models/Referral');
 const asyncHandler = require('../../middleware/asyncHandler');
 
 // @desc    Get all announcements relevant to the patient
@@ -8,9 +8,9 @@ const asyncHandler = require('../../middleware/asyncHandler');
 exports.getAnnouncements = asyncHandler(async (req, res) => {
   const { id: patientId } = req.auth;
 
-  // 1. Get IDs of doctors the patient has appointments with
-  const appointments = await Appointment.find({ patientId }).select('doctorId');
-  const doctorIds = [...new Set(appointments.map(app => app.doctorId.toString()))];
+  // 1. Get IDs of providers this GP has referred patients to
+  const referrals = await Referral.find({ referrerId: patientId }).select('providerId');
+  const doctorIds = [...new Set(referrals.map(r => r.providerId.toString()))];
 
   // 2. Find relevant announcements
   const announcements = await Announcement.find({

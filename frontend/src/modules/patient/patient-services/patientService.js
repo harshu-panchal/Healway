@@ -150,188 +150,15 @@ export const logoutPatient = async () => {
   }
 }
 
-/**
- * Get patient dashboard data
- * @returns {Promise<object>} Dashboard data
- */
-export const getPatientDashboard = async () => {
-  try {
-    const response = await apiClient.get('/patients/dashboard')
-    if (!response.success) {
-      throw new Error(response.message || 'Failed to fetch patient dashboard')
-    }
-    return response.data
-  } catch (error) {
-    console.error('Error fetching patient dashboard:', error)
-    throw error
-  }
-}
 
-/**
- * Get patient appointments list
- * @param {object} filters - Filter options (status, dateFrom, dateTo, etc.)
- * @returns {Promise<object>} Appointments data
- */
-export const getPatientAppointments = async (filters = {}) => {
-  try {
-    const response = await apiClient.get('/patients/appointments', filters)
-    if (!response.success) {
-      throw new Error(response.message || 'Failed to fetch patient appointments')
-    }
-    return response.data
-  } catch (error) {
-    console.error('Error fetching patient appointments:', error)
-    throw error
-  }
-}
 
-/**
- * Get upcoming appointments
- * @returns {Promise<object>} Upcoming appointments data
- */
-export const getUpcomingAppointments = async () => {
-  try {
-    const response = await apiClient.get('/patients/appointments/upcoming')
-    if (!response.success) {
-      throw new Error(response.message || 'Failed to fetch upcoming appointments')
-    }
-    return response.data
-  } catch (error) {
-    console.error('Error fetching upcoming appointments:', error)
-    throw error
-  }
-}
 
-/**
- * Book an appointment
- * @param {object} appointmentData - Appointment booking data
- * @returns {Promise<object>} Created appointment data
- */
-export const bookAppointment = async (appointmentData) => {
-  try {
-    const response = await apiClient.post('/patients/appointments', appointmentData)
-    if (!response.success) {
-      throw new Error(response.message || 'Failed to book appointment')
-    }
-    return response;
-  } catch (error) {
-    console.error('Error booking appointment:', error)
-    throw error
-  }
-}
 
-/**
- * Cancel an appointment
- * @param {string} appointmentId - Appointment ID
- * @param {string} reason - Optional cancellation reason
- * @returns {Promise<object>} Cancellation response
- */
-export const cancelAppointment = async (appointmentId, reason = '') => {
-  try {
-    const response = await apiClient.delete(`/patients/appointments/${appointmentId}`, { reason })
-    if (!response.success) {
-      throw new Error(response.message || 'Failed to cancel appointment')
-    }
-    return response // Return full response to access deleted/refunded flags
-  } catch (error) {
-    console.error('Error cancelling appointment:', error)
-    throw error
-  }
-}
 
-/**
- * Reschedule an appointment
- * @param {string} appointmentId - Appointment ID
- * @param {object} rescheduleData - Reschedule data (appointmentDate, time, reason)
- * @returns {Promise<object>} Rescheduled appointment data
- */
-export const rescheduleAppointment = async (appointmentId, rescheduleData) => {
-  try {
-    const response = await apiClient.patch(`/patients/appointments/${appointmentId}/reschedule`, rescheduleData)
-    if (!response.success) {
-      throw new Error(response.message || 'Failed to reschedule appointment')
-    }
-    return response;
-  } catch (error) {
-    console.error('Error rescheduling appointment:', error)
-    throw error
-  }
-}
 
-/**
- * Create payment order for an appointment
- * @param {string} appointmentId - Appointment ID
- * @returns {Promise<object>} Payment order data
- */
-export const createAppointmentPaymentOrder = async (appointmentId, paymentData = {}) => {
-  try {
-    const response = await apiClient.post(`/patients/appointments/${appointmentId}/payment/order`, paymentData)
-    if (!response.success) {
-      throw new Error(response.message || 'Failed to create payment order')
-    }
-    return response;
-  } catch (error) {
-    console.error('Error creating payment order:', error)
-    throw error
-  }
-}
 
-/**
- * Verify payment for an appointment
- * @param {string} appointmentId - Appointment ID
- * @param {object} paymentData - Payment data (paymentId, orderId, signature, paymentMethod)
- * @returns {Promise<object>} Payment verification response
- */
-export const verifyAppointmentPayment = async (appointmentId, paymentData) => {
-  try {
-    const response = await apiClient.post(`/patients/appointments/${appointmentId}/payment/verify`, paymentData)
-    if (!response.success) {
-      throw new Error(response.message || 'Failed to verify payment')
-    }
-    return response;
-  } catch (error) {
-    console.error('Error verifying payment:', error)
-    throw error
-  }
-}
 
-/**
- * Update an appointment
- * @param {string} appointmentId - Appointment ID
- * @param {object} updateData - Update data (reason, notes, etc.)
- * @returns {Promise<object>} Updated appointment data
- */
-export const updateAppointment = async (appointmentId, updateData) => {
-  try {
-    const response = await apiClient.patch(`/patients/appointments/${appointmentId}`, updateData)
-    if (!response.success) {
-      throw new Error(response.message || 'Failed to update appointment')
-    }
-    return response.data
-  } catch (error) {
-    console.error('Error updating appointment:', error)
-    throw error
-  }
-}
 
-/**
- * Get patient prescriptions
- * @param {object} filters - Filter options
- * @returns {Promise<object>} Prescriptions data
- */
-export const getPatientPrescriptions = async (filters = {}) => {
-  try {
-    const response = await apiClient.get('/patients/prescriptions', filters)
-    if (!response.success) {
-      throw new Error(response.message || 'Failed to fetch prescriptions')
-    }
-    return response;
-    
-  } catch (error) {
-    console.error('Error fetching patient prescriptions:', error)
-    throw error
-  }
-}
 
 
 
@@ -360,25 +187,6 @@ export const getDiscoveryDoctors = async (filters = {}) => {
  */
 export const getDoctors = getDiscoveryDoctors
 
-/**
- * Get doctor search suggestions
- * @param {string} query - Search query text
- * @returns {Promise<Array>} Suggestions list
- */
-export const getDoctorSearchSuggestions = async (query) => {
-  try {
-    const q = typeof query === 'string' ? query.trim() : ''
-    if (q.length < 2) return []
-    const response = await apiClient.get('/patients/doctors/suggestions', { q })
-    if (!response.success) {
-      throw new Error(response.message || 'Failed to fetch suggestions')
-    }
-    return response.data?.suggestions || []
-  } catch (error) {
-    console.error('Error fetching doctor search suggestions:', error)
-    return []
-  }
-}
 
 /**
  * Get doctor by ID
@@ -398,27 +206,6 @@ export const getDoctorById = async (doctorId) => {
   }
 }
 
-/**
- * Check doctor slot availability for a specific date
- * @param {string} doctorId - Doctor ID
- * @param {string} date - Date in YYYY-MM-DD format
- * @param {string} mode - Consultation mode (IN_PERSON, CALL, VIDEO)
- * @returns {Promise<object>} Slot availability data
- */
-export const checkDoctorSlotAvailability = async (doctorId, date, mode) => {
-  try {
-    const response = await apiClient.get(`/patients/doctors/${doctorId}/slots`, { date, mode })
-    // apiClient.get returns { success, data } structure
-    if (response && response.success === false) {
-      throw new Error(response.message || 'Failed to check slot availability')
-    }
-    // Return the data directly (apiClient already unwraps it)
-    return response
-  } catch (error) {
-    console.error('Error checking doctor slot availability:', error)
-    throw error
-  }
-}
 
 /**
  * Get specialties
@@ -437,94 +224,10 @@ export const getSpecialties = async () => {
   }
 }
 
-/**
- * Get locations (cities and states)
- * @returns {Promise<object>} Locations data with cities and states
- */
-export const getLocations = async () => {
-  try {
-    const response = await apiClient.get('/patients/doctors/locations')
-    if (!response.success) {
-      throw new Error(response.message || 'Failed to fetch locations')
-    }
-    return response.data
-  } catch (error) {
-    console.error('Error fetching locations:', error)
-    throw error
-  }
-}
 
-/**
- * Get patient requests
- * @param {object} filters - Filter options (status, type, etc.)
- * @returns {Promise<object>} Requests data
- */
-export const getPatientRequests = async (filters = {}) => {
-  try {
-    const response = await apiClient.get('/patients/requests', filters)
-    if (!response.success) {
-      throw new Error(response.message || 'Failed to fetch patient requests')
-    }
-    return response.data
-  } catch (error) {
-    console.error('Error fetching patient requests:', error)
-    throw error
-  }
-}
 
-/**
- * Get request by ID
- * @param {string} requestId - Request ID
- * @returns {Promise<object>} Request data
- */
-export const getPatientRequestById = async (requestId) => {
-  try {
-    const response = await apiClient.get(`/patients/requests/${requestId}`)
-    if (!response.success) {
-      throw new Error(response.message || 'Failed to fetch request details')
-    }
-    return response.data
-  } catch (error) {
-    console.error('Error fetching request details:', error)
-    throw error
-  }
-}
 
-/**
- * Get doctors by specialty
- * @param {string} specialtyId - Specialty ID
- * @param {object} filters - Optional filters (page, limit)
- * @returns {Promise<object>} Doctors data
- */
-export const getSpecialtyDoctors = async (specialtyId, filters = {}) => {
-  try {
-    const response = await apiClient.get(`/patients/doctors/specialties/${specialtyId}/doctors`, filters)
-    if (!response.success) {
-      throw new Error(response.message || 'Failed to fetch specialty doctors')
-    }
-    return response.data
-  } catch (error) {
-    console.error('Error fetching specialty doctors:', error)
-    throw error
-  }
-}
 
-/**
- * Get featured doctors
- * @returns {Promise<object>} Featured doctors data
- */
-export const getFeaturedDoctors = async () => {
-  try {
-    const response = await apiClient.get('/patients/doctors/featured')
-    if (!response.success) {
-      throw new Error(response.message || 'Failed to fetch featured doctors')
-    }
-    return response.data
-  } catch (error) {
-    console.error('Error fetching featured doctors:', error)
-    throw error
-  }
-}
 
 /**
  * Create support ticket
@@ -577,129 +280,12 @@ export const uploadProfileImage = async (file) => {
   }
 }
 
-/**
- * Create patient request
- * @param {object} requestData - Request data (type, ...)
- * @returns {Promise<object>} Created request data
- */
-export const createPatientRequest = async (requestData) => {
-  try {
-    const response = await apiClient.post('/patients/requests', requestData)
-    if (!response.success) {
-      throw new Error(response.message || 'Failed to create request')
-    }
-    return response.data
-  } catch (error) {
-    console.error('Error creating request:', error)
-    throw error
-  }
-}
 
-/**
- * Create payment order for a request
- * @param {string} requestId - Request ID
- * @returns {Promise<object>} Payment order data
- */
-export const createRequestPaymentOrder = async (requestId) => {
-  try {
-    const response = await apiClient.post(`/patients/requests/${requestId}/payment/order`)
-    if (!response.success) {
-      throw new Error(response.message || 'Failed to create payment order')
-    }
-    return response.data
-  } catch (error) {
-    console.error('Error creating payment order:', error)
-    throw error
-  }
-}
 
-/**
- * Confirm payment for a request
- * @param {string} requestId - Request ID
- * @param {object} paymentData - Payment data (paymentId, paymentMethod, orderId, signature)
- * @returns {Promise<object>} Payment confirmation data
- */
-export const confirmRequestPayment = async (requestId, paymentData) => {
-  try {
-    const response = await apiClient.post(`/patients/requests/${requestId}/payment`, paymentData)
-    if (!response.success) {
-      throw new Error(response.message || 'Failed to confirm payment')
-    }
-    return response.data
-  } catch (error) {
-    console.error('Error confirming payment:', error)
-    throw error
-  }
-}
 
-/**
- * Cancel a patient request
- * @param {string} requestId - Request ID
- * @returns {Promise<object>} Cancellation response
- */
-export const cancelPatientRequest = async (requestId) => {
-  try {
-    const response = await apiClient.delete(`/patients/requests/${requestId}`)
-    if (!response.success) {
-      throw new Error(response.message || 'Failed to cancel request')
-    }
-    return response.data
-  } catch (error) {
-    console.error('Error cancelling request:', error)
-    throw error
-  }
-}
 
-/**
- * Toggle follow doctor status
- * @param {string} doctorId - Doctor ID
- * @returns {Promise<object>} Follow response { success, isFollowing, message }
- */
-export const toggleFollowDoctor = async (doctorId) => {
-  try {
-    const response = await apiClient.post(`/patients/doctors/${doctorId}/follow`)
-    return response
-  } catch (error) {
-    if (error?.statusCode === 404 || /Route not found/i.test(error?.message || '')) {
-      throw new Error('Follow feature is not available on this server build. Please contact support.')
-    }
-    console.error('Error toggling follow status:', error)
-    throw error
-  }
-}
 
-/**
- * Get followed doctors
- * @param {object} params - Pagination params (page, limit)
- * @returns {Promise<object>} Followed doctors list
- */
-export const getFollowedDoctors = async (params = {}) => {
-  try {
-    const response = await apiClient.get('/patients/doctors/following', params)
-    return response
-  } catch (error) {
-    console.error('Error fetching followed doctors:', error)
-    throw error
-  }
-}
 
-/**
- * Record doctor profile view
- * @param {string} doctorId - Doctor ID
- * @returns {Promise<object>} Track response
- */
-export const recordDoctorProfileView = async (doctorId) => {
-  try {
-    const response = await apiClient.post(`/patients/doctors/${doctorId}/view`)
-    return response
-  } catch (error) {
-    // We don't throw error for tracking as it shouldn't break UI
-    if (!(error?.statusCode === 404 || /Route not found/i.test(error?.message || ''))) {
-      console.error('Error recording profile view:', error)
-    }
-    return { success: false }
-  }
-}
 
 /**
  * Get active banners for patient dashboard
@@ -736,11 +322,6 @@ export const getReferrals = async (filters = {}) => {
   return response.data
 }
 
-export const getReferralById = async (referralId) => {
-  const response = await apiClient.get(`/patients/referrals/${referralId}`)
-  if (!response.success) throw new Error(response.message || 'Failed to fetch referral')
-  return response.data
-}
 
 /** Cancel a still-pending referral */
 export const cancelReferral = async (referralId, reason = '') => {

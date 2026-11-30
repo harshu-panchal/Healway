@@ -37,19 +37,13 @@ app.use(
       const noisyPaths = [
         "/api/patients/notifications",
         "/api/patients/auth/me",
-        "/api/patients/dashboard",
         "/api/patients/announcements",
         "/api/patients/doctors/featured",
         "/api/patients/doctors/specialties",
         "/api/patients/doctors",
-        "/api/patients/appointments",
         "/api/doctors/notifications",
         "/api/doctors/auth/me",
-        "/api/doctors/dashboard/stats",
         "/api/doctors/announcements",
-        "/api/doctors/appointments",
-        "/api/doctors/consultations",
-        "/api/doctors/patients",
         "/api/admin/notifications",
         "/api/admin/auth/me",
         "/api/admin/dashboard/stats",
@@ -98,10 +92,6 @@ app.use("/api/admin/auth", require("./routes/admin-routes/auth.routes"));
 
 // Patient Routes (Profile is handled in auth.routes.js)
 app.use(
-  "/api/patients/dashboard",
-  require("./routes/patient-routes/dashboard.routes")
-);
-app.use(
   "/api/patients/upload",
   require("./routes/patient-routes/upload.routes")
 );
@@ -110,20 +100,8 @@ app.use("/api/doctors/referrals", require("./routes/doctor-routes/referral.route
 app.use("/api/doctors/subscription", require("./routes/doctor-routes/subscription.routes"));
 app.use("/api/admin/subscriptions", require("./routes/admin-routes/subscription.routes"));
 app.use(
-  "/api/patients/appointments",
-  require("./routes/patient-routes/appointment.routes")
-);
-app.use(
-  "/api/patients/consultations",
-  require("./routes/patient-routes/consultation.routes")
-);
-app.use(
   "/api/patients/doctors",
   require("./routes/patient-routes/doctor.routes")
-);
-app.use(
-  "/api/patients/history",
-  require("./routes/patient-routes/history.routes")
 );
 app.use(
   "/api/patients/support",
@@ -143,23 +121,7 @@ app.use(
 );
 
 // Doctor Routes (Profile is handled in auth.routes.js)
-app.use(
-  "/api/doctors/dashboard",
-  require("./routes/doctor-routes/dashboard.routes")
-);
 app.use("/api/doctors/upload", require("./routes/doctor-routes/upload.routes"));
-app.use(
-  "/api/doctors/patients",
-  require("./routes/doctor-routes/patient.routes")
-);
-app.use(
-  "/api/doctors/consultations",
-  require("./routes/doctor-routes/consultation.routes")
-);
-app.use(
-  "/api/doctors/appointments",
-  require("./routes/doctor-routes/appointment.routes")
-);
 app.use(
   "/api/doctors/support",
   require("./routes/doctor-routes/support.routes")

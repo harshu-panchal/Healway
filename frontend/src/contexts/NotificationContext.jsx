@@ -204,8 +204,7 @@ export const NotificationProvider = ({ children, module = 'patient' }) => {
       // Show toast notification
       toast.info(notification.message || notification.title, {
         onClick: () => {
-          // Only navigate if it's not the patient module or if the URL is not for appointments
-          if (notification.actionUrl && (currentModule !== 'patient' || !notification.actionUrl.includes('appointment'))) {
+          if (notification.actionUrl) {
             let targetUrl = notification.actionUrl
             if (currentModule === 'admin' && targetUrl.startsWith('/admin/support')) {
               targetUrl = '/admin/support'
@@ -242,10 +241,6 @@ export const NotificationProvider = ({ children, module = 'patient' }) => {
 
     let socket = null
     let mounted = true
-    // Declare handlers outside try block so they're accessible in cleanup
-    let handleCallInvite = null
-    let handleCallError = null
-    let handleCallEnded = null
 
     try {
       socket = initSocket(currentModule)
@@ -262,97 +257,7 @@ export const NotificationProvider = ({ children, module = 'patient' }) => {
       socket.on('notification:new', handleNewNotification)
       socket.on('announcement:new', handleAnnouncementNotification)
 
-      // Listen for appointment events (for backward compatibility)
-      socket.on('appointment:created', () => {
-        fetchUnreadCount()
-      })
-
-      socket.on('appointment:payment:confirmed', () => {
-        fetchUnreadCount()
-      })
-
-      socket.on('token:called', (data) => {
-        fetchUnreadCount()
-
-        // If patient is called, save consultation room state for persistence
-        if (currentModule === 'patient' && data?.appointmentId) {
-          try {
-            const consultationState = {
-              appointmentId: data.appointmentId,
-              tokenNumber: data.tokenNumber || null,
-              calledAt: new Date().toISOString(),
-              isInConsultation: true,
-            }
-            localStorage.setItem('patientConsultationRoom', JSON.stringify(consultationState))
-            console.log('✅ Patient consultation room state saved:', consultationState)
-          } catch (error) {
-            console.error('Error saving consultation room state:', error)
-          }
-        }
-      })
-
-      // Listen for token recalled - patient should enter consultation room again
-      socket.on('token:recalled', (data) => {
-        fetchUnreadCount()
-
-        // If patient is recalled, save consultation room state for persistence
-        if (currentModule === 'patient' && data?.appointmentId) {
-          try {
-            const consultationState = {
-              appointmentId: data.appointmentId,
-              tokenNumber: data.tokenNumber || null,
-              calledAt: new Date().toISOString(),
-              isInConsultation: true,
-              recalled: true,
-            }
-            localStorage.setItem('patientConsultationRoom', JSON.stringify(consultationState))
-            console.log('✅ Patient consultation room state saved from recall:', consultationState)
-          } catch (error) {
-            console.error('Error saving consultation room state from recall:', error)
-          }
-        }
-      })
-
-      // Listen for consultation completion to clear state
-      socket.on('consultation:completed', () => {
-        if (currentModule === 'patient') {
-          try {
-            localStorage.removeItem('patientConsultationRoom')
-            console.log('✅ Patient consultation room state cleared (consultation completed)')
-          } catch (error) {
-            console.error('Error clearing consultation room state:', error)
-          }
-        }
-      })
-
-      // Note: We DON'T clear consultation room state on 'appointment:skipped'
-      // Patient might be recalled, so state should persist
-
-      socket.on('prescription:created', () => {
-        fetchUnreadCount()
-      })
-
-      socket.on('wallet:credited', () => {
-        fetchUnreadCount()
-      })
-
-      socket.on('order:completed', () => {
-        fetchUnreadCount()
-      })
-
-      socket.on('report:created', () => {
-        fetchUnreadCount()
-      })
-
-      socket.on('request:responded', () => {
-        fetchUnreadCount()
-      })
-
-      socket.on('request:assigned', () => {
-        fetchUnreadCount()
-      })
-
-      // Listen for support ticket events
+      // Support ticket events refresh the bell
       socket.on('support:ticket:responded', () => {
         fetchUnreadCount()
         fetchNotifications()
@@ -362,48 +267,6 @@ export const NotificationProvider = ({ children, module = 'patient' }) => {
         fetchUnreadCount()
         fetchNotifications()
       })
-
-      // Listen for incoming call invites (for patients)
-      if (currentModule === 'patient') {
-        handleCallInvite = (data) => {
-          console.log('📞 [NotificationContext] ====== RECEIVED call:invite ======')
-          console.log('📞 [NotificationContext] Event data:', data)
-          console.log('📞 [NotificationContext] Socket connected:', socket?.connected)
-          console.log('📞 [NotificationContext] Socket ID:', socket?.id)
-
-          // If patientId is specified in broadcast, check if it matches current user
-          // (This handles the fallback broadcast case)
-          if (data.patientId) {
-            // Get current patient ID from token (we'll need to decode it or get from API)
-            // For now, accept all invites - the PatientAppointments component will handle filtering
-            console.log('📞 [NotificationContext] Broadcast invite received with patientId:', data.patientId)
-          }
-
-          // Dispatch custom event so IncomingCallNotification can handle it
-          console.log('📞 [NotificationContext] Dispatching call:invite window event')
-          window.dispatchEvent(new CustomEvent('call:invite', { detail: data }))
-
-          // Also show a toast notification
-          console.log('📞 [NotificationContext] Showing toast notification')
-          toast.info(`${data.doctorName || 'Doctor'} is calling you`, {
-            duration: 10000,
-          })
-        }
-
-        handleCallError = (data) => {
-          console.error('📞 [NotificationContext] Call error:', data)
-          window.dispatchEvent(new CustomEvent('call:error', { detail: data }))
-        }
-
-        handleCallEnded = (data) => {
-          console.log('📞 [NotificationContext] Call ended:', data)
-          window.dispatchEvent(new CustomEvent('call:ended', { detail: data }))
-        }
-
-        socket.on('call:invite', handleCallInvite)
-        socket.on('call:error', handleCallError)
-        socket.on('call:ended', handleCallEnded)
-      }
 
       // Fetch initial notifications
       fetchNotifications()
@@ -417,27 +280,8 @@ export const NotificationProvider = ({ children, module = 'patient' }) => {
         try {
           socket.off('notification:new', handleNewNotification)
           socket.off('announcement:new', handleAnnouncementNotification)
-          socket.off('appointment:created')
-          socket.off('appointment:payment:confirmed')
-          socket.off('token:called')
-          socket.off('token:recalled')
-          socket.off('prescription:created')
-          socket.off('wallet:credited')
-          socket.off('order:completed')
-          socket.off('report:created')
-          socket.off('request:responded')
-          socket.off('request:assigned')
           socket.off('support:ticket:responded')
           socket.off('support:ticket:status:updated')
-          if (handleCallInvite) {
-            socket.off('call:invite', handleCallInvite)
-          }
-          if (handleCallError) {
-            socket.off('call:error', handleCallError)
-          }
-          if (handleCallEnded) {
-            socket.off('call:ended', handleCallEnded)
-          }
         } catch (error) {
           console.error('Error cleaning up socket:', error)
         }
