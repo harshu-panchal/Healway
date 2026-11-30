@@ -72,6 +72,18 @@ const sendMobileOtp = async ({ phone, otp, role }) => {
   // provider before changing the brand name here, or OTP delivery fails ("Invalid template text").
   const message = `Welcome to Healway, powered by SMSINDIAHUB. Your OTP for registration ${otp}. This OTP is valid for 10 minutes. Please do not share it with anyone.`;
 
+  // DLT identifiers (mandatory for SMS in India): the registered Entity ID and the approved Template ID.
+  // Both are already in .env; send them under the names SMS gateways in this family document
+  // (EntityId / dlttemplateid) plus the short aliases some endpoints use (peid / templateid).
+  const peid = process.env.SMS_INDIA_HUB_PEID;
+  const dltTemplateId = process.env.SMS_INDIA_HUB_DLT_TEMPLATE_ID;
+  const tmid = process.env.SMS_INDIA_HUB_TMID;
+  const dltParams = {
+    ...(peid && { EntityId: peid, peid }),
+    ...(dltTemplateId && { dlttemplateid: dltTemplateId, templateid: dltTemplateId }),
+    ...(tmid && { telemarketerid: tmid }),
+  };
+
   if (apiKey) {
     const apiKeyParams = {
       APIKey: apiKey,
@@ -80,6 +92,7 @@ const sendMobileOtp = async ({ phone, otp, role }) => {
       msg: message,
       fl: 0,
       gwid: 2,
+      ...dltParams,
     };
 
     console.log('Using API Key auth');
@@ -104,6 +117,7 @@ const sendMobileOtp = async ({ phone, otp, role }) => {
         msg: message,
         fl: 0,
         gwid: 2,
+        ...dltParams,
       };
 
       console.log('[SMS India Hub] request params:', {
@@ -128,6 +142,7 @@ const sendMobileOtp = async ({ phone, otp, role }) => {
     msg: message,
     fl: 0,
     gwid: 2,
+    ...dltParams,
   };
 
   console.log('[SMS India Hub] request params:', {
