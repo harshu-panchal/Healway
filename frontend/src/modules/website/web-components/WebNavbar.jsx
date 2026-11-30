@@ -1,3 +1,4 @@
+import BrandLogo from '../../../components/BrandLogo'
 import { useState, useEffect } from 'react'
 import { useNavigate, useLocation } from 'react-router-dom'
 import {
@@ -7,7 +8,6 @@ import {
   IoPersonAddOutline,
 } from 'react-icons/io5'
 import { FaUserMd } from 'react-icons/fa'
-import refnexLogo from '../../../assets/logo/refnex-logo.png'
 
 const WebNavbar = () => {
   const [scrollY, setScrollY] = useState(0)
@@ -91,9 +91,7 @@ const WebNavbar = () => {
             className="flex items-center cursor-pointer"
             onClick={() => navigate('/')}
           >
-            <img
-              src={refnexLogo}
-              alt="RefNex"
+            <BrandLogo
               className="h-13 md:h-13 w-auto object-contain"
               loading="eager"
             />

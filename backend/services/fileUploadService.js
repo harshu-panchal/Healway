@@ -94,6 +94,7 @@ const getResourceType = (mimetype) => {
   if (mimetype.startsWith('image/')) return 'image';
   if (mimetype === 'application/pdf') return 'image'; // PDF as image allows inline viewing on Cloudinary
   if (mimetype.startsWith('video/')) return 'video';
+  if (mimetype.startsWith('audio/')) return 'video'; // Cloudinary stores audio under the video resource type
   return 'auto'; // Default to auto instead of raw
 };
 

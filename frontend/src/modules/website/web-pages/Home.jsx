@@ -1,3 +1,4 @@
+import { useBranding } from '../../../contexts/BrandingContext'
 import { useNavigate } from 'react-router-dom'
 import { useEffect, useState } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
@@ -17,7 +18,6 @@ import { FaUserMd, FaStethoscope, FaXRay, FaHospitalUser } from 'react-icons/fa'
 import { MdOutlineMonitorHeart } from 'react-icons/md'
 import WebNavbar from '../web-components/WebNavbar'
 import WebFooter from '../web-components/WebFooter'
-import refnexLogo from '../../../assets/logo/refnex-logo.png'
 import slideRefer from '../../../assets/images/img6.png'
 import slideTrack from '../../../assets/images/img2.png'
 import slideNetwork from '../../../assets/images/img4.png'
@@ -149,6 +149,7 @@ const features = [
 ]
 
 const Home = () => {
+  const { appName } = useBranding()
   const navigate = useNavigate()
 
   const join = (role) =>
@@ -180,7 +181,7 @@ const Home = () => {
               The Future of <span className="text-primary">Doctor Referrals</span>
             </h1>
             <p className="max-w-xl text-lg text-slate-600 sm:text-xl">
-              RefNex connects general practitioners with consultants, Sonography, X-ray and MRI
+              {appName} connects general practitioners with consultants, Sonography, X-ray and MRI
               centres. Refer a patient in seconds and follow the outcome.
             </p>
             <div className="flex flex-col gap-3 pt-2 sm:flex-row">
@@ -254,7 +255,7 @@ const Home = () => {
         <div className="pointer-events-none absolute -right-24 bottom-0 h-72 w-72 rounded-full bg-secondary/10 blur-3xl" />
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
           <motion.div {...fadeUp} className="mb-12 text-center">
-            <h2 className="text-3xl font-bold text-secondary md:text-4xl">How RefNex works</h2>
+            <h2 className="text-3xl font-bold text-secondary md:text-4xl">How {appName} works</h2>
             <p className="mt-3 text-slate-600">Three simple steps from consultation room to the right specialist.</p>
           </motion.div>
           <div className="grid gap-8 md:grid-cols-3">
@@ -324,7 +325,7 @@ const Home = () => {
       <section className="bg-gradient-to-r from-secondary to-primary py-16 md:py-20">
         <motion.div {...fadeUp} className="mx-auto max-w-3xl px-4 text-center">
           <h2 className="text-3xl font-bold text-white md:text-4xl">Ready to refer smarter?</h2>
-          <p className="mt-3 text-lg text-white/90">Join RefNex, the future of doctor referrals.</p>
+          <p className="mt-3 text-lg text-white/90">Join {appName}, the future of doctor referrals.</p>
           <div className="mt-8 flex flex-col justify-center gap-3 sm:flex-row">
             <button onClick={() => join('patient')} className="rounded-xl bg-white px-8 py-3.5 font-semibold text-secondary shadow-lg transition hover:bg-slate-100">
               Join as General Practitioner

@@ -1,10 +1,12 @@
+import { useBranding } from '../../../contexts/BrandingContext'
+import BrandLogo from '../../../components/BrandLogo'
 import { useLocation, useNavigate } from 'react-router-dom'
 import { IoArrowBackOutline } from 'react-icons/io5'
 import DoctorLogin from '../../doctor/doctor-pages/DoctorLogin'
 import onboardingImage from '../../../assets/images/img4.png'
-import refnexLogo from '../../../assets/logo/refnex-logo.png'
 
 const WebOnBoarding = () => {
+  const { appName, tagline } = useBranding()
   const location = useLocation()
   const navigate = useNavigate()
   const initialMode = location.state?.initialMode || 'signup'
@@ -25,9 +27,9 @@ const WebOnBoarding = () => {
 
           <div className="mb-6 flex flex-col items-center gap-3 md:mb-10">
             <div className="rounded-2xl bg-white p-2 shadow-lg">
-              <img src={refnexLogo} alt="RefNex Logo" className="h-14 w-14 object-contain md:h-16 md:w-16" />
+              <BrandLogo className="h-14 w-14 object-contain md:h-16 md:w-16" />
             </div>
-            <p className="text-center text-sm font-semibold tracking-wide text-primary-lighter md:text-base">The Future of Doctor Referrals</p>
+            <p className="text-center text-sm font-semibold tracking-wide text-primary-lighter md:text-base">{tagline}</p>
           </div>
           <div className="rounded-3xl bg-white p-4 shadow-2xl md:p-6">
             <img
@@ -41,8 +43,8 @@ const WebOnBoarding = () => {
         <div className="order-2 flex w-full items-start justify-center overflow-y-auto bg-gradient-to-br from-primary to-primary-dark px-6 py-8 sm:px-8 lg:px-12 md:h-screen md:w-1/2">
           <div className="w-full">
             <div className="mb-8 text-center">
-              <h1 className="mb-2 text-3xl font-bold text-white sm:text-4xl">Join RefNex</h1>
-              <p className="text-sm text-white/80 sm:text-base">The Future of Doctor Referrals</p>
+              <h1 className="mb-2 text-3xl font-bold text-white sm:text-4xl">Join {appName}</h1>
+              <p className="text-sm text-white/80 sm:text-base">{tagline}</p>
             </div>
 
             <DoctorLogin embedded initialMode={initialMode} initialRole={initialRole} />

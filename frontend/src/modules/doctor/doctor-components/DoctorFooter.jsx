@@ -1,3 +1,5 @@
+import { useBranding } from '../../../contexts/BrandingContext'
+import BrandLogo from '../../../components/BrandLogo'
 import { NavLink } from 'react-router-dom'
 import {
   IoLogoFacebook,
@@ -13,7 +15,6 @@ import {
   IoLockClosedOutline,
   IoMedicalOutline,
 } from 'react-icons/io5'
-import refnexLogo from '../../../assets/logo/refnex-logo.png'
 
 const footerLinks = {
   quickLinks: [
@@ -46,6 +47,7 @@ const socialLinks = [
 ]
 
 const DoctorFooter = () => {
+  const { appName } = useBranding()
   const handleLinkClick = () => {
     // Scroll to top when navigating
     window.scrollTo({ top: 0, behavior: 'smooth' })
@@ -59,9 +61,7 @@ const DoctorFooter = () => {
           {/* Company Info & Logo */}
           <div className="lg:col-span-2">
             <div className="mb-4">
-              <img
-                src={refnexLogo}
-                alt="RefNex"
+              <BrandLogo
                 className="h-10 w-auto object-contain brightness-0 invert mb-4"
                 loading="lazy"
               />
@@ -189,7 +189,7 @@ const DoctorFooter = () => {
           <div className="flex flex-col md:flex-row items-center justify-between gap-4">
             {/* Copyright */}
             <div className="flex items-center gap-2 text-sm text-slate-300">
-              <span>© {new Date().getFullYear()} RefNex. All rights reserved.</span>
+              <span>© {new Date().getFullYear()} {appName}. All rights reserved.</span>
             </div>
 
             {/* Additional Links */}

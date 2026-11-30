@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { IoCloseOutline } from 'react-icons/io5'
-import { createReferral } from '../patient-services/patientService'
+import { createReferral, uploadVoiceNote } from '../patient-services/patientService'
+import VoiceRecorder from './VoiceRecorder'
 import { useToast } from '../../../contexts/ToastContext'
 
 const inputClass =
@@ -10,6 +11,7 @@ const ReferralForm = ({ provider, providerName, onClose, onSuccess }) => {
   const toast = useToast()
   const [forSelf, setForSelf] = useState(false)
   const [form, setForm] = useState({ name: '', age: '', gender: '', mobile: '', clinicalNote: '' })
+  const [voiceBlob, setVoiceBlob] = useState(null)
   const [submitting, setSubmitting] = useState(false)
 
   const set = (field) => (e) => {
@@ -33,11 +35,14 @@ const ReferralForm = ({ provider, providerName, onClose, onSuccess }) => {
 
     setSubmitting(true)
     try {
+      let voiceNoteUrl
+      if (voiceBlob) voiceNoteUrl = await uploadVoiceNote(voiceBlob)
       await createReferral({
         providerId: provider._id,
         forSelf,
         patient: forSelf ? {} : { name: form.name.trim(), age: Number(form.age), gender: form.gender, mobile: form.mobile },
         clinicalNote: form.clinicalNote.trim(),
+        voiceNoteUrl,
       })
       toast.success('Referral sent successfully.')
       onSuccess?.()
@@ -118,6 +123,10 @@ const ReferralForm = ({ provider, providerName, onClose, onSuccess }) => {
             onChange={(e) => setForm((p) => ({ ...p, clinicalNote: e.target.value.slice(0, 2000) }))}
             placeholder="Symptoms, history, reason for referral…"
           />
+        </div>
+
+        <div className="mt-3">
+          <VoiceRecorder onChange={setVoiceBlob} />
         </div>
 
         <button

@@ -70,6 +70,7 @@ const AdminSupport = lazy(() => import('./modules/admin/admin-pages/AdminSupport
 const AdminVerification = lazy(() => import('./modules/admin/admin-pages/AdminVerification'))
 const AdminAnnouncements = lazy(() => import('./modules/admin/admin-pages/AdminAnnouncements'))
 const AdminBanners = lazy(() => import('./modules/admin/admin-pages/AdminBanners'))
+const AdminBranding = lazy(() => import('./modules/admin/admin-pages/AdminBranding'))
 const AdminSubscriptions = lazy(() => import('./modules/admin/admin-pages/AdminSubscriptions'))
 const DoctorSubscription = lazy(() => import('./modules/doctor/doctor-pages/DoctorSubscription'))
 const AdminSpecialization = lazy(() => import('./modules/admin/admin-pages/AdminSpecialization'))
@@ -224,6 +225,9 @@ function AdminRoutes() {
           } />
           <Route path="/banners" element={
             <Suspense fallback={<PageLoader />}><ProtectedRoute module="admin"><AdminBanners /></ProtectedRoute></Suspense>
+          } />
+          <Route path="/branding" element={
+            <Suspense fallback={<PageLoader />}><ProtectedRoute module="admin"><AdminBranding /></ProtectedRoute></Suspense>
           } />
           <Route path="/subscriptions" element={
             <Suspense fallback={<PageLoader />}><ProtectedRoute module="admin"><AdminSubscriptions /></ProtectedRoute></Suspense>

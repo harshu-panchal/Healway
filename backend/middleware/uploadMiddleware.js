@@ -88,6 +88,22 @@ const uploadImage = (fieldName = 'image') => {
   }).single(fieldName);
 };
 
+// Short voice notes recorded in the browser (MediaRecorder: webm/ogg/mp4)
+const uploadAudio = (fieldName = 'audio') => {
+  return multer({
+    storage,
+    fileFilter: (req, file, cb) => {
+      const base = String(file.mimetype || '').split(';')[0];
+      if (base.startsWith('audio/') || base === 'video/webm') {
+        cb(null, true);
+      } else {
+        cb(new Error('Only audio files are allowed.'), false);
+      }
+    },
+    limits: { fileSize: 5 * 1024 * 1024 },
+  }).single(fieldName);
+};
+
 const uploadPDF = (fieldName = 'pdf') => {
   return multer({
     storage,
@@ -111,6 +127,7 @@ module.exports = {
   uploadFields,
   uploadImage,
   uploadPDF,
+  uploadAudio,
   uploadSignature,
   uploadDocument: uploadDocumentMiddleware,
 };

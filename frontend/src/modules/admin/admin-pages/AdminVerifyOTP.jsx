@@ -1,10 +1,10 @@
+import BrandLogo from '../../../components/BrandLogo'
 import { useState, useRef, useEffect } from 'react'
 import { useNavigate, Link } from 'react-router-dom'
 import { motion } from 'framer-motion'
 import { verifyPasswordOtp, forgotPassword } from '../admin-services/adminService'
 import { useToast } from '../../../contexts/ToastContext'
 import { IoArrowForwardOutline, IoArrowBackOutline, IoShieldCheckmarkOutline } from 'react-icons/io5'
-import refnexLogo from '../../../assets/logo/refnex-logo.png'
 
 const AdminVerifyOTP = () => {
     const navigate = useNavigate()
@@ -107,9 +107,7 @@ const AdminVerifyOTP = () => {
                 <div className="w-full max-w-md mx-auto">
                     <div className="mb-6 text-center">
                         <div className="mb-4 flex justify-center">
-                            <img
-                                src={refnexLogo}
-                                alt="RefNex"
+                            <BrandLogo
                                 className="h-12 w-auto object-contain"
                                 loading="lazy"
                             />

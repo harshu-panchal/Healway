@@ -1,3 +1,4 @@
+import { useBranding } from '../../../contexts/BrandingContext'
 import { useState, useRef, useEffect, useMemo } from 'react'
 import { Link, useNavigate, useLocation } from 'react-router-dom'
 import { motion, AnimatePresence } from 'framer-motion'
@@ -67,6 +68,7 @@ const getInitialLoginStateForRole = (role) => {
 const OTP_LENGTH = 4
 
 const DoctorLogin = ({ embedded = false, initialMode, initialRole = 'patient' }) => {
+  const { appName } = useBranding()
   const navigate = useNavigate()
   const location = useLocation()
   const toast = useToast()
@@ -1204,7 +1206,7 @@ const DoctorLogin = ({ embedded = false, initialMode, initialRole = 'patient' })
             <p className="text-sm text-slate-600 leading-relaxed">
               {isLogin
                 ? `Sign in to your ${roleLabel} account to continue.`
-                : `Join RefNex as a ${roleLabel} to get started.`}
+                : `Join ${appName} as a ${roleLabel} to get started.`}
             </p>
           </div>
 
@@ -1434,7 +1436,7 @@ const DoctorLogin = ({ embedded = false, initialMode, initialRole = 'patient' })
                 </button>
 
                 <p className="text-center text-sm text-slate-600">
-                  New to RefNex?{' '}
+                  New to {appName}?{' '}
                   <button
                     type="button"
                     onClick={() => handleModeChange('signup')}
@@ -1867,7 +1869,7 @@ const DoctorLogin = ({ embedded = false, initialMode, initialRole = 'patient' })
                             className="mt-0.5 h-4 w-4 rounded border-slate-300 text-primary focus:ring-primary"
                           />
                           <span>
-                            I have read and agree to RefNex's{' '}
+                            I have read and agree to {appName}'s{' '}
                             <Link
                               to="/doctor/terms-of-service"
                               state={{
@@ -2682,7 +2684,7 @@ const DoctorLogin = ({ embedded = false, initialMode, initialRole = 'patient' })
                           className="mt-0.5 h-4 w-4 rounded border-slate-300 text-primary focus:ring-primary"
                         />
                         <span>
-                          I have read and agree to RefNex's{' '}
+                          I have read and agree to {appName}'s{' '}
                           <Link
                             to="/doctor/terms-of-service"
                             state={{
@@ -2777,7 +2779,7 @@ const DoctorLogin = ({ embedded = false, initialMode, initialRole = 'patient' })
 
           {embedded && (
             <footer className="mt-6 border-t border-slate-100 pt-4 text-center text-xs text-slate-500">
-              <span>Secure access powered by RefNex</span>
+              <span>Secure access powered by {appName}</span>
             </footer>
           )}
         </div>
@@ -2787,7 +2789,7 @@ const DoctorLogin = ({ embedded = false, initialMode, initialRole = 'patient' })
       {!embedded && (
         <footer className="relative z-10 mt-auto border-t border-slate-100 bg-white/95 backdrop-blur px-4 pt-4 pb-[calc(3rem+var(--app-safe-bottom))]">
           <div className="mx-auto flex max-w-md flex-col items-center gap-2 text-center text-xs text-slate-500">
-            <span>Secure access powered by RefNex</span>
+            <span>Secure access powered by {appName}</span>
           </div>
         </footer>
       )}

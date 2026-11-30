@@ -1,3 +1,4 @@
+import BrandLogo from '../../../components/BrandLogo'
 import { useState } from 'react'
 import { useNavigate, Navigate } from 'react-router-dom'
 import { motion } from 'framer-motion'
@@ -11,7 +12,6 @@ import {
   IoLockClosedOutline,
   IoArrowForwardOutline,
 } from 'react-icons/io5'
-import refnexLogo from '../../../assets/logo/refnex-logo.png'
 
 const AdminLogin = () => {
   const navigate = useNavigate()
@@ -132,9 +132,7 @@ const AdminLogin = () => {
           {/* Logo and Title */}
           <div className="mb-6 text-center">
             <div className="mb-4 flex justify-center">
-              <img
-                src={refnexLogo}
-                alt="RefNex"
+              <BrandLogo
                 className="h-12 w-auto object-contain"
                 loading="lazy"
               />

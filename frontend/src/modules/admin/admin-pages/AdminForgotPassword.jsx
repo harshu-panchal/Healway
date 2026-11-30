@@ -1,10 +1,10 @@
+import BrandLogo from '../../../components/BrandLogo'
 import { useState } from 'react'
 import { useNavigate, Link } from 'react-router-dom'
 import { motion } from 'framer-motion'
 import { forgotPassword } from '../admin-services/adminService'
 import { useToast } from '../../../contexts/ToastContext'
 import { IoMailOutline, IoArrowForwardOutline, IoArrowBackOutline } from 'react-icons/io5'
-import refnexLogo from '../../../assets/logo/refnex-logo.png'
 
 const AdminForgotPassword = () => {
     const navigate = useNavigate()
@@ -61,9 +61,7 @@ const AdminForgotPassword = () => {
                 <div className="w-full max-w-md mx-auto">
                     <div className="mb-6 text-center">
                         <div className="mb-4 flex justify-center">
-                            <img
-                                src={refnexLogo}
-                                alt="RefNex"
+                            <BrandLogo
                                 className="h-12 w-auto object-contain"
                                 loading="lazy"
                             />

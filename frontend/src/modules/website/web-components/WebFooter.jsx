@@ -1,3 +1,4 @@
+import { useBranding } from '../../../contexts/BrandingContext'
 import { useEffect, useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import {
@@ -13,7 +14,6 @@ import {
   IoPersonOutline,
 } from 'react-icons/io5'
 import { FaUserMd } from 'react-icons/fa'
-import refnexLogo from '../../../assets/logo/refnex-logo.png'
 import { getPublicFooterSettings } from '../../../services/publicSettingsService'
 
 const defaultFooterSettings = {
@@ -39,6 +39,7 @@ const normalizeWhatsappNumber = (value) => {
 }
 
 const WebFooter = () => {
+  const { appName, logoSrc } = useBranding()
   const navigate = useNavigate()
   const [footerSettings, setFooterSettings] = useState(defaultFooterSettings)
   const [activeRoleMenu, setActiveRoleMenu] = useState(null)
@@ -163,8 +164,8 @@ const WebFooter = () => {
           <div className="space-y-4 lg:col-span-2">
             <div className="mb-4 flex min-h-[56px] items-center">
               <img
-                src={footerSettings.brandImage || refnexLogo}
-                alt="RefNex"
+                src={footerSettings.brandImage || logoSrc}
+                alt={appName}
                 className={`w-auto object-contain ${footerSettings.brandImage ? 'max-h-16' : 'h-10 brightness-0 invert filter'}`}
               />
             </div>
@@ -299,7 +300,7 @@ const WebFooter = () => {
         <div className="mt-8 border-t border-slate-800/50 pt-8">
           <div className="flex flex-col items-center justify-between gap-4 md:flex-row">
             <p className="text-center text-sm text-slate-400 md:text-left">
-              &copy; {new Date().getFullYear()} RefNex. All rights reserved.
+              &copy; {new Date().getFullYear()} {appName}. All rights reserved.
             </p>
             <div className="flex items-center gap-6 text-sm text-slate-400">
               <div className="relative" data-legal-menu>

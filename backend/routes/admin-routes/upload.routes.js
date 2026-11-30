@@ -65,4 +65,17 @@ router.post('/footer-image', protect(ROLES.ADMIN || 'admin'), uploadImage('image
     }
 }));
 
+// Upload app logo (dynamic branding)
+router.post('/branding-logo', protect(ROLES.ADMIN), uploadImage('image'), asyncHandler(async (req, res) => {
+    if (!req.file) {
+        return res.status(400).json({ success: false, message: 'No image file uploaded' });
+    }
+    try {
+        const result = await uploadImageToCloud(req.file, 'refnex/branding');
+        return res.status(200).json({ success: true, message: 'Logo uploaded successfully', data: { url: result.url, publicId: result.publicId } });
+    } catch (error) {
+        return res.status(500).json({ success: false, message: error.message || 'Failed to upload logo' });
+    }
+}));
+
 module.exports = router;

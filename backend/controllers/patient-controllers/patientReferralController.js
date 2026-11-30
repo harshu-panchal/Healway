@@ -52,7 +52,7 @@ exports.createReferral = asyncHandler(async (req, res) => {
     forSelf: Boolean(forSelf),
     patient: { name, age, gender: GENDERS.includes(gender) ? gender : undefined, mobile },
     clinicalNote: String(clinicalNote || '').trim(),
-    voiceNoteUrl: voiceNoteUrl || undefined,
+    voiceNoteUrl: typeof voiceNoteUrl === 'string' && /^https:\/\//.test(voiceNoteUrl) ? voiceNoteUrl : undefined,
     statusHistory: [{ status: REFERRAL_STATUS.PENDING, by: 'patient' }],
   });
 

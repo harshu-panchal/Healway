@@ -748,3 +748,13 @@ export const cancelReferral = async (referralId, reason = '') => {
   if (!response.success) throw new Error(response.message || 'Failed to cancel referral')
   return response.data
 }
+
+/** Upload a recorded voice note; resolves to its URL */
+export const uploadVoiceNote = async (blob) => {
+  const ext = (blob.type || '').includes('mp4') ? 'm4a' : (blob.type || '').includes('ogg') ? 'ogg' : 'webm'
+  const formData = new FormData()
+  formData.append('audio', blob, `voice-note.${ext}`)
+  const response = await apiClient.upload('/patients/upload/voice-note', formData)
+  if (!response?.success) throw new Error(response?.message || 'Failed to upload voice note')
+  return response.data.url
+}

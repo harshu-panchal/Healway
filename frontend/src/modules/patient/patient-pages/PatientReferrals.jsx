@@ -96,6 +96,7 @@ const PatientReferrals = () => {
                   {r.forSelf && <span className="ml-auto rounded bg-primary/10 px-1.5 text-xs font-semibold text-primary">Self</span>}
                 </div>
                 {r.clinicalNote && <p className="mt-2 text-sm text-slate-600">{r.clinicalNote}</p>}
+                {r.voiceNoteUrl && <audio controls preload="none" src={r.voiceNoteUrl} className="mt-2 h-10 w-full" />}
                 <div className="mt-3 flex items-center justify-between text-xs text-slate-400">
                   <span>{formatReferralDate(r.createdAt)}</span>
                   {r.status === 'pending' && (

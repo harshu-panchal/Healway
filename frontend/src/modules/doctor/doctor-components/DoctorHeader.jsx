@@ -1,3 +1,4 @@
+import BrandLogo from '../../../components/BrandLogo'
 import { NavLink, useNavigate } from 'react-router-dom'
 import {
   IoHomeOutline,
@@ -11,7 +12,6 @@ import {
   IoMegaphoneOutline,
   IoTimeOutline,
 } from 'react-icons/io5'
-import refnexLogo from '../../../assets/logo/refnex-logo.png'
 import { useToast } from '../../../contexts/ToastContext'
 import { IoTrendingUpOutline } from 'react-icons/io5'
 import NotificationBell from '../../../components/NotificationBell'
@@ -77,9 +77,7 @@ const DoctorHeader = () => {
           {/* Logo */}
           <div className="flex items-center">
             <NavLink to="/doctor/dashboard" className="flex items-center">
-              <img
-                src={refnexLogo}
-                alt="RefNex"
+              <BrandLogo
                 className="h-10 w-auto object-contain"
                 loading="lazy"
               />

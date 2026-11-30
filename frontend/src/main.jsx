@@ -5,6 +5,7 @@ import App from './App.jsx'
 // Initialize dummy data on app load
 import './utils/initializeDummyData.js'
 import { ToastProvider } from './contexts/ToastContext'
+import { BrandingProvider } from './contexts/BrandingContext'
 
 // Suppress Razorpay SVG console errors (Razorpay's internal issue)
 const originalError = console.error
@@ -31,8 +32,10 @@ console.error = (...args) => {
 
 createRoot(document.getElementById('root')).render(
   <StrictMode>
-    <ToastProvider>
-      <App />
-    </ToastProvider>
+    <BrandingProvider>
+      <ToastProvider>
+        <App />
+      </ToastProvider>
+    </BrandingProvider>
   </StrictMode>,
 )

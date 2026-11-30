@@ -140,6 +140,14 @@ export const uploadAnnouncementImage = async (file) => {
   }
 }
 
+export const uploadBrandingLogo = async (file) => {
+  const formData = new FormData()
+  formData.append('image', file)
+  const response = await apiClient.upload('/admin/upload/branding-logo', formData)
+  if (!response?.success) throw new Error(response?.message || 'Failed to upload logo')
+  return response.data
+}
+
 export const uploadFooterImage = async (file) => {
   try {
     const formData = new FormData()

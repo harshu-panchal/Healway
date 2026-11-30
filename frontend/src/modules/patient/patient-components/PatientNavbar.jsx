@@ -1,3 +1,4 @@
+import BrandLogo from '../../../components/BrandLogo'
 import { useEffect, useRef, useState } from 'react'
 import { NavLink, useNavigate, useLocation } from 'react-router-dom'
 import {
@@ -11,7 +12,6 @@ import {
   IoMegaphoneOutline,
   IoHeartOutline,
 } from 'react-icons/io5'
-import refnexLogo from '../../../assets/logo/refnex-logo.png'
 import PatientSidebar from './PatientSidebar'
 import { useToast } from '../../../contexts/ToastContext'
 import NotificationBell from '../../../components/NotificationBell'
@@ -176,9 +176,7 @@ const PatientNavbar = () => {
       {!isDashboardPage && !isLoginPage && (
         <header className="fixed inset-x-0 top-0 z-50 flex items-center justify-between bg-white/95 px-4 pt-[calc(0.75rem+var(--app-safe-top))] pb-3 backdrop-blur shadow md:px-6">
           <div className="flex items-center">
-            <img
-              src={refnexLogo}
-              alt="RefNex"
+            <BrandLogo
               className="h-8 w-auto object-contain"
               loading="lazy"
             />

@@ -107,6 +107,7 @@ const DoctorReferrals = () => {
                 </div>
 
                 {r.clinicalNote && <p className="mb-2 rounded-xl bg-slate-50 p-3 text-sm text-slate-700">{r.clinicalNote}</p>}
+                {r.voiceNoteUrl && <audio controls preload="none" src={r.voiceNoteUrl} className="mb-2 h-10 w-full" />}
 
                 <div className="flex items-center justify-between text-xs text-slate-500">
                   <span>

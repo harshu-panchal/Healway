@@ -32,6 +32,7 @@ const adminSettingsSchema = new mongoose.Schema(
     },
     platformSettings: {
       name: { type: String, trim: true, default: 'RefNex' },
+      tagline: { type: String, trim: true, default: 'The Future of Doctor Referrals' },
       logo: { type: String, trim: true },
       primaryColor: { type: String, trim: true },
       secondaryColor: { type: String, trim: true },
