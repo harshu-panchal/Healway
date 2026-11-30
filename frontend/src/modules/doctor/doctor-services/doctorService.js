@@ -537,77 +537,9 @@ export const getDoctorWalletBalance = async () => {
   }
 }
 
-/**
- * Get doctor wallet earnings
- * @param {object} filters - Filter options (period, etc.)
- * @returns {Promise<object>} Earnings data
- */
-export const getDoctorWalletEarnings = async (filters = {}) => {
-  try {
-    const response = await apiClient.get('/doctors/wallet/earnings', filters)
-    if (!response.success) {
-      throw new Error(response.message || 'Failed to fetch wallet earnings')
-    }
-    return response.data
-  } catch (error) {
-    console.error('Error fetching wallet earnings:', error)
-    throw error
-  }
-}
 
-/**
- * Get doctor wallet transactions
- * @param {object} filters - Filter options
- * @returns {Promise<object>} Transactions data
- */
-export const getDoctorWalletTransactions = async (filters = {}) => {
-  try {
-    const response = await apiClient.get('/doctors/wallet/transactions', filters)
-    if (!response.success) {
-      throw new Error(response.message || 'Failed to fetch wallet transactions')
-    }
-    return response.data
-  } catch (error) {
-    console.error('Error fetching wallet transactions:', error)
-    throw error
-  }
-}
 
-/**
- * Get doctor withdrawal requests
- * @param {object} filters - Filter options
- * @returns {Promise<object>} Withdrawal requests data
- */
-export const getDoctorWithdrawals = async (filters = {}) => {
-  try {
-    const response = await apiClient.get('/doctors/wallet/withdrawals', filters)
-    if (!response.success) {
-      throw new Error(response.message || 'Failed to fetch withdrawals')
-    }
-    return response.data
-  } catch (error) {
-    console.error('Error fetching withdrawals:', error)
-    throw error
-  }
-}
 
-/**
- * Request withdrawal
- * @param {object} withdrawalData - Withdrawal request data (amount, bankAccount, etc.)
- * @returns {Promise<object>} Created withdrawal request data
- */
-export const requestWithdrawal = async (withdrawalData) => {
-  try {
-    const response = await apiClient.post('/doctors/wallet/withdraw', withdrawalData)
-    if (!response.success) {
-      throw new Error(response.message || 'Failed to request withdrawal')
-    }
-    return response.data
-  } catch (error) {
-    console.error('Error requesting withdrawal:', error)
-    throw error
-  }
-}
 
 /**
  * Create support ticket
@@ -762,23 +694,6 @@ export const getPrescriptions = async (filters = {}) => {
   }
 }
 
-/**
- * Get prescription by ID
- * @param {string} prescriptionId - Prescription ID
- * @returns {Promise<object>} Prescription data
- */
-export const getPrescriptionById = async (prescriptionId) => {
-  try {
-    const response = await apiClient.get(`/doctors/prescriptions/${prescriptionId}`)
-    if (!response.success) {
-      throw new Error(response.message || 'Failed to fetch prescription')
-    }
-    return response.data
-  } catch (error) {
-    console.error('Error fetching prescription:', error)
-    throw error
-  }
-}
 
 
 
@@ -818,149 +733,13 @@ export const getServices = async () => {
 
 // ============== SLOT MANAGEMENT ==============
 
-/**
- * Get slots for a specific date
- * @param {string} date - Date in YYYY-MM-DD format
- * @returns {Promise<object>} Slots data
- */
-export const getSlotsByDate = async (date) => {
-  try {
-    const response = await apiClient.get(`/doctors/slots/${date}`)
-    if (!response.success) {
-      throw new Error(response.message || 'Failed to fetch slots')
-    }
-    return response.data
-  } catch (error) {
-    console.error('Error fetching slots by date:', error)
-    throw error
-  }
-}
 
-/**
- * Create or update slots for a specific date
- * @param {string} date - Date in YYYY-MM-DD format
- * @param {Array} slots - Array of slot objects with consultationType, startTime, endTime
- * @returns {Promise<object>} Created/updated slots data
- */
-export const createOrUpdateSlots = async (date, slots) => {
-  try {
-    const response = await apiClient.post('/doctors/slots', { date, slots })
-    if (!response.success) {
-      throw new Error(response.message || 'Failed to create/update slots')
-    }
-    return response.data
-  } catch (error) {
-    console.error('Error creating/updating slots:', error)
-    throw error
-  }
-}
 
-/**
- * Mark specific slots as free
- * @param {string} date - Date in YYYY-MM-DD format
- * @param {Array<number>} slotIndices - Array of slot indices to mark as free
- * @returns {Promise<object>} Updated slots data
- */
-export const freeSlots = async (date, slotIndices) => {
-  try {
-    const response = await apiClient.patch(`/doctors/slots/${date}/free`, { slotIndices })
-    if (!response.success) {
-      throw new Error(response.message || 'Failed to free slots')
-    }
-    return response.data
-  } catch (error) {
-    console.error('Error freeing slots:', error)
-    throw error
-  }
-}
 
-/**
- * Mark specific slots as occupied (remove free status)
- * @param {string} date - Date in YYYY-MM-DD format
- * @param {Array<number>} slotIndices - Array of slot indices to mark as occupied
- * @returns {Promise<object>} Updated slots data
- */
-export const occupySlots = async (date, slotIndices) => {
-  try {
-    const response = await apiClient.patch(`/doctors/slots/${date}/occupy`, { slotIndices })
-    if (!response.success) {
-      throw new Error(response.message || 'Failed to occupy slots')
-    }
-    return response.data
-  } catch (error) {
-    console.error('Error occupying slots:', error)
-    throw error
-  }
-}
 
-/**
- * Delete all slots for a specific date
- * @param {string} date - Date in YYYY-MM-DD format
- * @returns {Promise<object>} Response data
- */
-export const deleteSlotsByDate = async (date) => {
-  try {
-    const response = await apiClient.delete(`/doctors/slots/${date}`)
-    if (!response.success) {
-      throw new Error(response.message || 'Failed to delete slots')
-    }
-    return response.data
-  } catch (error) {
-    console.error('Error deleting slots:', error)
-    throw error
-  }
-}
 
-/**
- * Get slots for a date range
- * @param {string} startDate - Start date in YYYY-MM-DD format
- * @param {string} endDate - End date in YYYY-MM-DD format
- * @returns {Promise<object>} Slots data for the date range
- */
-export const getSlotsByDateRange = async (startDate, endDate) => {
-  try {
-    const response = await apiClient.get('/doctors/slots/range', { startDate, endDate })
-    if (!response.success) {
-      throw new Error(response.message || 'Failed to fetch slots for date range')
-    }
-    return response.data
-  } catch (error) {
-    console.error('Error fetching slots by date range:', error)
-    throw error
-  }
-}
 
-/**
- * Get available slots for a specific date (excludes booked ones)
- * @param {string} date - Date in YYYY-MM-DD format
- * @returns {Promise<object>} Available slots data
- */
-export const getAvailableSlots = async (date) => {
-  try {
-    const response = await apiClient.get(`/doctors/slots/available/${date}`)
-    if (!response.success) {
-      throw new Error(response.message || 'Failed to fetch available slots')
-    }
-    return response.data
-  } catch (error) {
-    console.error('Error fetching available slots:', error)
-    throw error
-  }
-}
 
-/**
- * Get analytics summary
- * @returns {Promise<object>}
- */
-export const getAnalyticsSummary = async () => {
-  try {
-    const response = await apiClient.get('/doctors/analytics/summary')
-    return response
-  } catch (error) {
-    console.error('Error fetching analytics summary:', error)
-    throw error
-  }
-}
 
 /**
  * Get followers list
@@ -977,20 +756,6 @@ export const getFollowersList = async (params = {}) => {
   }
 }
 
-/**
- * Get analytics charts data
- * @param {object} params - Query params (timeframe)
- * @returns {Promise<object>}
- */
-export const getAnalyticsCharts = async (params = {}) => {
-  try {
-    const response = await apiClient.get('/doctors/analytics/charts', params)
-    return response
-  } catch (error) {
-    console.error('Error fetching analytics charts:', error)
-    throw error
-  }
-}
 
 // ============== PATIENT AUTH (Unified Login) ==============
 

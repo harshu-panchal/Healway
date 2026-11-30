@@ -333,35 +333,7 @@ export const getPatientPrescriptions = async (filters = {}) => {
   }
 }
 
-/**
- * Get patient transactions
- * @param {object} filters - Filter options (status, type, etc.)
- * @returns {Promise<object>} Transactions data
- */
-export const getPatientTransactions = async (filters = {}) => {
-  try {
-    const response = await apiClient.get('/patients/transactions', filters)
-    return response
-  } catch (error) {
-    console.error('Error fetching patient transactions:', error)
-    throw error
-  }
-}
 
-/**
- * Get patient transaction by ID
- * @param {string} transactionId - Transaction ID
- * @returns {Promise<object>} Transaction data
- */
-export const getPatientTransactionById = async (transactionId) => {
-  try {
-    const response = await apiClient.get(`/patients/transactions/${transactionId}`)
-    return response
-  } catch (error) {
-    console.error('Error fetching transaction details:', error)
-    throw error
-  }
-}
 
 /**
  * Get doctors for discovery

@@ -21,7 +21,6 @@ const footerLinks = {
     { label: 'Consultations', to: '/doctor/consultations?filter=active' },
     { label: 'Patients', to: '/doctor/patients' },
     { label: 'Appointments', to: '/doctor/appointments' },
-    { label: 'Wallet', to: '/doctor/wallet' },
     { label: 'Profile', to: '/doctor/profile' },
   ],
   resources: [

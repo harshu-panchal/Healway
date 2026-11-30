@@ -973,57 +973,7 @@ const AdminDashboard = () => {
         {/* Stats Cards Grid - Second Row (Larger Cards - Unchanged) */}
         <div className="grid grid-cols-2 gap-2 sm:gap-3 md:grid-cols-3 lg:grid-cols-3">
 
-          {/* Appointments */}
-          <article
-            onClick={() => navigate('/admin/appointments')}
-            className="relative overflow-hidden rounded-xl border border-indigo-100 bg-white p-3 sm:p-4 shadow-sm cursor-pointer transition-all hover:shadow-md active:scale-[0.98]"
-          >
-            <div className="flex items-start justify-between mb-2">
-              <div className="flex-1 min-w-0">
-                <p className="text-[9px] sm:text-[10px] font-semibold uppercase tracking-wide text-indigo-700 leading-tight mb-1">Appointments</p>
-                <p className="text-lg sm:text-xl font-bold text-slate-900 leading-none">{todayAppointmentsCount}</p>
-              </div>
-              <div className="flex h-8 w-8 sm:h-10 sm:w-10 items-center justify-center rounded-lg bg-indigo-500 text-white shrink-0">
-                <IoCalendarOutline className="text-base sm:text-lg" aria-hidden="true" />
-              </div>
-            </div>
-            <div className="space-y-0.5">
-              <p className="text-[9px] sm:text-[10px] text-slate-600 leading-tight">Scheduled: {todayScheduledCount}</p>
-              <p className="text-[9px] sm:text-[10px] text-slate-600 leading-tight">Rescheduled: {todayRescheduledCount}</p>
-            </div>
-          </article>
 
-          {/* Total Revenue */}
-          <article
-            onClick={() => navigate('/admin/revenue')}
-            className="relative overflow-hidden rounded-xl border border-primary-border bg-white p-3 sm:p-4 shadow-sm cursor-pointer transition-all hover:shadow-md active:scale-[0.98]"
-          >
-            <div className="flex items-start justify-between mb-2">
-              <div className="flex-1 min-w-0">
-                <p className="text-[9px] sm:text-[10px] font-semibold uppercase tracking-wide text-primary leading-tight mb-1">Total Revenue</p>
-                <p className="text-base sm:text-lg font-bold text-slate-900 leading-none">
-                  {isLoadingStats ? '...' : formatCurrency(stats.totalRevenue)}
-                </p>
-                <div className="flex items-center gap-1 mt-1 text-[9px] sm:text-[10px] flex-wrap">
-                  {revenueChange >= 0 ? (
-                    <>
-                      <IoTrendingUpOutline className="h-3 w-3 text-primary" />
-                      <span className="text-primary font-semibold">+{revenueChange.toFixed(1)}%</span>
-                    </>
-                  ) : (
-                    <>
-                      <IoTrendingDownOutline className="h-3 w-3 text-red-600" />
-                      <span className="text-red-600 font-semibold">{revenueChange.toFixed(1)}%</span>
-                    </>
-                  )}
-                </div>
-              </div>
-              <div className="flex h-8 w-8 sm:h-10 sm:w-10 items-center justify-center rounded-lg bg-primary text-white shrink-0">
-                <IoWalletOutline className="text-base sm:text-lg" aria-hidden="true" />
-              </div>
-            </div>
-            <p className="text-[9px] sm:text-[10px] text-slate-600 leading-tight">vs last month</p>
-          </article>
 
           {/* Verifications */}
           <article
@@ -1045,72 +995,6 @@ const AdminDashboard = () => {
           </article>
         </div>
 
-        {/* Appointments Overview - Doctor Cards */}
-        {doctorAppointmentsOverview.length > 0 && (
-          <section aria-labelledby="appointments-overview-title" className="space-y-3 sm:space-y-4">
-            <header className="flex items-center justify-between">
-              <div className="flex items-center gap-2">
-                <h2 id="appointments-overview-title" className="text-base sm:text-lg font-semibold text-slate-900">
-                  Appointments Overview
-                </h2>
-                <span className="flex h-6 min-w-[1.75rem] items-center justify-center rounded-full bg-[rgba(27, 154, 47,0.15)] px-2 text-xs font-medium text-primary">
-                  {doctorAppointmentsOverview.length}
-                </span>
-              </div>
-              <button
-                onClick={() => navigate('/admin/appointments')}
-                className="text-xs font-semibold text-primary hover:text-primary-dark transition-colors"
-              >
-                View All
-              </button>
-            </header>
-
-            <div className="space-y-3">
-              {doctorAppointmentsOverview.map((doctor) => (
-                <article
-                  key={`${doctor.doctorName}_${doctor.specialty}`}
-                  className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm transition-all hover:shadow-md"
-                >
-                  <div className="flex items-start gap-4">
-                    <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-primary/10">
-                      <TbStethoscope className="h-6 w-6 text-primary" />
-                    </div>
-                    <div className="flex-1 min-w-0">
-                      <div className="flex items-start justify-between gap-2 mb-3">
-                        <div className="flex-1 min-w-0">
-                          <h3 className="text-base font-semibold text-slate-900">{doctor.doctorName}</h3>
-                          <p className="mt-0.5 text-sm text-slate-600">{doctor.specialty}</p>
-                        </div>
-                      </div>
-                      <div className="grid grid-cols-2 gap-2 sm:grid-cols-5">
-                        <div className="rounded-lg bg-slate-50 p-2.5">
-                          <p className="text-[10px] font-semibold uppercase tracking-wide text-slate-500">Total</p>
-                          <p className="mt-0.5 text-lg font-bold text-slate-900">{doctor.total}</p>
-                        </div>
-                        <div className="rounded-lg bg-blue-50 p-2.5">
-                          <p className="text-[10px] font-semibold uppercase tracking-wide text-blue-600">Scheduled</p>
-                          <p className="mt-0.5 text-lg font-bold text-blue-700">{doctor.scheduled}</p>
-                        </div>
-                        <div className="rounded-lg bg-primary-surface p-2.5">
-                          <p className="text-[10px] font-semibold uppercase tracking-wide text-primary">Rescheduled</p>
-                          <p className="mt-0.5 text-lg font-bold text-primary-dark">{doctor.rescheduled}</p>
-                        </div>
-                        <div className="rounded-lg bg-primary-surface p-2.5">
-                          <p className="text-[10px] font-semibold uppercase tracking-wide text-primary">Completed</p>
-                          <p className="mt-0.5 text-lg font-bold text-primary">{doctor.completed}</p>
-                        </div>
-                        <div className="rounded-lg bg-red-50 p-2.5">
-                          <p className="text-[10px] font-semibold uppercase tracking-wide text-red-600">Cancelled</p>
-                          <p className="mt-0.5 text-lg font-bold text-red-700">{doctor.cancelled}</p>
-                        </div>
-                      </div>
-                    </div>
-                  </div>
-                </article>
-              ))}
-            </div>
-          </section>
-        )}
 
 
         {/* Payment Status Notifications */}

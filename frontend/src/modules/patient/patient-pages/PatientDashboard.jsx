@@ -67,15 +67,6 @@ const categoryCardsConfig = [
     dataKey: 'upcomingAppointments', // Backend returns upcomingAppointments array
   },
   {
-    id: 'prescriptions',
-    title: 'PRESCRIPTIONS',
-    description: 'Active',
-    iconBgColor: '#14B8A6',
-    icon: IoDocumentTextOutline,
-    route: '/patient/prescriptions',
-    dataKey: 'activePrescriptions', // In stats.activePrescriptions
-  },
-  {
     id: 'announcements',
     title: 'ANNOUNCEMENTS',
     description: 'Recent',
@@ -100,7 +91,6 @@ const navItems = [
   { id: 'home', label: 'Home', to: '/patient/dashboard', Icon: IoHomeOutline },
   { id: 'doctors', label: 'Doctors', to: '/patient/doctors', Icon: IoPeopleOutline },
   { id: 'announcements', label: 'Announcements', to: '/patient/announcements', Icon: IoMegaphoneOutline },
-  { id: 'transactions', label: 'Transactions', to: '/patient/transactions', Icon: IoReceiptOutline },
   { id: 'support', label: 'Support', to: '/patient/support', Icon: IoHelpCircleOutline },
   { id: 'profile', label: 'Profile', to: '/patient/profile', Icon: IoPersonCircleOutline },
 ]

@@ -18,9 +18,6 @@ import DoctorHeader from './modules/doctor/doctor-components/DoctorHeader'
 import DoctorFooter from './modules/doctor/doctor-components/DoctorFooter'
 import AdminNavbar from './modules/admin/admin-components/AdminNavbar'
 import WebNavbar from './modules/website/web-components/WebNavbar'
-import CallPopup from './modules/shared/CallPopup'
-import IncomingCallNotification from './modules/shared/IncomingCallNotification'
-import DoctorCallStatus from './modules/shared/DoctorCallStatus'
 import DoctorApprovalPopup from './modules/doctor/doctor-components/DoctorApprovalPopup'
 
 // --- Lazy loaded modules ---
@@ -31,13 +28,10 @@ const PatientDoctors = lazy(() => import('./modules/patient/patient-pages/Patien
 const PatientDoctorDetails = lazy(() => import('./modules/patient/patient-pages/PatientDoctorDetails'))
 const PatientProfile = lazy(() => import('./modules/patient/patient-pages/PatientProfile'))
 const PatientLocations = lazy(() => import('./modules/patient/patient-pages/PatientLocations'))
-const PatientPrescriptions = lazy(() => import('./modules/patient/patient-pages/PatientPrescriptions'))
 
 const PatientSpecialties = lazy(() => import('./modules/patient/patient-pages/PatientSpecialties'))
 const PatientSpecialtyDoctors = lazy(() => import('./modules/patient/patient-pages/PatientSpecialtyDoctors'))
 const PatientUpcomingSchedules = lazy(() => import('./modules/patient/patient-pages/PatientUpcomingSchedules'))
-const PatientTransactions = lazy(() => import('./modules/patient/patient-pages/PatientTransactions'))
-const PatientTransactionDetail = lazy(() => import('./modules/patient/patient-pages/PatientTransactionDetail'))
 const PatientAppointments = lazy(() => import('./modules/patient/patient-pages/PatientAppointments'))
 const PatientAnnouncements = lazy(() => import('./modules/patient/patient-pages/PatientAnnouncements'))
 
@@ -49,25 +43,18 @@ const PatientFollowedDoctors = lazy(() => import('./modules/patient/patient-page
 const DoctorLogin = lazy(() => import('./modules/doctor/doctor-pages/DoctorLogin'))
 const DoctorDashboard = lazy(() => import('./modules/doctor/doctor-pages/DoctorDashboard'))
 const DoctorProfile = lazy(() => import('./modules/doctor/doctor-pages/DoctorProfile'))
-const DoctorWallet = lazy(() => import('./modules/doctor/doctor-pages/DoctorWallet'))
-const WalletBalance = lazy(() => import('./modules/doctor/doctor-pages/WalletBalance'))
-const WalletEarning = lazy(() => import('./modules/doctor/doctor-pages/WalletEarning'))
-const WalletWithdraw = lazy(() => import('./modules/doctor/doctor-pages/WalletWithdraw'))
-const WalletTransaction = lazy(() => import('./modules/doctor/doctor-pages/WalletTransaction'))
 const DoctorConsultations = lazy(() => import('./modules/doctor/doctor-pages/DoctorConsultations'))
 const DoctorPatients = lazy(() => import('./modules/doctor/doctor-pages/DoctorPatients'))
 const DoctorAllPatients = lazy(() => import('./modules/doctor/doctor-pages/DoctorAllPatients'))
 const DoctorAppointments = lazy(() => import('./modules/doctor/doctor-pages/DoctorAppointments'))
 const DoctorAllConsultations = lazy(() => import('./modules/doctor/doctor-pages/DoctorAllConsultations'))
 const DoctorSupport = lazy(() => import('./modules/doctor/doctor-pages/DoctorSupport'))
-const DoctorSlotManagement = lazy(() => import('./modules/doctor/doctor-pages/DoctorSlotManagement'))
 const PrivacyPolicy = lazy(() => import('./modules/doctor/doctor-pages/PrivacyPolicy'))
 const TermsOfService = lazy(() => import('./modules/doctor/doctor-pages/TermsOfService'))
 const MedicalGuidelines = lazy(() => import('./modules/doctor/doctor-pages/MedicalGuidelines'))
 const DoctorFAQ = lazy(() => import('./modules/doctor/doctor-pages/DoctorFAQ'))
 const HIPAACompliance = lazy(() => import('./modules/doctor/doctor-pages/HIPAACompliance'))
 const DataProtection = lazy(() => import('./modules/doctor/doctor-pages/DataProtection'))
-const DoctorBusinessAnalytics = lazy(() => import('./modules/doctor/doctor-pages/DoctorBusinessAnalytics'))
 const DoctorAnnouncements = lazy(() => import('./modules/doctor/doctor-pages/DoctorAnnouncements'))
 
 
@@ -79,11 +66,7 @@ const AdminUsers = lazy(() => import('./modules/admin/admin-pages/AdminUsers'))
 const AdminUserForm = lazy(() => import('./modules/admin/admin-pages/AdminUserForm'))
 const AdminDoctors = lazy(() => import('./modules/admin/admin-pages/AdminDoctors'))
 const AdminDoctorForm = lazy(() => import('./modules/admin/admin-pages/AdminDoctorForm'))
-const AdminAppointments = lazy(() => import('./modules/admin/admin-pages/AdminAppointments'))
 const AdminRequests = lazy(() => import('./modules/admin/admin-pages/AdminRequests'))
-const AdminRevenue = lazy(() => import('./modules/admin/admin-pages/AdminRevenue'))
-const AdminWallet = lazy(() => import('./modules/admin/admin-pages/AdminWallet'))
-const AdminProviderRevenue = lazy(() => import('./modules/admin/admin-pages/AdminProviderRevenue'))
 const AdminProfile = lazy(() => import('./modules/admin/admin-pages/AdminProfile'))
 const AdminSettings = lazy(() => import('./modules/admin/admin-pages/AdminSettings'))
 const AdminLegalContent = lazy(() => import('./modules/admin/admin-pages/AdminLegalContent'))
@@ -118,7 +101,6 @@ function PatientRoutes() {
   return (
     <NotificationProvider module="patient">
       {!isLoginPage && <PatientNavbar />}
-      {!isLoginPage && <IncomingCallNotification />}
       <main className={isLoginPage ? '' : 'px-4 pb-[calc(6rem+var(--app-safe-bottom))] pt-[calc(5rem+var(--app-safe-top))] sm:px-6'}>
         <Routes>
           <Route path="/" element={
@@ -145,9 +127,6 @@ function PatientRoutes() {
           <Route path="/locations" element={
             <Suspense fallback={<PageLoader />}><ProtectedRoute module="patient"><PatientLocations /></ProtectedRoute></Suspense>
           } />
-          <Route path="/prescriptions" element={
-            <Suspense fallback={<PageLoader />}><ProtectedRoute module="patient"><PatientPrescriptions /></ProtectedRoute></Suspense>
-          } />
           <Route path="/specialties" element={
             <Suspense fallback={<PageLoader />}><ProtectedRoute module="patient"><PatientSpecialties /></ProtectedRoute></Suspense>
           } />
@@ -161,12 +140,6 @@ function PatientRoutes() {
             <Suspense fallback={<PageLoader />}><ProtectedRoute module="patient"><PatientUpcomingSchedules /></ProtectedRoute></Suspense>
           } />
 
-          <Route path="/transactions" element={
-            <Suspense fallback={<PageLoader />}><ProtectedRoute module="patient"><PatientTransactions /></ProtectedRoute></Suspense>
-          } />
-          <Route path="/transactions/:id" element={
-            <Suspense fallback={<PageLoader />}><ProtectedRoute module="patient"><PatientTransactionDetail /></ProtectedRoute></Suspense>
-          } />
           <Route path="/appointments" element={
             <Suspense fallback={<PageLoader />}><ProtectedRoute module="patient"><PatientAppointments /></ProtectedRoute></Suspense>
           } />
@@ -186,7 +159,6 @@ function PatientRoutes() {
           } />
         </Routes>
         {/* Call Popup - Only for patients */}
-        <CallPopup />
       </main>
     </NotificationProvider>
   )
@@ -252,16 +224,6 @@ function AdminRoutes() {
           <Route path="/services" element={
             <Suspense fallback={<PageLoader />}><ProtectedRoute module="admin"><AdminServices /></ProtectedRoute></Suspense>
           } />
-          <Route path="/revenue" element={
-            <Suspense fallback={<PageLoader />}><ProtectedRoute module="admin"><AdminRevenue /></ProtectedRoute></Suspense>
-          } />
-          <Route path="/wallet" element={
-            <Suspense fallback={<PageLoader />}><ProtectedRoute module="admin"><AdminWallet /></ProtectedRoute></Suspense>
-          } />
-
-          <Route path="/revenue/:type" element={
-            <Suspense fallback={<PageLoader />}><ProtectedRoute module="admin"><AdminProviderRevenue /></ProtectedRoute></Suspense>
-          } />
           <Route path="/verification" element={
             <Suspense fallback={<PageLoader />}><ProtectedRoute module="admin"><AdminVerification /></ProtectedRoute></Suspense>
           } />
@@ -271,10 +233,6 @@ function AdminRoutes() {
           <Route path="/banners" element={
             <Suspense fallback={<PageLoader />}><ProtectedRoute module="admin"><AdminBanners /></ProtectedRoute></Suspense>
           } />
-          <Route path="/appointments" element={
-            <Suspense fallback={<PageLoader />}><ProtectedRoute module="admin"><AdminAppointments /></ProtectedRoute></Suspense>
-          } />
-
           <Route path="/profile" element={
             <Suspense fallback={<PageLoader />}><ProtectedRoute module="admin"><AdminProfile /></ProtectedRoute></Suspense>
           } />
@@ -346,10 +304,8 @@ function DoctorRoutes() {
       {!isPublicDoctorPage && <DoctorHeader />}
 
       {/* Doctor Call Status Indicator */}
-      {!isPublicDoctorPage && <DoctorCallStatus />}
 
       {/* Call Popup - For doctors to join WebRTC */}
-      {!isPublicDoctorPage && <CallPopup />}
 
       {/* Approval Popup */}
       {!isPublicDoctorPage && <DoctorApprovalPopup />}
@@ -383,66 +339,6 @@ function DoctorRoutes() {
                 <Suspense fallback={<PageLoader />}>
                   <ProtectedRoute module="doctor">
                     <DoctorDashboard />
-                  </ProtectedRoute>
-                </Suspense>
-              }
-            />
-            <Route
-              path="/analytics"
-              element={
-                <Suspense fallback={<PageLoader />}>
-                  <ProtectedRoute module="doctor">
-                    <DoctorBusinessAnalytics />
-                  </ProtectedRoute>
-                </Suspense>
-              }
-            />
-            <Route
-              path="/wallet"
-              element={
-                <Suspense fallback={<PageLoader />}>
-                  <ProtectedRoute module="doctor">
-                    <DoctorWallet />
-                  </ProtectedRoute>
-                </Suspense>
-              }
-            />
-            <Route
-              path="/wallet/balance"
-              element={
-                <Suspense fallback={<PageLoader />}>
-                  <ProtectedRoute module="doctor">
-                    <WalletBalance />
-                  </ProtectedRoute>
-                </Suspense>
-              }
-            />
-            <Route
-              path="/wallet/earning"
-              element={
-                <Suspense fallback={<PageLoader />}>
-                  <ProtectedRoute module="doctor">
-                    <WalletEarning />
-                  </ProtectedRoute>
-                </Suspense>
-              }
-            />
-            <Route
-              path="/wallet/withdraw"
-              element={
-                <Suspense fallback={<PageLoader />}>
-                  <ProtectedRoute module="doctor">
-                    <WalletWithdraw />
-                  </ProtectedRoute>
-                </Suspense>
-              }
-            />
-            <Route
-              path="/wallet/transaction"
-              element={
-                <Suspense fallback={<PageLoader />}>
-                  <ProtectedRoute module="doctor">
-                    <WalletTransaction />
                   </ProtectedRoute>
                 </Suspense>
               }
@@ -523,16 +419,6 @@ function DoctorRoutes() {
                 <Suspense fallback={<PageLoader />}>
                   <ProtectedRoute module="doctor">
                     <DoctorSupport />
-                  </ProtectedRoute>
-                </Suspense>
-              }
-            />
-            <Route
-              path="/slot-management"
-              element={
-                <Suspense fallback={<PageLoader />}>
-                  <ProtectedRoute module="doctor">
-                    <DoctorSlotManagement />
                   </ProtectedRoute>
                 </Suspense>
               }

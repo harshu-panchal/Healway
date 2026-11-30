@@ -609,48 +609,8 @@ export const resetPassword = async (data) => {
   }
 }
 
-/**
- * Get revenue overview
- * @param {string} period - 'today', 'week', 'month', 'year', or 'all'
- */
-export const getRevenueOverview = async (period = 'all') => {
-  try {
-    const response = await apiClient.get('/admin/revenue', { period })
-    return response
-  } catch (error) {
-    console.error('Error fetching revenue overview:', error)
-    throw error
-  }
-}
 
-/**
- * Get provider revenue details
- * @param {string} type - 'doctor' or other providers
- * @param {string} period - 'today', 'week', 'month', 'year', or 'all'
- */
-export const getProviderRevenue = async (type, period = 'all') => {
-  try {
-    const response = await apiClient.get(`/admin/revenue/providers/${type}?period=${period}`)
-    return response.data
-  } catch (error) {
-    console.error('Error fetching provider revenue:', error)
-    throw error
-  }
-}
 
-/**
- * Get admin wallet overview
- */
-export const getAdminWalletOverview = async (period = 'all') => {
-  try {
-    // ApiClient expects the second argument to be the query object directly
-    const response = await apiClient.get('/admin/wallet/overview', { period })
-    return response.data
-  } catch (error) {
-    console.error('Error fetching wallet overview:', error)
-    throw error
-  }
-}
 
 /**
  * Get provider summaries (doctors, etc.)
@@ -669,67 +629,9 @@ export const getProviderSummaries = async (role = null, period = 'all') => {
   }
 }
 
-/**
- * Get withdrawal requests
- */
-export const getWithdrawals = async (filters = {}) => {
-  try {
-    const response = await apiClient.get('/admin/wallet/withdrawals', filters)
-    return response.data
-  } catch (error) {
-    console.error('Error fetching withdrawals:', error)
-    throw error
-  }
-}
 
-/**
- * Update withdrawal status
- */
-export const updateWithdrawalStatus = async (withdrawalId, status, adminNote = null, payoutReference = null) => {
-  try {
-    const updateData = { status }
-    if (adminNote) updateData.adminNote = adminNote
-    if (payoutReference) updateData.payoutReference = payoutReference
-    if (typeof status === 'object') {
-      // If status is an object, merge it
-      Object.assign(updateData, status)
-    }
-    const response = await apiClient.patch(`/admin/wallet/withdrawals/${withdrawalId}`, updateData)
-    return response.data
-  } catch (error) {
-    console.error('Error updating withdrawal status:', error)
-    throw error
-  }
-}
 
-/**
- * Get admin wallet balance
- * @returns {Promise<object>} Wallet balance data
- */
-export const getAdminWalletBalance = async () => {
-  try {
-    const response = await apiClient.get('/admin/wallet/balance')
-    return response.data
-  } catch (error) {
-    console.error('Error fetching admin wallet balance:', error)
-    throw error
-  }
-}
 
-/**
- * Get admin wallet transactions
- * @param {object} filters - Filter options
- * @returns {Promise<object>} Transactions data
- */
-export const getAdminWalletTransactions = async (filters = {}) => {
-  try {
-    const response = await apiClient.get('/admin/wallet/transactions', filters)
-    return response.data
-  } catch (error) {
-    console.error('Error fetching admin wallet transactions:', error)
-    throw error
-  }
-}
 
 /**
  * Get admin appointments
@@ -746,51 +648,8 @@ export const getAdminAppointments = async (filters = {}) => {
   }
 }
 
-/**
- * Get admin appointment by ID
- * @param {string} appointmentId - Appointment ID
- * @returns {Promise<object>} Appointment data
- */
-export const getAdminAppointmentById = async (appointmentId) => {
-  try {
-    const response = await apiClient.get(`/admin/appointments/${appointmentId}`)
-    return response
-  } catch (error) {
-    console.error('Error fetching appointment:', error)
-    throw error
-  }
-}
 
-/**
- * Update admin appointment
- * @param {string} appointmentId - Appointment ID
- * @param {object} updateData - Update data
- * @returns {Promise<object>} Updated appointment data
- */
-export const updateAdminAppointment = async (appointmentId, updateData) => {
-  try {
-    const response = await apiClient.patch(`/admin/appointments/${appointmentId}`, updateData)
-    return response
-  } catch (error) {
-    console.error('Error updating appointment:', error)
-    throw error
-  }
-}
 
-/**
- * Cancel admin appointment
- * @param {string} appointmentId - Appointment ID
- * @returns {Promise<object>} Response data
- */
-export const cancelAdminAppointment = async (appointmentId) => {
-  try {
-    const response = await apiClient.delete(`/admin/appointments/${appointmentId}`)
-    return response
-  } catch (error) {
-    console.error('Error cancelling appointment:', error)
-    throw error
-  }
-}
 
 /**
  * Get support tickets
@@ -929,18 +788,8 @@ export default {
   forgotPassword,
   verifyPasswordOtp,
   resetPassword,
-  getRevenueOverview,
-  getProviderRevenue,
-  getAdminWalletOverview,
   getProviderSummaries,
-  getWithdrawals,
-  updateWithdrawalStatus,
-  getAdminWalletBalance,
-  getAdminWalletTransactions,
   getAdminAppointments,
-  getAdminAppointmentById,
-  updateAdminAppointment,
-  cancelAdminAppointment,
   getSupportTickets,
   getSupportTicketById,
   respondToSupportTicket,
