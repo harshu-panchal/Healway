@@ -68,7 +68,9 @@ const sendMobileOtp = async ({ phone, otp, role }) => {
   }
 
   const apiUrl = process.env.SMS_INDIA_HUB_BASE_URL || 'http://cloud.smsindiahub.in/vendorsms/pushsms.aspx';
-  const message = `Welcome to the REFNEX powered by SMSINDIAHUB. Your OTP for registration is ${otp}`;
+  // NOTE: must match the DLT-registered SMS template text exactly. Register a new template with the
+  // provider before changing the brand name here, or OTP delivery fails ("Invalid template text").
+  const message = `Welcome to the HEALWAY powered by SMSINDIAHUB. Your OTP for registration is ${otp}`;
 
   if (apiKey) {
     const apiKeyParams = {

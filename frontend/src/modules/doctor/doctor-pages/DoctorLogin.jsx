@@ -1524,7 +1524,7 @@ const DoctorLogin = ({ embedded = false, initialMode, initialRole = 'patient' })
                       onChange={handlePatientSignupChange}
                       required
                       placeholder="john@example.com"
-                      pattern="[a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,}$"
+                      pattern="[a-z0-9._%+\-]+@[a-z0-9.\-]+\.[a-z]{2,}$"
                       className="w-full rounded-xl border border-slate-200 bg-white px-4 py-3.5 pl-11 text-sm text-slate-900 shadow-sm outline-none transition focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
                     />
                   </div>
@@ -1774,7 +1774,7 @@ const DoctorLogin = ({ embedded = false, initialMode, initialRole = 'patient' })
                               required
                               placeholder="you@example.com"
                               maxLength={100}
-                              pattern="[a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,}$"
+                              pattern="[a-z0-9._%+\-]+@[a-z0-9.\-]+\.[a-z]{2,}$"
                               className="w-full rounded-xl border border-slate-200 bg-white px-4 py-3.5 pl-11 text-sm text-slate-900 shadow-sm outline-none transition focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
                               style={{ '--tw-ring-color': 'var(--color-primary-border)' }}
                             />
