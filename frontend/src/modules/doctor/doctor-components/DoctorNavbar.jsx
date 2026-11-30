@@ -11,7 +11,7 @@ import {
   IoTimeOutline,
   IoTrendingUpOutline,
 } from 'react-icons/io5'
-import healwayLogo from '../../../assets/logo/healway-logo.png'
+import refnexLogo from '../../../assets/logo/refnex-logo.png'
 import DoctorSidebar from './DoctorSidebar'
 import { useToast } from '../../../contexts/ToastContext'
 import NotificationBell from '../../../components/NotificationBell'
@@ -72,13 +72,13 @@ const DoctorNavbar = () => {
   const isLoginPage = location.pathname === '/doctor/login'
 
   const mobileLinkBase =
-    'flex flex-col flex-1 items-center justify-center gap-0.5 px-1 py-1 transition-all duration-200 focus-visible:ring-2 focus-visible:ring-[rgba(0,119,194,0.7)] focus-visible:ring-offset-2'
+    'flex flex-col flex-1 items-center justify-center gap-0.5 px-1 py-1 transition-all duration-200 focus-visible:ring-2 focus-visible:ring-[rgba(27, 154, 47,0.7)] focus-visible:ring-offset-2'
 
   const mobileIconWrapper =
     'flex h-8 w-8 items-center justify-center rounded-full text-lg transition-all duration-200'
 
   const desktopLinkBase =
-    'flex items-center gap-2 rounded-full px-4 py-2 text-sm font-medium text-slate-600 transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[rgba(0,119,194,0.7)] focus-visible:ring-offset-2'
+    'flex items-center gap-2 rounded-full px-4 py-2 text-sm font-medium text-slate-600 transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[rgba(27, 154, 47,0.7)] focus-visible:ring-offset-2'
 
   const handleSidebarToggle = () => {
     if (isSidebarOpen) {
@@ -197,13 +197,13 @@ const DoctorNavbar = () => {
         <header className="lg:hidden fixed inset-x-0 top-0 z-50 flex items-center justify-between bg-white/95 px-4 pt-[calc(0.75rem+var(--app-safe-top))] pb-3 backdrop-blur shadow md:px-6">
           <div className="flex items-center">
             <img
-              src={healwayLogo}
-              alt="Healway"
+              src={refnexLogo}
+              alt="RefNex"
               className="h-8 w-auto object-contain"
               loading="lazy"
             />
           </div>
-          <nav className="hidden items-center gap-2 rounded-full bg-white/90 px-2 py-1 shadow-lg shadow-[rgba(0,119,194,0.1)] ring-1 ring-slate-200 md:flex lg:hidden">
+          <nav className="hidden items-center gap-2 rounded-full bg-white/90 px-2 py-1 shadow-lg shadow-[rgba(27, 154, 47,0.1)] ring-1 ring-slate-200 md:flex lg:hidden">
             {navbarItems.map(({ id, label, to, Icon }) => (
               <NavLink
                 key={id}

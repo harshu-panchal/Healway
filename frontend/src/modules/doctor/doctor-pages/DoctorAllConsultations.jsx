@@ -392,7 +392,7 @@ const DoctorAllConsultations = () => {
             <input
               type="search"
               placeholder="Search by patient name, reason, or diagnosis..."
-              className="w-full rounded-lg border border-slate-200 bg-white py-2 pl-10 pr-3 text-sm font-medium text-slate-900 shadow-sm transition-all placeholder:text-slate-400 hover:border-slate-300 focus:border-primary focus:outline-none focus:ring-2 focus:ring-[rgba(0,119,194,0.2)]"
+              className="w-full rounded-lg border border-slate-200 bg-white py-2 pl-10 pr-3 text-sm font-medium text-slate-900 shadow-sm transition-all placeholder:text-slate-400 hover:border-slate-300 focus:border-primary focus:outline-none focus:ring-2 focus:ring-[rgba(27, 154, 47,0.2)]"
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
             />
@@ -413,7 +413,7 @@ const DoctorAllConsultations = () => {
                 }
                 setSelectedDate(pickedDate)
               }}
-              className="w-36 rounded-lg border border-slate-200 bg-white px-2 py-1.5 text-xs text-slate-900 focus:border-primary focus:outline-none focus:ring-1 focus:ring-[rgba(0,119,194,0.3)]"
+              className="w-36 rounded-lg border border-slate-200 bg-white px-2 py-1.5 text-xs text-slate-900 focus:border-primary focus:outline-none focus:ring-1 focus:ring-[rgba(27, 154, 47,0.3)]"
             />
           </div>
         </div>
@@ -441,7 +441,7 @@ const DoctorAllConsultations = () => {
                   onClick={() => handleViewConsultation(consultation)}
                 >
                   {/* Hover Background Effect */}
-                  <div className="absolute inset-0 bg-gradient-to-br from-[#0077C2]/0 to-[#0077C2]/0 group-hover:from-[#0077C2]/5 group-hover:to-[#0077C2]/10 transition-all duration-300"></div>
+                  <div className="absolute inset-0 bg-gradient-to-br from-[#1B9A2F]/0 to-[#1B9A2F]/0 group-hover:from-[#1B9A2F]/5 group-hover:to-[#1B9A2F]/10 transition-all duration-300"></div>
                   <div className="relative flex flex-col items-start gap-2.5 lg:gap-2.5">
                     {/* Top Row: Patient Image + Status */}
                     <div className="flex items-start justify-between w-full">

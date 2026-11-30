@@ -1,4 +1,4 @@
-// Comprehensive Dummy Data for Healway Application
+// Comprehensive Dummy Data for RefNex Application
 // This file contains all mock data used across different modules
 
 // ============================================

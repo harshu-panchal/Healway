@@ -11,7 +11,7 @@ import {
   IoMegaphoneOutline,
   IoTimeOutline,
 } from 'react-icons/io5'
-import healwayLogo from '../../../assets/logo/healway-logo.png'
+import refnexLogo from '../../../assets/logo/refnex-logo.png'
 import { useToast } from '../../../contexts/ToastContext'
 import NotificationBell from '../../../components/NotificationBell'
 
@@ -76,8 +76,8 @@ const DoctorHeader = () => {
           <div className="flex items-center">
             <NavLink to="/doctor/dashboard" className="flex items-center">
               <img
-                src={healwayLogo}
-                alt="Healway"
+                src={refnexLogo}
+                alt="RefNex"
                 className="h-10 w-auto object-contain"
                 loading="lazy"
               />

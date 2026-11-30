@@ -1840,7 +1840,7 @@ const PatientDoctorDetails = () => {
         key: razorpayKeyId,
         amount: Math.round(amount * 100),
         currency: currency || "INR",
-        name: "Healway",
+        name: "RefNex",
         description: `Appointment with ${doctor.name}`,
         order_id: orderId,
         handler: async (response) => {
@@ -1873,7 +1873,7 @@ const PatientDoctorDetails = () => {
         },
         prefill: {},
         theme: {
-          color: "#0077C2",
+          color: "#1B9A2F",
         },
         modal: {
           ondismiss: async () => {
@@ -2233,7 +2233,7 @@ const PatientDoctorDetails = () => {
         key: razorpayKeyId, // Use key ID from backend response
         amount: Math.round(amount * 100), // Convert to paise
         currency: currency || "INR",
-        name: "Healway",
+        name: "RefNex",
         description: `Appointment with ${doctor.name}`,
         order_id: orderId,
         handler: async (response) => {
@@ -2827,7 +2827,7 @@ const PatientDoctorDetails = () => {
                     return <span className="text-slate-600">Available</span>;
                   })()}
                   {doctor.nextSlot && doctor.nextSlot !== "N/A" && (
-                    <span className="mt-2 inline-block rounded-full bg-[rgba(0,119,194,0.1)] px-3 py-1 text-sm font-semibold text-primary">
+                    <span className="mt-2 inline-block rounded-full bg-[rgba(27, 154, 47,0.1)] px-3 py-1 text-sm font-semibold text-primary">
                       {doctor.nextSlot}
                     </span>
                   )}

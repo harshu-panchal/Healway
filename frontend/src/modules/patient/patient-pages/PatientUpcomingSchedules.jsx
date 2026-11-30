@@ -164,17 +164,17 @@ const PatientUpcomingSchedules = () => {
                 className="relative overflow-hidden rounded-3xl border text-white shadow-lg"
             style={{ 
               borderColor: 'var(--color-primary-border)',
-              background: 'linear-gradient(to bottom right, rgba(0, 119, 194, 0.95), rgba(0, 119, 194, 0.95), rgba(0, 119, 194, 0.9))',
+              background: 'linear-gradient(to bottom right, rgba(27, 154, 47, 0.95), rgba(27, 154, 47, 0.95), rgba(27, 154, 47, 0.9))',
               boxShadow: '0 10px 15px -3px var(--color-primary-border)'
             }}
           >
             <div className="pointer-events-none absolute -right-16 top-10 h-28 w-28 rounded-full bg-white/10 blur-3xl" />
-            <div className="pointer-events-none absolute -bottom-16 left-6 h-24 w-24 rounded-full bg-[rgba(0,119,194,0.15)] blur-3xl" />
+            <div className="pointer-events-none absolute -bottom-16 left-6 h-24 w-24 rounded-full bg-[rgba(27, 154, 47,0.15)] blur-3xl" />
 
             <div className="relative space-y-4 px-4 py-4 sm:px-5">
               <header className="flex items-start justify-between gap-4">
                 <div className="flex items-center gap-3">
-                  <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white text-primary shadow-sm shadow-[rgba(0,119,194,0.2)]">
+                  <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white text-primary shadow-sm shadow-[rgba(27, 154, 47,0.2)]">
                     <span className="text-sm font-semibold">
                       {doctorName
                         .split(' ')
@@ -191,7 +191,7 @@ const PatientUpcomingSchedules = () => {
                 {doctor.phoneNumber && (
                   <a
                     href={`tel:${doctor.phoneNumber}`}
-                    className="flex h-9 w-9 items-center justify-center rounded-full bg-white text-primary shadow-inner shadow-[rgba(0,119,194,0.15)] transition-transform active:scale-95"
+                    className="flex h-9 w-9 items-center justify-center rounded-full bg-white text-primary shadow-inner shadow-[rgba(27, 154, 47,0.15)] transition-transform active:scale-95"
                     aria-label="Call doctor"
                   >
                     <IoCallOutline className="text-base" aria-hidden="true" />
@@ -207,7 +207,7 @@ const PatientUpcomingSchedules = () => {
                   <IoCalendarOutline className="text-xs" aria-hidden="true" />
                   {getCountdown(appointmentDate)}
                 </span>
-                <span className="inline-flex items-center gap-1 rounded-full bg-[rgba(0,119,194,0.4)] px-2.5 py-1 text-white/95">
+                <span className="inline-flex items-center gap-1 rounded-full bg-[rgba(27, 154, 47,0.4)] px-2.5 py-1 text-white/95">
                   {appointmentType}
                 </span>
                 <span className="inline-flex items-center gap-1 rounded-full bg-white/10 px-2.5 py-1 text-white/90">

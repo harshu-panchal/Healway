@@ -414,8 +414,8 @@ const PatientLogin = () => {
     <div className="relative flex min-h-screen flex-col bg-gradient-to-br from-slate-50 via-white to-slate-50">
       {/* Subtle background pattern */}
       <div className="absolute inset-0 -z-10 opacity-40">
-        <div className="absolute left-0 top-0 h-64 w-64 rounded-full bg-[rgba(0,119,194,0.08)] blur-3xl" />
-        <div className="absolute right-0 bottom-0 h-96 w-96 rounded-full bg-[rgba(0,119,194,0.06)] blur-3xl" />
+        <div className="absolute left-0 top-0 h-64 w-64 rounded-full bg-[rgba(27, 154, 47,0.08)] blur-3xl" />
+        <div className="absolute right-0 bottom-0 h-96 w-96 rounded-full bg-[rgba(27, 154, 47,0.06)] blur-3xl" />
       </div>
 
       {/* Main Content - Centered on mobile */}
@@ -430,7 +430,7 @@ const PatientLogin = () => {
             <p className="text-sm text-slate-600 leading-relaxed">
               {isLogin
                 ? 'Sign in to access your appointments, prescriptions, and personalized care.'
-                : 'Join Healway to manage your health journey with ease.'}
+                : 'Join RefNex to manage your health journey with ease.'}
             </p>
           </div>
 
@@ -440,7 +440,7 @@ const PatientLogin = () => {
               {/* Sliding background indicator */}
               <motion.div
                 layoutId="patientLoginSignupToggle"
-                className="absolute rounded-xl bg-primary shadow-md shadow-[#0077C2]/15"
+                className="absolute rounded-xl bg-primary shadow-md shadow-[#1B9A2F]/15"
                 style={{
                   left: isLogin ? '0.375rem' : 'calc(50% + 0.1875rem)',
                   width: 'calc(50% - 0.5625rem)',
@@ -592,8 +592,8 @@ const PatientLogin = () => {
                 <button
                   type="submit"
                   disabled={isSubmitting || isSendingOtp}
-                  className="flex h-12 items-center justify-center gap-2 rounded-xl bg-primary text-base font-semibold text-white shadow-md shadow-[rgba(0,119,194,0.25)] transition hover:bg-[var(--color-primary-dark)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-70"
-                  style={{ boxShadow: '0 4px 6px -1px rgba(0, 119, 194, 0.25)' }}
+                  className="flex h-12 items-center justify-center gap-2 rounded-xl bg-primary text-base font-semibold text-white shadow-md shadow-[rgba(27, 154, 47,0.25)] transition hover:bg-[var(--color-primary-dark)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-70"
+                  style={{ boxShadow: '0 4px 6px -1px rgba(27, 154, 47, 0.25)' }}
                 >
                   {isSubmitting ? (
                     otpSent ? 'Verifying...' : 'Sending OTP...'
@@ -613,7 +613,7 @@ const PatientLogin = () => {
                 </button>
 
                 <p className="text-center text-sm text-slate-600">
-                  New to Healway?{' '}
+                  New to RefNex?{' '}
                   <button
                     type="button"
                     onClick={() => handleModeChange('signup')}
@@ -740,7 +740,7 @@ const PatientLogin = () => {
                         className="mt-0.5 h-4 w-4 rounded border-slate-300 text-primary focus:ring-primary disabled:cursor-not-allowed"
                       />
                       <span>
-                        I have read and agree to Healway's{' '}
+                        I have read and agree to RefNex's{' '}
                         <Link
                           to="/terms"
                           state={{ fromPath: location.pathname, restoreAuthView: { mode: 'signup' } }}
@@ -763,8 +763,8 @@ const PatientLogin = () => {
                     <button
                       type="submit"
                       disabled={isSubmitting || !signupData.termsAccepted}
-                      className="flex h-12 items-center justify-center gap-2 rounded-xl bg-primary text-base font-semibold text-white shadow-md shadow-[rgba(0,119,194,0.25)] transition hover:bg-[var(--color-primary-dark)] hover:shadow-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-70"
-                      style={{ boxShadow: '0 4px 6px -1px rgba(0, 119, 194, 0.25)' }}
+                      className="flex h-12 items-center justify-center gap-2 rounded-xl bg-primary text-base font-semibold text-white shadow-md shadow-[rgba(27, 154, 47,0.25)] transition hover:bg-[var(--color-primary-dark)] hover:shadow-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-70"
+                      style={{ boxShadow: '0 4px 6px -1px rgba(27, 154, 47, 0.25)' }}
                     >
                       {isSubmitting ? (
                         <>
@@ -855,8 +855,8 @@ const PatientLogin = () => {
                     <button
                       type="submit"
                       disabled={isSubmitting || signupOtp.length !== OTP_LENGTH}
-                      className="flex h-12 items-center justify-center gap-2 rounded-xl bg-primary text-base font-semibold text-white shadow-md shadow-[rgba(0,119,194,0.25)] transition hover:bg-[var(--color-primary-dark)] hover:shadow-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-70"
-                      style={{ boxShadow: '0 4px 6px -1px rgba(0, 119, 194, 0.25)' }}
+                      className="flex h-12 items-center justify-center gap-2 rounded-xl bg-primary text-base font-semibold text-white shadow-md shadow-[rgba(27, 154, 47,0.25)] transition hover:bg-[var(--color-primary-dark)] hover:shadow-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-70"
+                      style={{ boxShadow: '0 4px 6px -1px rgba(27, 154, 47, 0.25)' }}
                     >
                       {isSubmitting ? (
                         <>
@@ -895,7 +895,7 @@ const PatientLogin = () => {
       {/* Footer */}
       <footer className="relative z-10 border-t border-slate-100 bg-white/95 backdrop-blur mt-auto">
         <div className="mx-auto flex max-w-md flex-col items-center gap-2 px-4 py-4 text-center text-xs text-slate-500">
-          <span>Secure patient access powered by Healway</span>
+          <span>Secure patient access powered by RefNex</span>
           <span>
             Need help? Contact your{' '}
             <Link to="/patient/support" className="font-semibold text-primary hover:text-primary-dark transition">

@@ -58,7 +58,7 @@ const MedicalGuidelines = () => {
                   <IoInformationCircleOutline className="h-8 w-8 text-blue-600 shrink-0 mt-1" />
                   <p className="text-slate-700 leading-relaxed text-lg">
                     These guidelines are designed to help healthcare professionals provide the best possible care 
-                    through the Healway platform while maintaining the highest standards of medical practice.
+                    through the RefNex platform while maintaining the highest standards of medical practice.
                   </p>
                 </div>
               </div>
@@ -84,7 +84,7 @@ const MedicalGuidelines = () => {
                     {[
                       'Maintain valid medical licenses in all jurisdictions',
                       'Keep professional certifications up to date',
-                      'Notify Healway of any license suspensions',
+                      'Notify RefNex of any license suspensions',
                       'Provide accurate qualification information'
                     ].map((item, idx) => (
                       <li key={idx} className="flex items-start gap-3 text-slate-700 group/item">
@@ -234,7 +234,7 @@ const MedicalGuidelines = () => {
                     key={idx}
                     className="flex items-start gap-4 p-6 bg-gradient-to-r from-slate-50 to-white rounded-2xl border border-slate-200 shadow-md hover:shadow-xl transition-all duration-300 hover:-translate-y-1 group"
                   >
-                    <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-[#0077C2] to-[var(--color-primary-dark)] text-white text-lg font-bold shadow-lg group-hover:scale-110 transition-transform">
+                    <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-[#1B9A2F] to-[var(--color-primary-dark)] text-white text-lg font-bold shadow-lg group-hover:scale-110 transition-transform">
                       {item.num}
                     </div>
                     <div className="flex-1">
@@ -247,7 +247,7 @@ const MedicalGuidelines = () => {
             </section>
 
             {/* Compliance */}
-            <section className="bg-gradient-to-r from-[#0077C2] via-[var(--color-primary-dark)] to-[#0077C2] rounded-2xl p-8 text-white shadow-2xl">
+            <section className="bg-gradient-to-r from-[#1B9A2F] via-[var(--color-primary-dark)] to-[#1B9A2F] rounded-2xl p-8 text-white shadow-2xl">
               <div className="flex items-center gap-4 mb-6">
                 <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-white/20 backdrop-blur-sm">
                   <IoShieldCheckmarkOutline className="h-6 w-6" />
@@ -255,7 +255,7 @@ const MedicalGuidelines = () => {
                 <h2 className="text-2xl font-bold">Regulatory Compliance</h2>
               </div>
               <p className="text-slate-200 mb-6 text-lg">
-                All healthcare professionals using Healway must comply with:
+                All healthcare professionals using RefNex must comply with:
               </p>
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 {[

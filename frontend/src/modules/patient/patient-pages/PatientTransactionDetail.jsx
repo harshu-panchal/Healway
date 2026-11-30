@@ -157,7 +157,7 @@ const PatientTransactionDetail = () => {
                                 {transaction.appointmentId?.doctorId?.firstName ? (
                                     `Dr. ${transaction.appointmentId.doctorId.firstName} ${transaction.appointmentId.doctorId.lastName}`
                                 ) : (
-                                    transaction.description || 'Healway Healthcare'
+                                    transaction.description || 'RefNex Healthcare'
                                 )}
                             </p>
                         </div>
@@ -219,7 +219,7 @@ const PatientTransactionDetail = () => {
                 {/* Footer info */}
                 <div className="bg-slate-50 p-6 text-center border-t border-slate-100">
                     <p className="text-[10px] font-medium text-slate-400">
-                        This is a computer generated receipt for Healway Healthcare services.
+                        This is a computer generated receipt for RefNex Healthcare services.
                     </p>
                     <div className="mt-2 flex items-center justify-center gap-1">
                         <IoCheckmarkCircle className="h-3 w-3 text-emerald-500" />

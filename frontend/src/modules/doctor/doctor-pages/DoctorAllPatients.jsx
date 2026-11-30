@@ -325,7 +325,7 @@ const DoctorAllPatients = () => {
               setFilterStatus('all')
             }}
             className={`rounded-xl border p-3 lg:p-5 shadow-sm transition-all duration-300 hover:shadow-xl hover:scale-[1.02] active:scale-[0.98] cursor-pointer ${filterStatus === 'all'
-              ? 'border-primary bg-gradient-to-br from-[#0077C2] to-[var(--color-primary-dark)] text-white lg:shadow-xl'
+              ? 'border-primary bg-gradient-to-br from-[#1B9A2F] to-[var(--color-primary-dark)] text-white lg:shadow-xl'
               : 'border-slate-200 bg-white hover:border-primary/30 hover:bg-slate-50'
               }`}
           >
@@ -372,7 +372,7 @@ const DoctorAllPatients = () => {
           <input
             type="search"
             placeholder="Search by name, phone, or email..."
-            className="w-full rounded-lg border border-slate-200 bg-white py-2 pl-10 pr-3 text-sm font-medium text-slate-900 shadow-sm transition-all placeholder:text-slate-400 hover:border-slate-300 focus:border-primary focus:outline-none focus:ring-2 focus:ring-[rgba(0,119,194,0.2)]"
+            className="w-full rounded-lg border border-slate-200 bg-white py-2 pl-10 pr-3 text-sm font-medium text-slate-900 shadow-sm transition-all placeholder:text-slate-400 hover:border-slate-300 focus:border-primary focus:outline-none focus:ring-2 focus:ring-[rgba(27, 154, 47,0.2)]"
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
           />

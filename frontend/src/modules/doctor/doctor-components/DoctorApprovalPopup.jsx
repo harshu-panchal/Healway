@@ -108,7 +108,7 @@ const DoctorApprovalPopup = () => {
                   Account Approved! <IoSparklesOutline className="text-amber-500" />
                 </h2>
                 <p className="text-slate-600 mb-8 leading-relaxed">
-                  Congratulations! Your professional profile has been verified and approved. You are now officially part of the Healway medical team.
+                  Congratulations! Your professional profile has been verified and approved. You are now officially part of the RefNex medical team.
                 </p>
               </motion.div>
 

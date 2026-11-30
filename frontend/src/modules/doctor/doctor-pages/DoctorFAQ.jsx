@@ -11,13 +11,13 @@ const faqCategories = [
     questions: [
       {
         id: 'q1',
-        question: 'How do I get started with Healway?',
+        question: 'How do I get started with RefNex?',
         answer: 'Getting started is easy! Simply register your account, complete your profile verification, and you can start managing your practice. Our onboarding process guides you through each step to ensure a smooth setup.',
       },
       {
         id: 'q2',
         question: 'What features are available for doctors?',
-        answer: 'Healway offers comprehensive features including patient management, appointment scheduling, consultation management, prescription generation, wallet management, and detailed analytics. All features are designed to streamline your practice operations.',
+        answer: 'RefNex offers comprehensive features including patient management, appointment scheduling, consultation management, prescription generation, wallet management, and detailed analytics. All features are designed to streamline your practice operations.',
       },
       {
         id: 'q3',
@@ -129,7 +129,7 @@ const faqCategories = [
       {
         id: 'q18',
         question: 'Is there a mobile app?',
-        answer: 'Currently, Healway is available as a web application optimized for all devices. We are working on dedicated mobile apps for iOS and Android, which will be available soon.',
+        answer: 'Currently, RefNex is available as a web application optimized for all devices. We are working on dedicated mobile apps for iOS and Android, which will be available soon.',
       },
       {
         id: 'q19',
@@ -188,11 +188,11 @@ const DoctorFAQ = () => {
           {/* Animated Header */}
           <div className={`mb-12 transition-all duration-700 ${isVisible ? 'opacity-100 translate-y-0' : 'opacity-0 -translate-y-4'}`}>
             <div className="flex items-center gap-4 mb-6">
-              <div className="flex h-16 w-16 items-center justify-center rounded-2xl bg-linear-to-br from-[#0077C2] to-primary-dark text-white shadow-xl transform hover:scale-110 transition-transform duration-300">
+              <div className="flex h-16 w-16 items-center justify-center rounded-2xl bg-linear-to-br from-[#1B9A2F] to-primary-dark text-white shadow-xl transform hover:scale-110 transition-transform duration-300">
                 <IoHelpCircleOutline className="h-8 w-8" />
               </div>
               <div>
-                <h1 className="text-4xl font-bold bg-linear-to-r from-[#0077C2] to-blue-600 bg-clip-text text-transparent">
+                <h1 className="text-4xl font-bold bg-linear-to-r from-[#1B9A2F] to-blue-600 bg-clip-text text-transparent">
                   Frequently Asked Questions
                 </h1>
                 <p className="text-sm text-slate-600 mt-2 flex items-center gap-2">
@@ -298,7 +298,7 @@ const DoctorFAQ = () => {
 
           {/* Contact Section */}
           <div className={`mt-12 transition-all duration-700 delay-500 ${isVisible ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-4'}`}>
-            <div className="bg-linear-to-br from-[#0077C2] to-primary-dark rounded-2xl p-8 text-white shadow-xl">
+            <div className="bg-linear-to-br from-[#1B9A2F] to-primary-dark rounded-2xl p-8 text-white shadow-xl">
               <div className="flex items-start gap-6">
                 <div className="flex h-14 w-14 items-center justify-center rounded-xl bg-white/20 backdrop-blur-sm">
                   <IoHelpCircleOutline className="h-7 w-7 text-white" />

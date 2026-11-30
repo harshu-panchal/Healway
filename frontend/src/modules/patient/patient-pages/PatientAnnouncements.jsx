@@ -60,7 +60,7 @@ const PatientAnnouncements = () => {
     <div className="container mx-auto px-4 py-6 max-w-4xl">
       <div className="mb-8">
         <h1 className="text-2xl font-bold text-slate-900">Announcements</h1>
-        <p className="text-slate-500 text-sm mt-1">Stay updated with latest news from your doctors and Healway</p>
+        <p className="text-slate-500 text-sm mt-1">Stay updated with latest news from your doctors and RefNex</p>
       </div>
 
       {announcements.length === 0 ? (
@@ -124,7 +124,7 @@ const PatientAnnouncements = () => {
                   <p className="text-slate-600 text-sm leading-relaxed mb-4 whitespace-pre-wrap">{ann.content}</p>
                   <div className="flex items-center justify-between flex-wrap gap-3 pt-3 border-t border-slate-100 mt-2">
                     <span className="text-xs font-medium text-slate-500">
-                      From: {ann.senderRole === 'Admin' ? 'Healway Admin' : `Dr. ${ann.senderId?.name || ann.senderId?.firstName || 'Unknown'}`}
+                      From: {ann.senderRole === 'Admin' ? 'RefNex Admin' : `Dr. ${ann.senderId?.name || ann.senderId?.firstName || 'Unknown'}`}
                     </span>
 
                     <div className="flex items-center gap-3 flex-wrap">

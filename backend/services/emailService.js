@@ -105,13 +105,13 @@ const sendRoleApprovalEmail = async ({ role, email, status, reason, adminName, d
         });
       const specializationText = specialization ? ` (${specialization})` : '';
 
-      const text = `Hello Dr. ${doctorName},\n\nYour registration with Healway has been approved${adminNameText}.\n\nAccount Details:\n- Name: Dr. ${doctorName}${specializationText}\n- Approval Date: ${approvedDateText}\n- Approved By: ${adminName || 'Admin'}\n\nYou can now sign in using your credentials and start providing services to patients.\n\nThank you,\nTeam Healway`;
+      const text = `Hello Dr. ${doctorName},\n\nYour registration with RefNex has been approved${adminNameText}.\n\nAccount Details:\n- Name: Dr. ${doctorName}${specializationText}\n- Approval Date: ${approvedDateText}\n- Approved By: ${adminName || 'Admin'}\n\nYou can now sign in using your credentials and start providing services to patients.\n\nThank you,\nTeam RefNex`;
 
-      const html = `<p>Hello Dr. ${doctorName},</p><p>Your registration with <strong>Healway</strong> has been approved${adminNameText ? ` by <strong>${adminName}</strong>` : ''}.</p><ul><li><strong>Name:</strong> Dr. ${doctorName}${specializationText}</li><li><strong>Approval Date:</strong> ${approvedDateText}</li><li><strong>Approved By:</strong> ${adminName || 'Admin'}</li></ul><p>You can now sign in using your credentials and start providing services to patients.</p><p>Thank you,<br/>Team Healway</p>`;
+      const html = `<p>Hello Dr. ${doctorName},</p><p>Your registration with <strong>RefNex</strong> has been approved${adminNameText ? ` by <strong>${adminName}</strong>` : ''}.</p><ul><li><strong>Name:</strong> Dr. ${doctorName}${specializationText}</li><li><strong>Approval Date:</strong> ${approvedDateText}</li><li><strong>Approved By:</strong> ${adminName || 'Admin'}</li></ul><p>You can now sign in using your credentials and start providing services to patients.</p><p>Thank you,<br/>Team RefNex</p>`;
 
       return sendEmail({
         to: email,
-        subject: `Doctor account approved${adminNameText} | Healway`,
+        subject: `Doctor account approved${adminNameText} | RefNex`,
         text,
         html,
       });
@@ -119,19 +119,19 @@ const sendRoleApprovalEmail = async ({ role, email, status, reason, adminName, d
 
     return sendEmail({
       to: email,
-      subject: `${readableRole} account approved | Healway`,
-      text: `Hello ${readableRole},\n\nYour registration with Healway has been approved. You can now sign in using your credentials.\n\nThank you,\nTeam Healway`,
-      html: `<p>Hello ${readableRole},</p><p>Your registration with <strong>Healway</strong> has been approved. You can now sign in using your credentials.</p><p>Thank you,<br/>Team Healway</p>`,
+      subject: `${readableRole} account approved | RefNex`,
+      text: `Hello ${readableRole},\n\nYour registration with RefNex has been approved. You can now sign in using your credentials.\n\nThank you,\nTeam RefNex`,
+      html: `<p>Hello ${readableRole},</p><p>Your registration with <strong>RefNex</strong> has been approved. You can now sign in using your credentials.</p><p>Thank you,<br/>Team RefNex</p>`,
     });
   }
 
   if (status === APPROVAL_STATUS.REJECTED) {
     return sendEmail({
       to: email,
-      subject: `${readableRole} account update | Healway`,
-      text: `Hello ${readableRole},\n\nYour registration could not be approved at this time.${reason ? ` Reason: ${reason}.` : ''}\nPlease contact support if you need more information.\n\nRegards,\nTeam Healway`,
+      subject: `${readableRole} account update | RefNex`,
+      text: `Hello ${readableRole},\n\nYour registration could not be approved at this time.${reason ? ` Reason: ${reason}.` : ''}\nPlease contact support if you need more information.\n\nRegards,\nTeam RefNex`,
       html: `<p>Hello ${readableRole},</p><p>Your registration could not be approved at this time.${reason ? ` Reason: <strong>${reason}</strong>.` : ''
-        }</p><p>Please contact support if you need more information.</p><p>Regards,<br/>Team Healway</p>`,
+        }</p><p>Please contact support if you need more information.</p><p>Regards,<br/>Team RefNex</p>`,
     });
   }
 
@@ -143,9 +143,9 @@ const sendSignupAcknowledgementEmail = async ({ role, email, name }) => {
 
   return sendEmail({
     to: email,
-    subject: `${readableRole} signup received | Healway`,
-    text: `Hello ${name || readableRole},\n\nWe have received your registration for Healway as a ${readableRole}. Our admin team will review your details and notify you once approved.\n\nThank you,\nTeam Healway`,
-    html: `<p>Hello ${name || readableRole},</p><p>We have received your registration for <strong>Healway</strong> as a ${readableRole}. Our admin team will review your details and notify you once approved.</p><p>Thank you,<br/>Team Healway</p>`,
+    subject: `${readableRole} signup received | RefNex`,
+    text: `Hello ${name || readableRole},\n\nWe have received your registration for RefNex as a ${readableRole}. Our admin team will review your details and notify you once approved.\n\nThank you,\nTeam RefNex`,
+    html: `<p>Hello ${name || readableRole},</p><p>We have received your registration for <strong>RefNex</strong> as a ${readableRole}. Our admin team will review your details and notify you once approved.</p><p>Thank you,<br/>Team RefNex</p>`,
   });
 };
 
@@ -173,13 +173,13 @@ ${details ? `${details}
 Please review and take action in the admin panel.
 
 Thank you,
-Healway Platform`;
+RefNex Platform`;
 
   const html = `<p>Hello Admin,</p><p>A new <strong>${readableRole}</strong> registration requires approval.</p><ul>${name ? `<li><strong>Name:</strong> ${name}</li>` : ''
     }${entity?.email ? `<li><strong>Email:</strong> ${entity.email}</li>` : ''
     }${entity?.phone ? `<li><strong>Phone:</strong> ${entity.phone}</li>` : ''
     }${entity?.licenseNumber ? `<li><strong>License:</strong> ${entity.licenseNumber}</li>` : ''
-    }</ul><p>Please review and take action in the admin panel.</p><p>Thank you,<br/>Healway Platform</p>`;
+    }</ul><p>Please review and take action in the admin panel.</p><p>Thank you,<br/>RefNex Platform</p>`;
 
   return sendEmail({
     to: email,
@@ -194,10 +194,10 @@ const sendPasswordResetOtpEmail = async ({ role, email, otp }) => {
 
   return sendEmail({
     to: email,
-    subject: `Password reset OTP for ${readableRole} account | Healway`,
-    text: `Hello ${readableRole},\n\nUse the following OTP to reset your Healway password: ${otp}.\nThis OTP will expire in ${OTP_CONFIG.OTP_EXPIRY_MINUTES} minutes.\n\nIf you did not request this, please contact support immediately.\n\nThank you,\nTeam Healway`,
-    html: `<p>Hello ${readableRole},</p><p>Use the following OTP to reset your <strong>Healway</strong> password: <strong>${otp}</strong>.</p><p>This OTP will expire in ${OTP_CONFIG.OTP_EXPIRY_MINUTES
-      } minutes.</p><p>If you did not request this, please contact support immediately.</p><p>Thank you,<br/>Team Healway</p>`,
+    subject: `Password reset OTP for ${readableRole} account | RefNex`,
+    text: `Hello ${readableRole},\n\nUse the following OTP to reset your RefNex password: ${otp}.\nThis OTP will expire in ${OTP_CONFIG.OTP_EXPIRY_MINUTES} minutes.\n\nIf you did not request this, please contact support immediately.\n\nThank you,\nTeam RefNex`,
+    html: `<p>Hello ${readableRole},</p><p>Use the following OTP to reset your <strong>RefNex</strong> password: <strong>${otp}</strong>.</p><p>This OTP will expire in ${OTP_CONFIG.OTP_EXPIRY_MINUTES
+      } minutes.</p><p>If you did not request this, please contact support immediately.</p><p>Thank you,<br/>Team RefNex</p>`,
   });
 };
 
@@ -219,7 +219,7 @@ const sendAppointmentReminderEmail = async ({ patientEmail, patientName, doctorN
     hour12: true,
   }) : '');
 
-  const subject = `Appointment Reminder - ${doctorName || 'Doctor'} | Healway`;
+  const subject = `Appointment Reminder - ${doctorName || 'Doctor'} | RefNex`;
   const text = `Hello ${patientName || 'Patient'},
 
 This is a reminder that you have an appointment ${timeText}:
@@ -231,7 +231,7 @@ Time: ${formattedTime}
 Please make sure to arrive on time. If you need to reschedule or cancel, please contact us as soon as possible.
 
 Thank you,
-Team Healway`;
+Team RefNex`;
 
   const html = `
     <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 20px;">
@@ -244,7 +244,7 @@ Team Healway`;
         <p style="margin: 5px 0;"><strong>Time:</strong> ${formattedTime}</p>
       </div>
       <p>Please make sure to arrive on time. If you need to reschedule or cancel, please contact us as soon as possible.</p>
-      <p>Thank you,<br/>Team Healway</p>
+      <p>Thank you,<br/>Team RefNex</p>
     </div>
   `;
 
@@ -268,7 +268,7 @@ const sendPrescriptionEmail = async ({ patientEmail, patientName, doctorName, pr
     return null;
   }
 
-  const subject = `Your Prescription from ${doctorName || 'Doctor'} | Healway`;
+  const subject = `Your Prescription from ${doctorName || 'Doctor'} | RefNex`;
   const text = `Hello ${patientName || 'Patient'},
 
 Your prescription has been prepared by ${doctorName || 'Doctor'}.
@@ -281,7 +281,7 @@ Please find your prescription attached to this email.
 If you have any questions, please contact your doctor.
 
 Thank you,
-Team Healway`;
+Team RefNex`;
 
   const html = `
     <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 20px;">
@@ -294,7 +294,7 @@ Team Healway`;
       </div>
       <p>Please find your prescription attached to this email.</p>
       <p>If you have any questions, please contact your doctor.</p>
-      <p>Thank you,<br/>Team Healway</p>
+      <p>Thank you,<br/>Team RefNex</p>
     </div>
   `;
 
@@ -393,7 +393,7 @@ Request Date: ${withdrawal?.createdAt ? new Date(withdrawal.createdAt).toLocaleS
 Please review and process this withdrawal request in the admin panel.
 
 Thank you,
-Healway Platform`;
+RefNex Platform`;
 
   const html = `<p>Hello ${admin.name || 'Admin'},</p>
 <p>A new <strong>withdrawal request</strong> has been submitted:</p>
@@ -411,11 +411,11 @@ Healway Platform`;
   <li><strong>Request Date:</strong> ${withdrawal?.createdAt ? new Date(withdrawal.createdAt).toLocaleString('en-IN') : 'N/A'}</li>
 </ul>
 <p>Please review and process this withdrawal request in the admin panel.</p>
-<p>Thank you,<br/>Healway Platform</p>`;
+<p>Thank you,<br/>RefNex Platform</p>`;
 
   return sendEmail({
     to: admin.email,
-    subject: `Withdrawal Request - ${providerTypeLabel} ${providerName} | ₹${withdrawalAmount} | Healway`,
+    subject: `Withdrawal Request - ${providerTypeLabel} ${providerName} | ₹${withdrawalAmount} | RefNex`,
     text,
     html,
   });
@@ -448,7 +448,7 @@ Request Date: ${request?.createdAt ? new Date(request.createdAt).toLocaleString(
 Please review and respond to this request in the admin panel.
 
 Thank you,
-Healway Platform`;
+RefNex Platform`;
 
   const html = `<p>Hello ${admin.name || 'Admin'},</p>
 <p>A new <strong>patient request</strong> has been submitted:</p>
@@ -462,11 +462,11 @@ Healway Platform`;
   <li><strong>Request Date:</strong> ${request?.createdAt ? new Date(request.createdAt).toLocaleString('en-IN') : 'N/A'}</li>
 </ul>
 <p>Please review and respond to this request in the admin panel.</p>
-<p>Thank you,<br/>Healway Platform</p>`;
+<p>Thank you,<br/>RefNex Platform</p>`;
 
   return sendEmail({
     to: admin.email,
-    subject: `New Patient Request from ${patientName} | Healway`,
+    subject: `New Patient Request from ${patientName} | RefNex`,
     text,
     html,
   });

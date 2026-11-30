@@ -30,7 +30,7 @@ try {
 
 if (messaging) {
     messaging.onBackgroundMessage((payload) => {
-        const notificationTitle = payload.notification?.title || 'Healway Notification';
+        const notificationTitle = payload.notification?.title || 'RefNex Notification';
         const notificationOptions = {
             body: payload.notification?.body || '',
             icon: payload.notification?.icon || '/favicon.ico',

@@ -31,7 +31,7 @@ const adminSettingsSchema = new mongoose.Schema(
       trim: true,
     },
     platformSettings: {
-      name: { type: String, trim: true, default: 'Healway' },
+      name: { type: String, trim: true, default: 'RefNex' },
       logo: { type: String, trim: true },
       primaryColor: { type: String, trim: true },
       secondaryColor: { type: String, trim: true },

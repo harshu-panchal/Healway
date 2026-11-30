@@ -131,14 +131,14 @@ const RevenueLineChart = ({ data }) => {
       <svg viewBox={`0 0 ${width} ${height}`} className="w-full h-32">
         <defs>
           <linearGradient id="revenueGradient" x1="0%" y1="0%" x2="0%" y2="100%">
-            <stop offset="0%" stopColor="#0077C2" stopOpacity="0.3" />
-            <stop offset="100%" stopColor="#0077C2" stopOpacity="0" />
+            <stop offset="0%" stopColor="#1B9A2F" stopOpacity="0.3" />
+            <stop offset="100%" stopColor="#1B9A2F" stopOpacity="0" />
           </linearGradient>
         </defs>
         <polyline
           points={points}
           fill="none"
-          stroke="#0077C2"
+          stroke="#1B9A2F"
           strokeWidth="2"
           strokeLinecap="round"
           strokeLinejoin="round"
@@ -156,7 +156,7 @@ const RevenueLineChart = ({ data }) => {
               cx={x}
               cy={y}
               r="2"
-              fill="#0077C2"
+              fill="#1B9A2F"
               className="hover:r-3 transition-all"
             />
           )
@@ -282,14 +282,14 @@ const ConsultationsAreaChart = ({ data }) => {
       <svg viewBox={`0 0 ${width} ${height}`} className="w-full h-32">
         <defs>
           <linearGradient id="consultationsGradient" x1="0%" y1="0%" x2="0%" y2="100%">
-            <stop offset="0%" stopColor="#3392ce" stopOpacity="0.3" />
-            <stop offset="100%" stopColor="#3392ce" stopOpacity="0" />
+            <stop offset="0%" stopColor="#4CBF5A" stopOpacity="0.3" />
+            <stop offset="100%" stopColor="#4CBF5A" stopOpacity="0" />
           </linearGradient>
         </defs>
         <polyline
           points={points}
           fill="none"
-          stroke="#3392ce"
+          stroke="#4CBF5A"
           strokeWidth="2"
           strokeLinecap="round"
           strokeLinejoin="round"
@@ -307,7 +307,7 @@ const ConsultationsAreaChart = ({ data }) => {
               cx={x}
               cy={y}
               r="2"
-              fill="#3392ce"
+              fill="#4CBF5A"
               className="hover:r-3 transition-all"
             />
           )
@@ -357,8 +357,8 @@ const UserDistributionChart = ({ patients, doctors }) => {
   }
 
   const data = [
-    { label: 'Patients', value: safePatients, color: '#0077C2' },
-    { label: 'Doctors', value: safeDoctors, color: '#3392ce' },
+    { label: 'Patients', value: safePatients, color: '#1B9A2F' },
+    { label: 'Doctors', value: safeDoctors, color: '#4CBF5A' },
   ]
 
   let currentAngle = -90
@@ -920,7 +920,7 @@ const AdminDashboard = () => {
           {/* Total Patients */}
           <article
             onClick={() => navigate('/admin/users')}
-            className="relative overflow-hidden rounded-xl border border-[rgba(0,119,194,0.2)] bg-white p-3 sm:p-4 shadow-sm cursor-pointer transition-all hover:shadow-md active:scale-[0.98]"
+            className="relative overflow-hidden rounded-xl border border-[rgba(27, 154, 47,0.2)] bg-white p-3 sm:p-4 shadow-sm cursor-pointer transition-all hover:shadow-md active:scale-[0.98]"
           >
             <div className="flex items-start justify-between mb-2">
               <div className="flex-1 min-w-0">
@@ -1053,7 +1053,7 @@ const AdminDashboard = () => {
                 <h2 id="appointments-overview-title" className="text-base sm:text-lg font-semibold text-slate-900">
                   Appointments Overview
                 </h2>
-                <span className="flex h-6 min-w-[1.75rem] items-center justify-center rounded-full bg-[rgba(0,119,194,0.15)] px-2 text-xs font-medium text-primary">
+                <span className="flex h-6 min-w-[1.75rem] items-center justify-center rounded-full bg-[rgba(27, 154, 47,0.15)] px-2 text-xs font-medium text-primary">
                   {doctorAppointmentsOverview.length}
                 </span>
               </div>
@@ -1122,7 +1122,7 @@ const AdminDashboard = () => {
                   Payment Status
                 </h2>
                 {(pendingPaymentCount > 0 || confirmedPaymentCount > 0) && (
-                  <span className="flex h-6 min-w-[1.75rem] items-center justify-center rounded-full bg-[rgba(0,119,194,0.15)] px-2 text-xs font-medium text-primary">
+                  <span className="flex h-6 min-w-[1.75rem] items-center justify-center rounded-full bg-[rgba(27, 154, 47,0.15)] px-2 text-xs font-medium text-primary">
                     {pendingPaymentCount + confirmedPaymentCount}
                   </span>
                 )}
@@ -1148,7 +1148,7 @@ const AdminDashboard = () => {
                       <p className="text-2xl font-bold text-blue-900">{pendingPaymentCount}</p>
                       <p className="text-[10px] text-blue-600 mt-1">Waiting for patient payment</p>
                     </div>
-                    <div className="flex h-12 w-12 items-center justify-center rounded-full bg-[#0077C2] text-white">
+                    <div className="flex h-12 w-12 items-center justify-center rounded-full bg-[#1B9A2F] text-white">
                       <IoTimeOutline className="h-6 w-6" />
                     </div>
                   </div>
@@ -1167,7 +1167,7 @@ const AdminDashboard = () => {
                       <p className="text-2xl font-bold text-primary-dark">{confirmedPaymentCount}</p>
                       <p className="text-[10px] text-primary/70 mt-1">Manage all system users</p>
                     </div>
-                    <div className="flex h-12 w-12 items-center justify-center rounded-full bg-[#0077C2] text-white">
+                    <div className="flex h-12 w-12 items-center justify-center rounded-full bg-[#1B9A2F] text-white">
                       <IoCheckmarkCircleOutline className="h-6 w-6" />
                     </div>
                   </div>
@@ -1328,7 +1328,7 @@ const AdminDashboard = () => {
                     <span className="text-slate-500">vs last month</span>
                   </div>
                 </div>
-                <div className="flex h-10 w-10 sm:h-12 sm:w-12 items-center justify-center rounded-xl bg-[rgba(0,119,194,0.15)] shrink-0">
+                <div className="flex h-10 w-10 sm:h-12 sm:w-12 items-center justify-center rounded-xl bg-[rgba(27, 154, 47,0.15)] shrink-0">
                   <IoDocumentTextOutline className="h-5 w-5 sm:h-6 sm:w-6 text-primary" />
                 </div>
               </div>

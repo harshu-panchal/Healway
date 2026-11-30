@@ -117,7 +117,7 @@ const Pagination = ({
                 className={`flex h-9 min-w-[36px] items-center justify-center rounded-lg border text-sm font-semibold transition-all ${
                   page === currentPage
                     ? 'border-primary bg-primary text-white shadow-sm'
-                    : 'border-slate-200 bg-white text-slate-700 hover:border-primary hover:bg-[rgba(0,119,194,0.05)] disabled:cursor-not-allowed disabled:opacity-50'
+                    : 'border-slate-200 bg-white text-slate-700 hover:border-primary hover:bg-[rgba(27, 154, 47,0.05)] disabled:cursor-not-allowed disabled:opacity-50'
                 }`}
                 aria-label={`Go to page ${page}`}
                 aria-current={page === currentPage ? 'page' : undefined}

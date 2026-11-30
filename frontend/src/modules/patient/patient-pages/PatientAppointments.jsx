@@ -387,7 +387,7 @@ const PatientAppointments = () => {
         key: razorpayKeyId,
         amount: Math.round(amount * 100),
         currency: currency || "INR",
-        name: "Healway",
+        name: "RefNex",
         description: `Appointment payment for ${appointment.doctor.name}`,
         order_id: orderId,
         handler: async (response) => {
@@ -526,7 +526,7 @@ const PatientAppointments = () => {
             key={status}
             onClick={() => setFilter(status)}
             className={`shrink-0 rounded-full px-4 py-2 text-sm font-semibold capitalize transition ${filter === status
-              ? "bg-primary text-white shadow-sm shadow-[rgba(0,119,194,0.2)]"
+              ? "bg-primary text-white shadow-sm shadow-[rgba(27, 154, 47,0.2)]"
               : "bg-white text-slate-600 border border-slate-200 hover:bg-slate-50"
               }`}
           >
@@ -629,7 +629,7 @@ const PatientAppointments = () => {
                           : appointment.time}
                       </span>
                       {appointment.token && (
-                        <span className="ml-2 rounded-full bg-[rgba(0,119,194,0.1)] px-2 py-0.5 text-xs font-semibold text-primary">
+                        <span className="ml-2 rounded-full bg-[rgba(27, 154, 47,0.1)] px-2 py-0.5 text-xs font-semibold text-primary">
                           {appointment.token}
                         </span>
                       )}
@@ -734,7 +734,7 @@ const PatientAppointments = () => {
                             appointment.doctor.id
                           );
                         }}
-                        className="w-full rounded-xl bg-primary px-3 py-2 text-xs font-semibold text-white shadow-sm shadow-[rgba(0,119,194,0.2)] transition hover:bg-[var(--color-primary-dark)] active:scale-95"
+                        className="w-full rounded-xl bg-primary px-3 py-2 text-xs font-semibold text-white shadow-sm shadow-[rgba(27, 154, 47,0.2)] transition hover:bg-[var(--color-primary-dark)] active:scale-95"
                       >
                         Reschedule Appointment
                       </button>
@@ -750,7 +750,7 @@ const PatientAppointments = () => {
                       <div className="flex gap-2 mt-3">
                         <button
                           onClick={() => handleViewDetails(appointment)}
-                          className="flex-1 rounded-xl bg-primary px-3 py-2 text-xs font-semibold text-white shadow-sm shadow-[rgba(0,119,194,0.2)] transition hover:bg-[var(--color-primary-dark)] active:scale-95"
+                          className="flex-1 rounded-xl bg-primary px-3 py-2 text-xs font-semibold text-white shadow-sm shadow-[rgba(27, 154, 47,0.2)] transition hover:bg-[var(--color-primary-dark)] active:scale-95"
                         >
                           View Details
                         </button>

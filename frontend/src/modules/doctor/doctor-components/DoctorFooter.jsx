@@ -13,7 +13,7 @@ import {
   IoLockClosedOutline,
   IoMedicalOutline,
 } from 'react-icons/io5'
-import healwayLogo from '../../../assets/logo/healway-logo.png'
+import refnexLogo from '../../../assets/logo/refnex-logo.png'
 
 const footerLinks = {
   quickLinks: [
@@ -53,7 +53,7 @@ const DoctorFooter = () => {
   }
 
   return (
-    <footer className="hidden lg:block bg-gradient-to-b from-[#0077C2] to-[var(--color-primary-dark)] text-white mt-auto">
+    <footer className="hidden lg:block bg-gradient-to-b from-[#1B9A2F] to-[var(--color-primary-dark)] text-white mt-auto">
       {/* Main Footer Content */}
       <div className="max-w-7xl mx-auto px-8 py-12">
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-8">
@@ -61,8 +61,8 @@ const DoctorFooter = () => {
           <div className="lg:col-span-2">
             <div className="mb-4">
               <img
-                src={healwayLogo}
-                alt="Healway"
+                src={refnexLogo}
+                alt="RefNex"
                 className="h-10 w-auto object-contain brightness-0 invert mb-4"
                 loading="lazy"
               />
@@ -190,7 +190,7 @@ const DoctorFooter = () => {
           <div className="flex flex-col md:flex-row items-center justify-between gap-4">
             {/* Copyright */}
             <div className="flex items-center gap-2 text-sm text-slate-300">
-              <span>© {new Date().getFullYear()} Healway. All rights reserved.</span>
+              <span>© {new Date().getFullYear()} RefNex. All rights reserved.</span>
             </div>
 
             {/* Additional Links */}

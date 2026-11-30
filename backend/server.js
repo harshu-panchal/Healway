@@ -275,7 +275,7 @@ app.use("/api/public/settings", require("./routes/public-routes/settings.routes"
 
 app.get("/", (req, res) => {
   res.json({
-    message: "Healway Backend API",
+    message: "RefNex Backend API",
     status: "running",
     version: "1.0.0",
   });

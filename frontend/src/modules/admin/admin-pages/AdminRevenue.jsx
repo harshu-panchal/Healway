@@ -158,8 +158,8 @@ const LineChart = ({ data }) => {
       <svg viewBox={`0 0 ${width} ${height}`} className="w-full h-32">
         <defs>
           <linearGradient id="revenueLineGradient" x1="0%" y1="0%" x2="0%" y2="100%">
-            <stop offset="0%" stopColor="#0077C2" stopOpacity="0.3" />
-            <stop offset="100%" stopColor="#0077C2" stopOpacity="0" />
+            <stop offset="0%" stopColor="#1B9A2F" stopOpacity="0.3" />
+            <stop offset="100%" stopColor="#1B9A2F" stopOpacity="0" />
           </linearGradient>
         </defs>
         <path
@@ -169,7 +169,7 @@ const LineChart = ({ data }) => {
         <path
           d={pathData}
           fill="none"
-          stroke="#0077C2"
+          stroke="#1B9A2F"
           strokeWidth="2"
           strokeLinecap="round"
           strokeLinejoin="round"
@@ -180,7 +180,7 @@ const LineChart = ({ data }) => {
             cx={point.x}
             cy={point.y}
             r="3"
-            fill="#0077C2"
+            fill="#1B9A2F"
             className="hover:r-4 transition-all"
           />
         ))}
@@ -247,7 +247,7 @@ const AdminRevenue = () => {
             name: 'Doctors',
             value: data.pieChartData?.[0]?.value || 0,
             amount: data.pieChartData?.[0]?.amount || 0,
-            color: '#0077C2',
+            color: '#1B9A2F',
           },
         ]
 

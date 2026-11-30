@@ -851,7 +851,7 @@ const DoctorAppointments = () => {
             <input
               type="search"
               placeholder="Search by patient name, reason, or time..."
-              className="w-full rounded-lg border border-slate-200 bg-white py-2 pl-10 pr-3 text-sm font-medium text-slate-900 shadow-sm transition-all placeholder:text-slate-400 hover:border-slate-300 focus:border-primary focus:outline-none focus:ring-2 focus:ring-[rgba(0,119,194,0.2)]"
+              className="w-full rounded-lg border border-slate-200 bg-white py-2 pl-10 pr-3 text-sm font-medium text-slate-900 shadow-sm transition-all placeholder:text-slate-400 hover:border-slate-300 focus:border-primary focus:outline-none focus:ring-2 focus:ring-[rgba(27, 154, 47,0.2)]"
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
             />
@@ -865,7 +865,7 @@ const DoctorAppointments = () => {
               type="date"
               value={selectedDate}
               onChange={(e) => setSelectedDate(e.target.value)}
-              className="w-36 rounded-lg border border-slate-200 bg-white px-2 py-1.5 text-xs text-slate-900 focus:border-primary focus:outline-none focus:ring-1 focus:ring-[rgba(0,119,194,0.3)]"
+              className="w-36 rounded-lg border border-slate-200 bg-white px-2 py-1.5 text-xs text-slate-900 focus:border-primary focus:outline-none focus:ring-1 focus:ring-[rgba(27, 154, 47,0.3)]"
             />
           </div>
         </div>
@@ -897,7 +897,7 @@ const DoctorAppointments = () => {
                   }}
                   className="group relative overflow-hidden rounded-2xl sm:rounded-xl lg:rounded-lg border border-slate-200 bg-white p-4 sm:p-3 lg:p-2.5 shadow-sm transition-all duration-300 hover:shadow-md hover:-translate-y-0.5 hover:border-primary/30 cursor-pointer active:scale-[0.98] lg:hover:scale-[1.01]"
                 >
-                  <div className="absolute inset-0 bg-gradient-to-br from-[#0077C2]/0 to-[#0077C2]/0 group-hover:from-[#0077C2]/5 group-hover:to-[#0077C2]/10 transition-all duration-300"></div>
+                  <div className="absolute inset-0 bg-gradient-to-br from-[#1B9A2F]/0 to-[#1B9A2F]/0 group-hover:from-[#1B9A2F]/5 group-hover:to-[#1B9A2F]/10 transition-all duration-300"></div>
 
                   <div className="relative flex flex-col gap-3 sm:gap-2">
                     <div className="flex items-center gap-3 sm:gap-2">

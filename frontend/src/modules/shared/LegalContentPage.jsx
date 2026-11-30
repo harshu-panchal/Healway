@@ -4,11 +4,11 @@ import { IoArrowBackOutline, IoDocumentTextOutline } from 'react-icons/io5'
 import { getLegalDocument } from '../../services/legalService'
 
 const fallbackContent = {
-  terms: `Welcome to Healway. By using this platform, you agree to follow applicable laws, maintain truthful account information, and use services responsibly. Healway may update these terms from time to time. Continued use after updates means you accept those updates.`,
-  privacy: `Healway collects and processes account and healthcare-related data to provide core platform services. We apply reasonable security controls and only use data as required for service delivery, compliance, and support. You can contact us for privacy-related requests.`,
-  'contact-us': `Contact Healway support for account help, onboarding support, appointment guidance, and general platform assistance.`,
+  terms: `Welcome to RefNex. By using this platform, you agree to follow applicable laws, maintain truthful account information, and use services responsibly. RefNex may update these terms from time to time. Continued use after updates means you accept those updates.`,
+  privacy: `RefNex collects and processes account and healthcare-related data to provide core platform services. We apply reasonable security controls and only use data as required for service delivery, compliance, and support. You can contact us for privacy-related requests.`,
+  'contact-us': `Contact RefNex support for account help, onboarding support, appointment guidance, and general platform assistance.`,
   faq: `Frequently asked questions and answers will appear here once updated by the admin.`,
-  'help-center': `Healway help center content will appear here once updated by the admin.`,
+  'help-center': `RefNex help center content will appear here once updated by the admin.`,
 }
 
 const fallbackUpdated = {

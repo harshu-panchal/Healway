@@ -2410,7 +2410,7 @@ const DoctorProfile = () => {
           {/* Left Column - Profile Header Card (Desktop) */}
           <div className="lg:col-span-1">
             {/* Profile Header - Desktop Enhanced */}
-            <div className="hidden lg:block relative overflow-hidden rounded-2xl border border-slate-200/80 bg-gradient-to-br from-[#0077C2] via-[var(--color-primary-dark)] to-[#0077C2] p-5 shadow-xl">
+            <div className="hidden lg:block relative overflow-hidden rounded-2xl border border-slate-200/80 bg-gradient-to-br from-[#1B9A2F] via-[var(--color-primary-dark)] to-[#1B9A2F] p-5 shadow-xl">
               {/* Background Pattern */}
               <div
                 className="absolute inset-0 opacity-10"
@@ -2594,7 +2594,7 @@ const DoctorProfile = () => {
             </div>
 
             {/* Profile Header - Mobile (Unchanged) */}
-            <div className="relative overflow-hidden rounded-xl sm:rounded-2xl border border-slate-200/80 bg-gradient-to-br from-[#0077C2] via-[var(--color-primary-dark)] to-[#0077C2] p-6 sm:p-8 shadow-lg lg:hidden">
+            <div className="relative overflow-hidden rounded-xl sm:rounded-2xl border border-slate-200/80 bg-gradient-to-br from-[#1B9A2F] via-[var(--color-primary-dark)] to-[#1B9A2F] p-6 sm:p-8 shadow-lg lg:hidden">
               {/* Background Pattern */}
               <div
                 className="absolute inset-0 opacity-10"
@@ -3015,7 +3015,7 @@ const DoctorProfile = () => {
                       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                         {/* In-Person Fee */}
                         <div className="bg-slate-50/80 p-4 rounded-xl border border-slate-200">
-                          <h4 className="text-[11px] font-bold text-[#0077C2] mb-3 flex items-center gap-1.5 uppercase tracking-wider">
+                          <h4 className="text-[11px] font-bold text-[#1B9A2F] mb-3 flex items-center gap-1.5 uppercase tracking-wider">
                             <IoPersonOutline className="h-3.5 w-3.5" />
                             In-Person
                           </h4>
@@ -3805,7 +3805,7 @@ const DoctorProfile = () => {
                             {formData.languages.map((lang, index) => (
                               <span
                                 key={index}
-                                className="inline-flex items-center gap-1 rounded-full bg-[rgba(0,119,194,0.1)] px-2 py-0.5 text-[10px] font-semibold text-primary"
+                                className="inline-flex items-center gap-1 rounded-full bg-[rgba(27, 154, 47,0.1)] px-2 py-0.5 text-[10px] font-semibold text-primary"
                               >
                                 <IoLanguageOutline className="h-2.5 w-2.5 shrink-0" />
                                 {lang}
@@ -3815,7 +3815,7 @@ const DoctorProfile = () => {
                                     onClick={() =>
                                       handleArrayRemove("languages", index)
                                     }
-                                    className="ml-0.5 text-primary hover:text-[#004c86] shrink-0"
+                                    className="ml-0.5 text-primary hover:text-[#0F6A1D] shrink-0"
                                   >
                                     <IoCloseOutline className="h-2.5 w-2.5" />
                                   </button>
@@ -3879,7 +3879,7 @@ const DoctorProfile = () => {
                               {formData.services.map((service, index) => (
                                 <span
                                   key={`${service}-${index}`}
-                                  className="inline-flex items-center gap-1 rounded-full bg-[rgba(0,119,194,0.1)] px-2 py-0.5 text-[10px] font-semibold text-primary"
+                                  className="inline-flex items-center gap-1 rounded-full bg-[rgba(27, 154, 47,0.1)] px-2 py-0.5 text-[10px] font-semibold text-primary"
                                 >
                                   <IoBriefcaseOutline className="h-2.5 w-2.5 shrink-0" />
                                   {service}
@@ -3889,7 +3889,7 @@ const DoctorProfile = () => {
                                       onClick={() =>
                                         handleArrayRemove("services", index)
                                       }
-                                      className="ml-0.5 text-primary hover:text-[#004c86] shrink-0"
+                                      className="ml-0.5 text-primary hover:text-[#0F6A1D] shrink-0"
                                     >
                                       <IoCloseOutline className="h-2.5 w-2.5" />
                                     </button>

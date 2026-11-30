@@ -573,7 +573,7 @@ const PatientDashboard = () => {
           {/* Top Row: Brand and Icons */}
           <div className="flex items-start justify-between mb-3.5">
             <div className="flex flex-col">
-              <h1 className="text-3xl font-bold text-white leading-tight mb-0.5">Healway</h1>
+              <h1 className="text-3xl font-bold text-white leading-tight mb-0.5">RefNex</h1>
               <p className="text-sm font-normal text-white/95 leading-tight">Digital Healthcare</p>
             </div>
             <div className="flex items-center gap-4 pt-0.5">
@@ -1226,7 +1226,7 @@ const PatientDashboard = () => {
                               e.stopPropagation()
                               handleBookDoctor(doctor)
                             }}
-                            className="h-[40px] px-4 rounded-lg text-sm font-bold transition-colors shadow-sm bg-primary text-white hover:bg-primary-dark active:bg-[#004c86] flex items-center justify-center gap-1.5"
+                            className="h-[40px] px-4 rounded-lg text-sm font-bold transition-colors shadow-sm bg-primary text-white hover:bg-primary-dark active:bg-[#0F6A1D] flex items-center justify-center gap-1.5"
                           >
                             <IoCalendarOutline className="h-3.5 w-3.5" />
                             <span>Book Now</span>

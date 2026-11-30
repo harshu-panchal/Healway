@@ -18,7 +18,7 @@ const REFRESH_EXPIRE = process.env.JWT_REFRESH_EXPIRE || '30d';
 
 // JWT signing options for better security
 const jwtOptions = {
-  issuer: 'healway-api',
+  issuer: 'refnex-api',
   algorithm: 'HS256',
 };
 

@@ -260,20 +260,20 @@ const PatientPrescriptions = () => {
     const pageWidth = doc.internal.pageSize.getWidth()
     const pageHeight = doc.internal.pageSize.getHeight()
     const margin = 20
-    const primaryColor = [0, 119, 194] // Primary Blue color for header
+    const primaryColor = [27, 154, 47] // Primary Blue color for header
     const lightBlueColor = [230, 240, 255] // Light blue for diagnosis
     const lightPurpleColor = [240, 230, 250] // Light purple for tests
     const lightYellowColor = [255, 255, 200] // Light yellow for follow-up
     let yPos = margin
 
-    // Header Section - Healway (Above Clinic Name) - Reduced size
+    // Header Section - RefNex (Above Clinic Name) - Reduced size
     doc.setTextColor(...primaryColor)
     doc.setFontSize(20)
     doc.setFont('helvetica', 'bold')
-    doc.text('Healway', pageWidth / 2, yPos, { align: 'center' })
+    doc.text('RefNex', pageWidth / 2, yPos, { align: 'center' })
     yPos += 6
 
-    // Clinic Name in Primary (Below Healway) - Reduced size
+    // Clinic Name in Primary (Below RefNex) - Reduced size
     doc.setFontSize(18)
     doc.setFont('helvetica', 'bold')
     const clinicName = safePrescriptionData.doctor?.clinicName || prescriptionData.originalData?.doctorId?.clinicDetails?.name || prescriptionData.originalData?.doctorId?.clinicDetails?.clinicName || 'Super Clinic'
@@ -790,7 +790,7 @@ const PatientPrescriptions = () => {
       <div className="grid grid-cols-1 gap-3">
         <button
           type="button"
-          className={`relative overflow-hidden rounded-2xl border-2 p-4 shadow-sm transition-all border-primary bg-[rgba(0,119,194,0.05)]`}
+          className={`relative overflow-hidden rounded-2xl border-2 p-4 shadow-sm transition-all border-primary bg-[rgba(27, 154, 47,0.05)]`}
         >
           <div className="flex items-start justify-between">
             <div className="flex-1">
@@ -893,7 +893,7 @@ const PatientPrescriptions = () => {
                       <button
                         type="button"
                         onClick={() => handleDownloadPDF(prescription)}
-                        className="flex-1 flex items-center justify-center gap-2 rounded-lg bg-primary px-4 py-2.5 text-sm font-semibold text-white shadow-sm shadow-[rgba(0,119,194,0.2)] transition hover:bg-[var(--color-primary-dark)] active:scale-95"
+                        className="flex-1 flex items-center justify-center gap-2 rounded-lg bg-primary px-4 py-2.5 text-sm font-semibold text-white shadow-sm shadow-[rgba(27, 154, 47,0.2)] transition hover:bg-[var(--color-primary-dark)] active:scale-95"
                       >
                         <IoDownloadOutline className="h-4 w-4" />
                         Download PDF

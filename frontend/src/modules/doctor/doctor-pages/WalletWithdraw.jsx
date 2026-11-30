@@ -384,11 +384,11 @@ const WalletWithdraw = () => {
         {/* Stats Cards */}
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           {/* Available Balance */}
-          <div className="group relative overflow-hidden rounded-2xl border border-[rgba(0,119,194,0.2)] bg-gradient-to-br from-[rgba(0,119,194,0.05)] via-white to-[rgba(0,119,194,0.05)] p-6 shadow-sm hover:shadow-md transition-all">
-            <div className="absolute top-0 right-0 h-24 w-24 rounded-full bg-[rgba(0,119,194,0.1)] blur-2xl" />
+          <div className="group relative overflow-hidden rounded-2xl border border-[rgba(27, 154, 47,0.2)] bg-gradient-to-br from-[rgba(27, 154, 47,0.05)] via-white to-[rgba(27, 154, 47,0.05)] p-6 shadow-sm hover:shadow-md transition-all">
+            <div className="absolute top-0 right-0 h-24 w-24 rounded-full bg-[rgba(27, 154, 47,0.1)] blur-2xl" />
             <div className="relative">
               <div className="flex items-center gap-3 mb-4">
-                <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-[rgba(0,119,194,0.1)]">
+                <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-[rgba(27, 154, 47,0.1)]">
                   <IoWalletOutline className="h-6 w-6 text-primary" />
                 </div>
                 <div>
@@ -481,7 +481,7 @@ const WalletWithdraw = () => {
                               </div>
                             )}
                             {withdrawal.status === 'approved' && (
-                              <div className="inline-flex items-center gap-1.5 rounded-full bg-[rgba(0,119,194,0.1)] px-2.5 py-1 text-xs font-medium text-primary border border-[rgba(0,119,194,0.2)]">
+                              <div className="inline-flex items-center gap-1.5 rounded-full bg-[rgba(27, 154, 47,0.1)] px-2.5 py-1 text-xs font-medium text-primary border border-[rgba(27, 154, 47,0.2)]">
                                 <IoCheckmarkCircleOutline className="h-3.5 w-3.5" />
                                 Approved
                               </div>
@@ -653,7 +653,7 @@ const WalletWithdraw = () => {
                       : 'border-slate-200 bg-white hover:border-slate-300'
                       }`}
                   >
-                    <div className="flex h-10 w-10 sm:h-12 sm:w-12 shrink-0 items-center justify-center rounded-xl bg-[rgba(0,119,194,0.15)]">
+                    <div className="flex h-10 w-10 sm:h-12 sm:w-12 shrink-0 items-center justify-center rounded-xl bg-[rgba(27, 154, 47,0.15)]">
                       <IoPhonePortraitOutline className="h-5 w-5 sm:h-6 sm:w-6 text-primary" />
                     </div>
                     <div className="flex-1 text-left min-w-0">
@@ -780,8 +780,8 @@ const WalletWithdraw = () => {
               </div>
 
               {/* Info Message */}
-              <div className="rounded-xl border border-[rgba(0,119,194,0.3)] bg-[rgba(0,119,194,0.1)]/50 p-3 sm:p-4">
-                <p className="text-[10px] sm:text-xs font-medium text-[#004c86] leading-relaxed">
+              <div className="rounded-xl border border-[rgba(27, 154, 47,0.3)] bg-[rgba(27, 154, 47,0.1)]/50 p-3 sm:p-4">
+                <p className="text-[10px] sm:text-xs font-medium text-[#0F6A1D] leading-relaxed">
                   <span className="font-semibold">Note:</span> Your withdrawal request will be sent to admin for review. You will receive a notification once the status is updated.
                 </p>
               </div>

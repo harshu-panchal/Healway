@@ -59,7 +59,7 @@ const DoctorAnnouncements = () => {
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-8">
         <div>
           <h1 className="text-2xl font-bold text-slate-900">Announcements</h1>
-          <p className="text-slate-500 text-sm mt-1">Updates from Healway Admin</p>
+          <p className="text-slate-500 text-sm mt-1">Updates from RefNex Admin</p>
         </div>
       </div>
 
@@ -120,7 +120,7 @@ const DoctorAnnouncements = () => {
 
                   <div className="flex items-center justify-between flex-wrap gap-3 pt-3 border-t border-slate-100 mt-2">
                     <span className="text-xs font-medium text-slate-500">
-                      {ann.senderRole === 'Admin' ? 'From: Healway Admin' : `Posted by Dr. ${ann.senderId?.firstName || 'Staff'}`}
+                      {ann.senderRole === 'Admin' ? 'From: RefNex Admin' : `Posted by Dr. ${ann.senderId?.firstName || 'Staff'}`}
                     </span>
 
                     <div className="flex items-center gap-3 flex-wrap">

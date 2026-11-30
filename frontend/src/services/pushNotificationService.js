@@ -186,7 +186,7 @@ function setupForegroundNotificationHandler(customHandler) {
     onMessage(messaging, (payload) => {
         console.log('📬 Foreground push notification received:', payload);
 
-        const title = payload.notification?.title || 'Healway';
+        const title = payload.notification?.title || 'RefNex';
         const body = payload.notification?.body || '';
         const data = payload.data || {};
 

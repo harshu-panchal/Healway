@@ -203,7 +203,7 @@ const AdminProfile = () => {
         {/* Profile Image */}
         <div className="mb-6 flex items-center gap-4">
           <div className="relative">
-            <div className="flex h-20 w-20 items-center justify-center rounded-full bg-[rgba(0,119,194,0.1)]">
+            <div className="flex h-20 w-20 items-center justify-center rounded-full bg-[rgba(27, 154, 47,0.1)]">
               {formData.profileImage ? (
                 <img
                   src={formData.profileImage}

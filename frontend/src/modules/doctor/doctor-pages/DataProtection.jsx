@@ -34,11 +34,11 @@ const DataProtection = () => {
           {/* Animated Header */}
           <div className={`mb-12 transition-all duration-700 ${isVisible ? 'opacity-100 translate-y-0' : 'opacity-0 -translate-y-4'}`}>
             <div className="flex items-center gap-4 mb-6">
-              <div className="flex h-16 w-16 items-center justify-center rounded-2xl bg-gradient-to-br from-[#0077C2] to-indigo-600 text-white shadow-xl transform hover:scale-110 transition-transform duration-300">
+              <div className="flex h-16 w-16 items-center justify-center rounded-2xl bg-gradient-to-br from-[#1B9A2F] to-indigo-600 text-white shadow-xl transform hover:scale-110 transition-transform duration-300">
                 <IoLockClosedOutline className="h-8 w-8" />
               </div>
               <div>
-                <h1 className="text-4xl font-bold bg-gradient-to-r from-[#0077C2] to-indigo-600 bg-clip-text text-transparent">
+                <h1 className="text-4xl font-bold bg-gradient-to-r from-[#1B9A2F] to-indigo-600 bg-clip-text text-transparent">
                   Data Protection
                 </h1>
                 <p className="text-sm text-slate-600 mt-2 flex items-center gap-2">
@@ -53,7 +53,7 @@ const DataProtection = () => {
           <div className={`bg-white/90 backdrop-blur-sm rounded-3xl shadow-2xl border border-slate-200/50 p-10 space-y-10 transition-all duration-700 delay-100 ${isVisible ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-4'}`}>
             {/* Overview */}
             <section>
-              <div className="bg-gradient-to-r from-[#0077C2] via-indigo-600 to-[#0077C2] rounded-2xl p-8 text-white shadow-2xl">
+              <div className="bg-gradient-to-r from-[#1B9A2F] via-indigo-600 to-[#1B9A2F] rounded-2xl p-8 text-white shadow-2xl">
                 <div className="flex items-start gap-6">
                   <div className="flex h-16 w-16 shrink-0 items-center justify-center rounded-2xl bg-white/20 backdrop-blur-sm">
                     <IoShieldCheckmarkOutline className="h-8 w-8" />
@@ -61,7 +61,7 @@ const DataProtection = () => {
                   <div>
                     <h2 className="text-2xl font-bold mb-3">Our Data Protection Commitment</h2>
                     <p className="text-slate-200 leading-relaxed text-lg">
-                      At Healway, we take data protection seriously. We implement comprehensive security 
+                      At RefNex, we take data protection seriously. We implement comprehensive security 
                       measures and follow industry best practices to ensure your personal and professional 
                       information remains secure and confidential.
                     </p>
@@ -73,7 +73,7 @@ const DataProtection = () => {
             {/* Security Measures */}
             <section>
               <h2 className="text-2xl font-bold text-slate-900 mb-6 flex items-center gap-3">
-                <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-gradient-to-br from-[#0077C2] to-indigo-600 text-white shadow-lg">
+                <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-gradient-to-br from-[#1B9A2F] to-indigo-600 text-white shadow-lg">
                   <IoKeyOutline className="h-6 w-6" />
                 </div>
                 Security Measures
@@ -106,7 +106,7 @@ const DataProtection = () => {
             {/* Data Retention */}
             <section>
               <h2 className="text-2xl font-bold text-slate-900 mb-6 flex items-center gap-3">
-                <div className="h-1 w-12 bg-gradient-to-r from-[#0077C2] to-indigo-600 rounded-full"></div>
+                <div className="h-1 w-12 bg-gradient-to-r from-[#1B9A2F] to-indigo-600 rounded-full"></div>
                 Data Retention & Deletion
               </h2>
               <div className="bg-gradient-to-br from-slate-50 to-white rounded-2xl p-8 border-2 border-slate-200 shadow-lg">
@@ -136,7 +136,7 @@ const DataProtection = () => {
             {/* Your Rights */}
             <section>
               <h2 className="text-2xl font-bold text-slate-900 mb-6 flex items-center gap-3">
-                <div className="h-1 w-12 bg-gradient-to-r from-[#0077C2] to-indigo-600 rounded-full"></div>
+                <div className="h-1 w-12 bg-gradient-to-r from-[#1B9A2F] to-indigo-600 rounded-full"></div>
                 Your Data Protection Rights
               </h2>
               <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
@@ -170,7 +170,7 @@ const DataProtection = () => {
               </h2>
               <div className="bg-gradient-to-br from-slate-50 to-indigo-50 rounded-2xl p-8 border-2 border-slate-200 shadow-lg">
                 <p className="text-slate-700 mb-6 text-lg font-medium">
-                  Healway complies with international data protection standards including:
+                  RefNex complies with international data protection standards including:
                 </p>
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
                   {[
@@ -194,7 +194,7 @@ const DataProtection = () => {
             </section>
 
             {/* Contact */}
-            <section className="bg-gradient-to-br from-[#0077C2] to-[var(--color-primary-dark)] rounded-2xl p-8 text-white shadow-2xl">
+            <section className="bg-gradient-to-br from-[#1B9A2F] to-[var(--color-primary-dark)] rounded-2xl p-8 text-white shadow-2xl">
               <div className="flex items-center gap-3 mb-6">
                 <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-white/20 backdrop-blur-sm">
                   <IoShieldCheckmarkOutline className="h-6 w-6" />

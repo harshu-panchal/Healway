@@ -73,11 +73,11 @@ const generatePrescriptionPDF = async (prescriptionData, doctorData, patientData
 
       // --- Page 1 Header ---
 
-      // Header - Healway (Above Clinic Name)
-      doc.fontSize(24).font('Helvetica-Bold').fillColor(17, 73, 108).text('Healway', 50, yPos, { align: 'center' });
+      // Header - RefNex (Above Clinic Name)
+      doc.fontSize(24).font('Helvetica-Bold').fillColor(17, 73, 108).text('RefNex', 50, yPos, { align: 'center' });
       yPos += 15;
 
-      // Clinic Name (if available) - Below Healway
+      // Clinic Name (if available) - Below RefNex
       if (doctorData.letterhead?.clinicName) {
         doc.fontSize(16).font('Helvetica').fillColor(0, 0, 0).text(doctorData.letterhead.clinicName, 50, yPos, { align: 'center' });
         yPos += 10;

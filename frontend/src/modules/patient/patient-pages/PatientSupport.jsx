@@ -310,7 +310,7 @@ const PatientSupport = () => {
           <button
             type="submit"
             disabled={!isFormValid || isSubmitting}
-            className="w-full rounded-lg bg-primary px-4 py-3 text-sm font-semibold text-white shadow-sm shadow-[rgba(0,119,194,0.2)] transition hover:bg-[var(--color-primary-dark)] disabled:cursor-not-allowed disabled:opacity-50"
+            className="w-full rounded-lg bg-primary px-4 py-3 text-sm font-semibold text-white shadow-sm shadow-[rgba(27, 154, 47,0.2)] transition hover:bg-[var(--color-primary-dark)] disabled:cursor-not-allowed disabled:opacity-50"
           >
             {isSubmitting ? (
               <span className="flex items-center justify-center gap-2">

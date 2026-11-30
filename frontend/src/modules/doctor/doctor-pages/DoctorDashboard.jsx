@@ -943,7 +943,7 @@ const DoctorDashboard = () => {
               <h2 id="schedule-title" className="text-base lg:text-lg font-semibold text-slate-900">
                 Today's Schedule
               </h2>
-              <span className="flex h-6 min-w-7 items-center justify-center rounded-full bg-[rgba(0,119,194,0.15)] px-2 text-xs font-medium text-primary">
+              <span className="flex h-6 min-w-7 items-center justify-center rounded-full bg-[rgba(27, 154, 47,0.15)] px-2 text-xs font-medium text-primary">
                 {todayAppointments.length}
               </span>
             </div>
@@ -973,7 +973,7 @@ const DoctorDashboard = () => {
                     className="group relative overflow-hidden rounded-2xl border border-slate-200 bg-white p-4 lg:p-4 shadow-sm transition-all duration-300 hover:shadow-xl hover:-translate-y-1 hover:border-primary/30 cursor-pointer active:scale-[0.98] lg:hover:scale-[1.02]"
                   >
                     {/* Hover Background Effect */}
-                    <div className="absolute inset-0 bg-gradient-to-br from-[#0077C2]/0 to-[#0077C2]/0 group-hover:from-[#0077C2]/5 group-hover:to-[#0077C2]/10 transition-all duration-300"></div>
+                    <div className="absolute inset-0 bg-gradient-to-br from-[#1B9A2F]/0 to-[#1B9A2F]/0 group-hover:from-[#1B9A2F]/5 group-hover:to-[#1B9A2F]/10 transition-all duration-300"></div>
                     <div className="relative flex items-start gap-3 lg:gap-3">
                       <div className="relative shrink-0">
                         <img
@@ -1080,7 +1080,7 @@ const DoctorDashboard = () => {
                     className="group relative overflow-hidden rounded-2xl border border-slate-200 bg-white p-4 lg:p-4 shadow-sm transition-all duration-300 hover:shadow-xl hover:-translate-y-1 hover:border-primary/30 cursor-pointer active:scale-[0.98] lg:hover:scale-[1.02]"
                   >
                     {/* Hover Background Effect */}
-                    <div className="absolute inset-0 bg-gradient-to-br from-[#0077C2]/0 to-[#0077C2]/0 group-hover:from-[#0077C2]/5 group-hover:to-[#0077C2]/10 transition-all duration-300"></div>
+                    <div className="absolute inset-0 bg-gradient-to-br from-[#1B9A2F]/0 to-[#1B9A2F]/0 group-hover:from-[#1B9A2F]/5 group-hover:to-[#1B9A2F]/10 transition-all duration-300"></div>
 
                     <div className="relative flex items-start gap-3 lg:gap-3">
                       <div className="relative shrink-0">

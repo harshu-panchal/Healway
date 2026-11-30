@@ -292,11 +292,11 @@ const WalletEarning = () => {
         {/* Earnings Breakdown Cards */}
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {/* Today Earnings */}
-          <div className="group relative overflow-hidden rounded-2xl border border-[rgba(0,119,194,0.2)] bg-gradient-to-br from-[rgba(0,119,194,0.05)] via-white to-[rgba(0,119,194,0.05)] p-6 shadow-sm hover:shadow-md transition-all">
-            <div className="absolute top-0 right-0 h-24 w-24 rounded-full bg-[rgba(0,119,194,0.1)] blur-2xl" />
+          <div className="group relative overflow-hidden rounded-2xl border border-[rgba(27, 154, 47,0.2)] bg-gradient-to-br from-[rgba(27, 154, 47,0.05)] via-white to-[rgba(27, 154, 47,0.05)] p-6 shadow-sm hover:shadow-md transition-all">
+            <div className="absolute top-0 right-0 h-24 w-24 rounded-full bg-[rgba(27, 154, 47,0.1)] blur-2xl" />
             <div className="relative">
               <div className="flex items-center gap-3 mb-4">
-                <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[rgba(0,119,194,0.1)]">
+                <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[rgba(27, 154, 47,0.1)]">
                   <IoCalendarOutline className="h-5 w-5 text-primary" />
                 </div>
                 <p className="text-xs font-semibold uppercase tracking-wide text-primary">Today</p>

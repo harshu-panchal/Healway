@@ -389,7 +389,7 @@ const PatientProfile = () => {
     <section className="flex flex-col gap-4 pb-4">
       {/* Profile Header Card */}
       <div className="relative overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
-        <div className="relative bg-gradient-to-br from-[#0077C2] via-[#0077C2] to-[var(--color-primary-dark)] px-4 pt-6 pb-8 sm:px-6 sm:pt-8 sm:pb-10">
+        <div className="relative bg-gradient-to-br from-[#1B9A2F] via-[#1B9A2F] to-[var(--color-primary-dark)] px-4 pt-6 pb-8 sm:px-6 sm:pt-8 sm:pb-10">
           <div className="absolute inset-0 opacity-20" style={{ backgroundImage: `url("data:image/svg+xml,%3Csvg width='60' height='60' viewBox='0 0 60 60' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='none' fill-rule='evenodd'%3E%3Cg fill='%23ffffff' fill-opacity='0.05'%3E%3Cpath d='M36 34v-4h-2v4h-4v2h4v4h2v-4h4v-2h-4zm0-30V0h-2v4h-4v2h4v4h2V6h4V4h-4zM6 34v-4H4v4H0v2h4v4h2v-4h4v-2H6zM6 4V0H4v4H0v2h4v4h2V6h4V4H6z'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E")` }}></div>
 
           <div className="relative flex flex-col items-center text-center sm:flex-row sm:items-start sm:text-left gap-4">
@@ -571,7 +571,7 @@ const PatientProfile = () => {
             className="w-full flex items-center justify-between p-4 sm:p-5 hover:bg-slate-50/50 transition-colors"
           >
             <div className="flex items-center gap-3">
-              <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[rgba(0,119,194,0.1)]">
+              <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[rgba(27, 154, 47,0.1)]">
                 <IoPersonOutline className="h-5 w-5 text-primary" />
               </div>
               <h2 className="text-base sm:text-lg font-semibold text-slate-900">Personal Information</h2>
@@ -595,7 +595,7 @@ const PatientProfile = () => {
                       type="text"
                       value={formData.firstName}
                       onChange={(e) => handleInputChange('firstName', e.target.value)}
-                      className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2.5 text-sm font-medium text-slate-900 transition hover:border-slate-300 focus:border-primary focus:outline-none focus:ring-2 focus:ring-[rgba(0,119,194,0.2)]"
+                      className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2.5 text-sm font-medium text-slate-900 transition hover:border-slate-300 focus:border-primary focus:outline-none focus:ring-2 focus:ring-[rgba(27, 154, 47,0.2)]"
                     />
                   ) : (
                     <p className="text-sm font-medium text-slate-900 py-2.5">{formData.firstName}</p>
@@ -611,7 +611,7 @@ const PatientProfile = () => {
                       type="text"
                       value={formData.lastName}
                       onChange={(e) => handleInputChange('lastName', e.target.value)}
-                      className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2.5 text-sm font-medium text-slate-900 transition hover:border-slate-300 focus:border-primary focus:outline-none focus:ring-2 focus:ring-[rgba(0,119,194,0.2)]"
+                      className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2.5 text-sm font-medium text-slate-900 transition hover:border-slate-300 focus:border-primary focus:outline-none focus:ring-2 focus:ring-[rgba(27, 154, 47,0.2)]"
                     />
                   ) : (
                     <p className="text-sm font-medium text-slate-900 py-2.5">{formData.lastName}</p>
@@ -635,7 +635,7 @@ const PatientProfile = () => {
                         })() : ''}
                         onClick={() => dobInputRef.current?.showPicker?.() || dobInputRef.current?.click()}
                         placeholder="DD/MM/YY"
-                        className="w-full cursor-pointer rounded-lg border border-slate-200 bg-white px-3 py-2.5 text-sm font-medium text-slate-900 transition hover:border-slate-300 focus:border-primary focus:outline-none focus:ring-2 focus:ring-[rgba(0,119,194,0.2)]"
+                        className="w-full cursor-pointer rounded-lg border border-slate-200 bg-white px-3 py-2.5 text-sm font-medium text-slate-900 transition hover:border-slate-300 focus:border-primary focus:outline-none focus:ring-2 focus:ring-[rgba(27, 154, 47,0.2)]"
                       />
                       <input
                         ref={dobInputRef}
@@ -662,7 +662,7 @@ const PatientProfile = () => {
                     <select
                       value={formData.gender}
                       onChange={(e) => handleInputChange('gender', e.target.value)}
-                      className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2.5 text-sm font-medium text-slate-900 transition hover:border-slate-300 focus:border-primary focus:outline-none focus:ring-2 focus:ring-[rgba(0,119,194,0.2)]"
+                      className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2.5 text-sm font-medium text-slate-900 transition hover:border-slate-300 focus:border-primary focus:outline-none focus:ring-2 focus:ring-[rgba(27, 154, 47,0.2)]"
                     >
                       <option value="">Select Gender</option>
                       <option value="male">Male</option>
@@ -686,7 +686,7 @@ const PatientProfile = () => {
                   <select
                     value={formData.bloodGroup}
                     onChange={(e) => handleInputChange('bloodGroup', e.target.value)}
-                    className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2.5 text-sm font-medium text-slate-900 transition hover:border-slate-300 focus:border-primary focus:outline-none focus:ring-2 focus:ring-[rgba(0,119,194,0.2)]"
+                    className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2.5 text-sm font-medium text-slate-900 transition hover:border-slate-300 focus:border-primary focus:outline-none focus:ring-2 focus:ring-[rgba(27, 154, 47,0.2)]"
                   >
                     <option value="">Select Blood Group</option>
                     <option value="A+">A+</option>
@@ -717,7 +717,7 @@ const PatientProfile = () => {
             className="w-full flex items-center justify-between p-4 sm:p-5 hover:bg-slate-50/50 transition-colors"
           >
             <div className="flex items-center gap-3">
-              <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[rgba(0,119,194,0.1)]">
+              <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[rgba(27, 154, 47,0.1)]">
                 <IoCallOutline className="h-5 w-5 text-primary" />
               </div>
               <h2 className="text-base sm:text-lg font-semibold text-slate-900">Contact Information</h2>
@@ -740,7 +740,7 @@ const PatientProfile = () => {
                     type="email"
                     value={formData.email}
                     onChange={(e) => handleInputChange('email', e.target.value)}
-                    className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2.5 text-sm font-medium text-slate-900 transition hover:border-slate-300 focus:border-primary focus:outline-none focus:ring-2 focus:ring-[rgba(0,119,194,0.2)]"
+                    className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2.5 text-sm font-medium text-slate-900 transition hover:border-slate-300 focus:border-primary focus:outline-none focus:ring-2 focus:ring-[rgba(27, 154, 47,0.2)]"
                   />
                 ) : (
                   <div className="flex items-center gap-2 text-sm text-slate-600 py-2.5">
@@ -762,7 +762,7 @@ const PatientProfile = () => {
                     pattern="[0-9]{10}"
                     maxLength="10"
                     title="Phone number should be 10 digits"
-                    className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2.5 text-sm font-medium text-slate-900 transition hover:border-slate-300 focus:border-primary focus:outline-none focus:ring-2 focus:ring-[rgba(0,119,194,0.2)]"
+                    className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2.5 text-sm font-medium text-slate-900 transition hover:border-slate-300 focus:border-primary focus:outline-none focus:ring-2 focus:ring-[rgba(27, 154, 47,0.2)]"
                   />
                 ) : (
                   <div className="flex items-center gap-2 text-sm text-slate-600 py-2.5">
@@ -783,14 +783,14 @@ const PatientProfile = () => {
                       placeholder="Address Line 1"
                       value={formData.address?.line1 || ''}
                       onChange={(e) => handleInputChange('address.line1', e.target.value)}
-                      className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2.5 text-sm font-medium text-slate-900 transition hover:border-slate-300 focus:border-primary focus:outline-none focus:ring-2 focus:ring-[rgba(0,119,194,0.2)]"
+                      className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2.5 text-sm font-medium text-slate-900 transition hover:border-slate-300 focus:border-primary focus:outline-none focus:ring-2 focus:ring-[rgba(27, 154, 47,0.2)]"
                     />
                     <input
                       type="text"
                       placeholder="Address Line 2 (Optional)"
                       value={formData.address?.line2 || ''}
                       onChange={(e) => handleInputChange('address.line2', e.target.value)}
-                      className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2.5 text-sm font-medium text-slate-900 transition hover:border-slate-300 focus:border-primary focus:outline-none focus:ring-2 focus:ring-[rgba(0,119,194,0.2)]"
+                      className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2.5 text-sm font-medium text-slate-900 transition hover:border-slate-300 focus:border-primary focus:outline-none focus:ring-2 focus:ring-[rgba(27, 154, 47,0.2)]"
                     />
                     <div className="grid grid-cols-2 gap-3">
                       <input
@@ -798,14 +798,14 @@ const PatientProfile = () => {
                         placeholder="City"
                         value={formData.address?.city || ''}
                         onChange={(e) => handleInputChange('address.city', e.target.value)}
-                        className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2.5 text-sm font-medium text-slate-900 transition hover:border-slate-300 focus:border-primary focus:outline-none focus:ring-2 focus:ring-[rgba(0,119,194,0.2)]"
+                        className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2.5 text-sm font-medium text-slate-900 transition hover:border-slate-300 focus:border-primary focus:outline-none focus:ring-2 focus:ring-[rgba(27, 154, 47,0.2)]"
                       />
                       <input
                         type="text"
                         placeholder="State"
                         value={formData.address?.state || ''}
                         onChange={(e) => handleInputChange('address.state', e.target.value)}
-                        className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2.5 text-sm font-medium text-slate-900 transition hover:border-slate-300 focus:border-primary focus:outline-none focus:ring-2 focus:ring-[rgba(0,119,194,0.2)]"
+                        className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2.5 text-sm font-medium text-slate-900 transition hover:border-slate-300 focus:border-primary focus:outline-none focus:ring-2 focus:ring-[rgba(27, 154, 47,0.2)]"
                       />
                     </div>
                     <div className="grid grid-cols-2 gap-3">
@@ -817,14 +817,14 @@ const PatientProfile = () => {
                         pattern="[0-9]{6}"
                         maxLength="6"
                         title="Pincode should be 6 digits"
-                        className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2.5 text-sm font-medium text-slate-900 transition hover:border-slate-300 focus:border-primary focus:outline-none focus:ring-2 focus:ring-[rgba(0,119,194,0.2)]"
+                        className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2.5 text-sm font-medium text-slate-900 transition hover:border-slate-300 focus:border-primary focus:outline-none focus:ring-2 focus:ring-[rgba(27, 154, 47,0.2)]"
                       />
                       <input
                         type="text"
                         placeholder="Country"
                         value={formData.address?.country || ''}
                         onChange={(e) => handleInputChange('address.country', e.target.value)}
-                        className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2.5 text-sm font-medium text-slate-900 transition hover:border-slate-300 focus:border-primary focus:outline-none focus:ring-2 focus:ring-[rgba(0,119,194,0.2)]"
+                        className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2.5 text-sm font-medium text-slate-900 transition hover:border-slate-300 focus:border-primary focus:outline-none focus:ring-2 focus:ring-[rgba(27, 154, 47,0.2)]"
                       />
                     </div>
                   </div>
@@ -847,7 +847,7 @@ const PatientProfile = () => {
             className="w-full flex items-center justify-between p-4 sm:p-5 hover:bg-slate-50/50 transition-colors"
           >
             <div className="flex items-center gap-3">
-              <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[rgba(0,119,194,0.1)]">
+              <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[rgba(27, 154, 47,0.1)]">
                 <IoMedicalOutline className="h-5 w-5 text-primary" />
               </div>
               <h2 className="text-base sm:text-lg font-semibold text-slate-900">Medical Information</h2>
@@ -956,7 +956,7 @@ const PatientProfile = () => {
             className="w-full flex items-center justify-between p-4 sm:p-5 hover:bg-slate-50/50 transition-colors"
           >
             <div className="flex items-center gap-3">
-              <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[rgba(0,119,194,0.1)]">
+              <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[rgba(27, 154, 47,0.1)]">
                 <IoShieldCheckmarkOutline className="h-5 w-5 text-primary" />
               </div>
               <h2 className="text-base sm:text-lg font-semibold text-slate-900">Emergency Contact</h2>
@@ -980,7 +980,7 @@ const PatientProfile = () => {
                       type="text"
                       value={formData.emergencyContact?.name || ''}
                       onChange={(e) => handleInputChange('emergencyContact.name', e.target.value)}
-                      className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2.5 text-sm font-medium text-slate-900 transition hover:border-slate-300 focus:border-primary focus:outline-none focus:ring-2 focus:ring-[rgba(0,119,194,0.2)]"
+                      className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2.5 text-sm font-medium text-slate-900 transition hover:border-slate-300 focus:border-primary focus:outline-none focus:ring-2 focus:ring-[rgba(27, 154, 47,0.2)]"
                     />
                   ) : (
                     <p className="text-sm font-medium text-slate-900 py-2.5">
@@ -998,7 +998,7 @@ const PatientProfile = () => {
                       type="text"
                       value={formData.emergencyContact?.relation || ''}
                       onChange={(e) => handleInputChange('emergencyContact.relation', e.target.value)}
-                      className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2.5 text-sm font-medium text-slate-900 transition hover:border-slate-300 focus:border-primary focus:outline-none focus:ring-2 focus:ring-[rgba(0,119,194,0.2)]"
+                      className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2.5 text-sm font-medium text-slate-900 transition hover:border-slate-300 focus:border-primary focus:outline-none focus:ring-2 focus:ring-[rgba(27, 154, 47,0.2)]"
                     />
                   ) : (
                     <p className="text-sm font-medium text-slate-900 py-2.5">
@@ -1020,7 +1020,7 @@ const PatientProfile = () => {
                     pattern="[0-9]{10}"
                     maxLength="10"
                     title="Emergency contact number should be 10 digits"
-                    className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2.5 text-sm font-medium text-slate-900 transition hover:border-slate-300 focus:border-primary focus:outline-none focus:ring-2 focus:ring-[rgba(0,119,194,0.2)]"
+                    className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2.5 text-sm font-medium text-slate-900 transition hover:border-slate-300 focus:border-primary focus:outline-none focus:ring-2 focus:ring-[rgba(27, 154, 47,0.2)]"
                   />
                 ) : (
                   <div className="flex items-center gap-2 text-sm text-slate-600 py-2.5">

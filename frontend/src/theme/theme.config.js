@@ -1,20 +1,20 @@
 /**
- * Healway Application Theme Configuration
+ * RefNex Application Theme Configuration
  * Updated based on Single Blue Color from Logo ('way' text)
  */
 
 export const theme = {
     colors: {
         primary: {
-            DEFAULT: '#0077C2', // Blue from 'way'
-            dark: '#005a9e',    // Hover state
-            light: '#3392ce',   // Gradient middle
-            lighter: '#66addb', // Gradient End
-            surface: 'rgba(0, 119, 194, 0.1)', // Light background
-            border: 'rgba(0, 119, 194, 0.3)',  // Border color
+            DEFAULT: '#1B9A2F', // Green from logo
+            dark: '#147A24',    // Hover state
+            light: '#4CBF5A',   // Gradient middle
+            lighter: '#8AD694', // Gradient End
+            surface: 'rgba(27, 154, 47, 0.1)', // Light background
+            border: 'rgba(27, 154, 47, 0.3)',  // Border color
         },
         secondary: {
-            DEFAULT: '#005a9e', // Darker Blue
+            DEFAULT: '#0B3A74', // Dark blue from logo
             blue: '#1976D2',
             lightBlue: '#3B82F6',
             indigo: '#6366f1',
@@ -33,7 +33,7 @@ export const theme = {
         }
     },
     gradients: {
-        header: 'linear-gradient(to right, #0077C2 0%, #3392ce 50%, #66addb 100%)', // Blue variations
+        header: 'linear-gradient(to right, #1B9A2F 0%, #4CBF5A 50%, #8AD694 100%)', // Green variations
     },
     typography: {
         fontFamily: 'Inter, sans-serif',

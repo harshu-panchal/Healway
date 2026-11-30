@@ -7,7 +7,7 @@ import {
   IoPersonAddOutline,
 } from 'react-icons/io5'
 import { FaUserMd } from 'react-icons/fa'
-import healwayLogo from '../../../assets/logo/healway-logo.png'
+import refnexLogo from '../../../assets/logo/refnex-logo.png'
 
 const WebNavbar = () => {
   const [scrollY, setScrollY] = useState(0)
@@ -51,8 +51,9 @@ const WebNavbar = () => {
 
   const navLinks = [
     { label: 'Home', to: '/', icon: IoHomeOutline },
-    { label: 'For Patients', to: '#features', icon: null },
-    { label: 'For Doctors', to: '#doctors', icon: FaUserMd },
+    { label: 'How It Works', to: '#how', icon: null },
+    { label: 'For GPs', to: '#gp', icon: null },
+    { label: 'For Consultants', to: '#consultants', icon: FaUserMd },
   ]
 
   const handleNavClick = (e, to) => {
@@ -91,8 +92,8 @@ const WebNavbar = () => {
             onClick={() => navigate('/')}
           >
             <img
-              src={healwayLogo}
-              alt="Healway"
+              src={refnexLogo}
+              alt="RefNex"
               className="h-13 md:h-13 w-auto object-contain"
               loading="eager"
             />
@@ -120,11 +121,11 @@ const WebNavbar = () => {
 
           <div className="hidden lg:flex items-center gap-3">
             <button
-              onClick={() => navigate('/specializations')}
+              onClick={() => navigate('/onboarding', { state: { initialMode: 'signup', initialRole: 'patient' } })}
               className="flex items-center gap-2 px-5 py-2 bg-primary text-white rounded-lg text-sm font-semibold hover:bg-primary-dark transition-colors shadow-md hover:shadow-lg"
             >
               <IoPersonAddOutline className="text-lg" />
-              <span>Get Started</span>
+              <span>Join Now</span>
             </button>
           </div>
 
@@ -172,13 +173,13 @@ const WebNavbar = () => {
             <div className="pt-4 border-t border-slate-200">
               <button
                 onClick={() => {
-                  navigate('/specializations')
+                  navigate('/onboarding', { state: { initialMode: 'signup', initialRole: 'patient' } })
                   setIsMobileMenuOpen(false)
                 }}
                 className="w-full flex items-center justify-center gap-2 px-4 py-3 bg-primary text-white rounded-lg text-base font-semibold hover:bg-primary-dark transition-colors shadow-md"
               >
                 <IoPersonAddOutline className="text-xl" />
-                <span>Get Started</span>
+                <span>Join Now</span>
               </button>
             </div>
           </div>

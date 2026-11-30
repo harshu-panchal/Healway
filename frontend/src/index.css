@@ -44,21 +44,23 @@ textarea {
 }
 
 @theme {
-  /* Logo-based Palette - Single Blue from 'way' */
-  --color-primary: #0077C2;
-  /* Blue from 'way' */
-  --color-primary-dark: #005a9e;
-  /* Darker Blue */
-  --color-primary-light: #3392ce;
-  /* Lighter Blue */
-  --color-primary-lighter: #66addb;
-  /* Very Light Blue */
+  /* Logo-based Palette - Green primary + dark blue secondary from the logo */
+  --color-primary: #1B9A2F;
+  /* Green from logo arrow */
+  --color-primary-dark: #147A24;
+  /* Darker Green */
+  --color-primary-light: #4CBF5A;
+  /* Lighter Green */
+  --color-primary-lighter: #8AD694;
+  /* Very Light Green */
 
-  --color-primary-surface: rgba(0, 119, 194, 0.1);
-  --color-primary-border: rgba(0, 119, 194, 0.3);
+  --color-primary-surface: rgba(27, 154, 47, 0.1);
+  --color-primary-border: rgba(27, 154, 47, 0.3);
 
-  --color-secondary: #0077C2;
-  /* Teal as secondary */
+  --color-secondary: #0B3A74;
+  --color-secondary-dark: #072A57;
+  --color-secondary-light: #2A5C9E;
+  /* Dark blue (logo) as secondary */
 }
 
 /* Hide scrollbar for Chrome, Safari and Opera */
@@ -84,16 +86,16 @@ textarea {
 }
 
 .scrollbar-thin::-webkit-scrollbar-thumb {
-  background-color: rgba(0, 119, 194, 0.2);
+  background-color: rgba(27, 154, 47, 0.2);
   border-radius: 3px;
 }
 
 .scrollbar-thin::-webkit-scrollbar-thumb:hover {
-  background-color: rgba(0, 119, 194, 0.4);
+  background-color: rgba(27, 154, 47, 0.4);
 }
 
 /* Firefox scrollbar */
 .scrollbar-thin {
   scrollbar-width: thin;
-  scrollbar-color: rgba(0, 119, 194, 0.2) transparent;
+  scrollbar-color: rgba(27, 154, 47, 0.2) transparent;
 }

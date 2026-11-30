@@ -11,7 +11,7 @@ import {
   IoLockClosedOutline,
   IoArrowForwardOutline,
 } from 'react-icons/io5'
-import healwayLogo from '../../../assets/logo/healway-logo.png'
+import refnexLogo from '../../../assets/logo/refnex-logo.png'
 
 const AdminLogin = () => {
   const navigate = useNavigate()
@@ -121,8 +121,8 @@ const AdminLogin = () => {
     <div className="relative flex min-h-screen flex-col bg-gradient-to-br from-slate-50 via-white to-slate-50 overflow-y-auto">
       {/* Subtle background pattern */}
       <div className="absolute inset-0 -z-10 opacity-40">
-        <div className="absolute left-0 top-0 h-64 w-64 rounded-full bg-[rgba(0,119,194,0.08)] blur-3xl" />
-        <div className="absolute right-0 bottom-0 h-96 w-96 rounded-full bg-[rgba(0,119,194,0.06)] blur-3xl" />
+        <div className="absolute left-0 top-0 h-64 w-64 rounded-full bg-[rgba(27, 154, 47,0.08)] blur-3xl" />
+        <div className="absolute right-0 bottom-0 h-96 w-96 rounded-full bg-[rgba(27, 154, 47,0.06)] blur-3xl" />
       </div>
 
       {/* Main Content - Centered on mobile */}
@@ -133,8 +133,8 @@ const AdminLogin = () => {
           <div className="mb-6 text-center">
             <div className="mb-4 flex justify-center">
               <img
-                src={healwayLogo}
-                alt="Healway"
+                src={refnexLogo}
+                alt="RefNex"
                 className="h-12 w-auto object-contain"
                 loading="lazy"
               />

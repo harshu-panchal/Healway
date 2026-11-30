@@ -143,7 +143,7 @@ const WalletBalance = () => {
         </div>
 
         {/* Main Balance Card - Hero */}
-        <div className="relative overflow-hidden rounded-3xl border border-[rgba(0,119,194,0.15)] bg-gradient-to-br from-[#0077C2] via-[#3392ce] to-[#0077C2] p-6 sm:p-8 text-white shadow-2xl shadow-[rgba(0,119,194,0.25)]">
+        <div className="relative overflow-hidden rounded-3xl border border-[rgba(27, 154, 47,0.15)] bg-gradient-to-br from-[#1B9A2F] via-[#4CBF5A] to-[#1B9A2F] p-6 sm:p-8 text-white shadow-2xl shadow-[rgba(27, 154, 47,0.25)]">
           <div className="absolute -right-24 -top-24 h-48 w-48 rounded-full bg-white/10 blur-3xl animate-pulse" />
           <div className="absolute -left-20 bottom-0 h-40 w-40 rounded-full bg-white/5 blur-2xl" />
           <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 h-64 w-64 rounded-full bg-white/5 blur-3xl" />

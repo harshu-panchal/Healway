@@ -1606,7 +1606,7 @@ const DoctorConsultations = () => {
     const pageWidth = doc.internal.pageSize.getWidth()
     const pageHeight = doc.internal.pageSize.getHeight()
     const margin = 20
-    const primaryColor = [0, 119, 194] // Primary Blue color for header
+    const primaryColor = [27, 154, 47] // Primary Blue color for header
     const lightBlueColor = [230, 240, 255] // Light blue for diagnosis
     const lightPurpleColor = [240, 230, 250] // Light purple for tests
     const lightYellowColor = [255, 255, 200] // Light yellow for follow-up
@@ -1988,20 +1988,20 @@ const DoctorConsultations = () => {
     const pageWidth = doc.internal.pageSize.getWidth()
     const pageHeight = doc.internal.pageSize.getHeight()
     const margin = 20
-    const primaryColor = [0, 119, 194] // Primary Blue color for header
+    const primaryColor = [27, 154, 47] // Primary Blue color for header
     const lightBlueColor = [230, 240, 255] // Light blue for diagnosis
     const lightPurpleColor = [240, 230, 250] // Light purple for tests
     const lightYellowColor = [255, 255, 200] // Light yellow for follow-up
     let yPos = margin
 
-    // Header Section - Healway (Above Clinic Name) - Reduced size to match patient view
+    // Header Section - RefNex (Above Clinic Name) - Reduced size to match patient view
     doc.setTextColor(...primaryColor)
     doc.setFontSize(20)
     doc.setFont('helvetica', 'bold')
-    doc.text('Healway', pageWidth / 2, yPos, { align: 'center' })
+    doc.text('RefNex', pageWidth / 2, yPos, { align: 'center' })
     yPos += 6
 
-    // Clinic Name in Teal (Below Healway) - Reduced size
+    // Clinic Name in Teal (Below RefNex) - Reduced size
     doc.setFontSize(18)
     doc.setFont('helvetica', 'bold')
     doc.text(doctorInfo.clinicName || 'Medical Clinic', pageWidth / 2, yPos, { align: 'center' })
@@ -3285,7 +3285,7 @@ const DoctorConsultations = () => {
                       </div>
 
                       {/* Respiratory Rate */}
-                      <div className="rounded-lg sm:rounded-xl border border-slate-200 bg-linear-to-br from-[rgba(0,119,194,0.05)] to-slate-50/80 p-2.5 sm:p-3 lg:p-2.5 hover:shadow-md transition-shadow">
+                      <div className="rounded-lg sm:rounded-xl border border-slate-200 bg-linear-to-br from-[rgba(27, 154, 47,0.05)] to-slate-50/80 p-2.5 sm:p-3 lg:p-2.5 hover:shadow-md transition-shadow">
                         <label className="mb-1.5 sm:mb-2 lg:mb-1.5 flex items-center gap-1.5 sm:gap-2 lg:gap-1.5 text-xs sm:text-sm lg:text-xs font-semibold text-slate-900">
                           <IoBodyOutline className="h-3.5 w-3.5 sm:h-4 sm:w-4 lg:h-3.5 lg:w-3.5 text-primary shrink-0" />
                           Respiratory Rate
@@ -3309,7 +3309,7 @@ const DoctorConsultations = () => {
                       </div>
 
                       {/* Oxygen Saturation */}
-                      <div className="rounded-lg sm:rounded-xl border border-slate-200 bg-linear-to-br from-[rgba(0,119,194,0.05)] to-slate-50/80 p-2.5 sm:p-3 lg:p-2.5 hover:shadow-md transition-shadow">
+                      <div className="rounded-lg sm:rounded-xl border border-slate-200 bg-linear-to-br from-[rgba(27, 154, 47,0.05)] to-slate-50/80 p-2.5 sm:p-3 lg:p-2.5 hover:shadow-md transition-shadow">
                         <label className="mb-1.5 sm:mb-2 lg:mb-1.5 flex items-center gap-1.5 sm:gap-2 lg:gap-1.5 text-xs sm:text-sm lg:text-xs font-semibold text-slate-900">
                           <IoWaterOutline className="h-3.5 w-3.5 sm:h-4 sm:w-4 lg:h-3.5 lg:w-3.5 text-primary shrink-0" />
                           SpO2
@@ -3623,7 +3623,7 @@ const DoctorConsultations = () => {
                             toast.error(error.message || 'Error saving vitals. Please try again.')
                           }
                         }}
-                        className="w-full flex items-center justify-center gap-2 rounded-xl bg-primary px-4 sm:px-6 py-3 sm:py-3.5 text-sm sm:text-base font-semibold text-white shadow-sm shadow-[rgba(0,119,194,0.2)] transition hover:bg-[var(--color-primary-dark)] active:scale-95"
+                        className="w-full flex items-center justify-center gap-2 rounded-xl bg-primary px-4 sm:px-6 py-3 sm:py-3.5 text-sm sm:text-base font-semibold text-white shadow-sm shadow-[rgba(27, 154, 47,0.2)] transition hover:bg-[var(--color-primary-dark)] active:scale-95"
                       >
                         <IoAddOutline className="h-5 w-5" />
                         Add to Patient History
@@ -3695,7 +3695,7 @@ const DoctorConsultations = () => {
                     )}
 
                     {/* Prescription Header */}
-                    <div className="rounded-xl sm:rounded-2xl border-2 border-primary bg-gradient-to-br from-[rgba(0,119,194,0.05)] to-white p-4 sm:p-6 shadow-md shadow-slate-200/50">
+                    <div className="rounded-xl sm:rounded-2xl border-2 border-primary bg-gradient-to-br from-[rgba(27, 154, 47,0.05)] to-white p-4 sm:p-6 shadow-md shadow-slate-200/50">
                       <div className="mb-4 border-b-2 border-primary pb-3">
                         <h2 className="text-lg sm:text-xl font-bold text-primary text-center">PRESCRIPTION</h2>
                         <p className="text-xs sm:text-sm text-slate-600 text-center mt-1">{doctorInfo.clinicName}</p>
@@ -4021,7 +4021,7 @@ const DoctorConsultations = () => {
                             onClick={() => {
                               handleDownloadPrescription(viewingPrescription)
                             }}
-                            className="flex-1 flex items-center justify-center gap-2 rounded-lg bg-primary px-4 py-2.5 text-sm font-semibold text-white shadow-sm shadow-[rgba(0,119,194,0.2)] transition hover:bg-primary-dark"
+                            className="flex-1 flex items-center justify-center gap-2 rounded-lg bg-primary px-4 py-2.5 text-sm font-semibold text-white shadow-sm shadow-[rgba(27, 154, 47,0.2)] transition hover:bg-primary-dark"
                           >
                             <IoDownloadOutline className="h-5 w-5" />
                             Download PDF
@@ -4045,7 +4045,7 @@ const DoctorConsultations = () => {
                             <>
                               <div className="mb-5 flex items-center justify-between">
                                 <h3 className="text-lg font-bold text-slate-900">Saved Prescriptions</h3>
-                                <span className="rounded-full bg-[rgba(0,119,194,0.15)] px-3 py-1 text-xs font-semibold text-primary">
+                                <span className="rounded-full bg-[rgba(27, 154, 47,0.15)] px-3 py-1 text-xs font-semibold text-primary">
                                   {filteredPrescriptions.length} {filteredPrescriptions.length === 1 ? 'Prescription' : 'Prescriptions'}
                                 </span>
                               </div>
@@ -4111,7 +4111,7 @@ const DoctorConsultations = () => {
                                         <button
                                           type="button"
                                           onClick={() => handleDownloadPrescription(prescription)}
-                                          className="flex-1 flex items-center justify-center gap-1.5 h-9 px-3 rounded-lg border border-slate-300 bg-white text-primary shadow-sm transition-all hover:border-primary hover:bg-[rgba(0,119,194,0.05)] active:scale-95"
+                                          className="flex-1 flex items-center justify-center gap-1.5 h-9 px-3 rounded-lg border border-slate-300 bg-white text-primary shadow-sm transition-all hover:border-primary hover:bg-[rgba(27, 154, 47,0.05)] active:scale-95"
                                           title="Download Prescription PDF"
                                         >
                                           <IoDownloadOutline className="h-4 w-4" />
@@ -4120,7 +4120,7 @@ const DoctorConsultations = () => {
                                         <button
                                           type="button"
                                           onClick={() => handleEditPrescription(prescription)}
-                                          className="flex-1 flex items-center justify-center gap-1.5 h-9 px-3 rounded-lg bg-primary text-white shadow-sm shadow-[rgba(0,119,194,0.2)] transition-all hover:bg-primary-dark hover:shadow-md active:scale-95"
+                                          className="flex-1 flex items-center justify-center gap-1.5 h-9 px-3 rounded-lg bg-primary text-white shadow-sm shadow-[rgba(27, 154, 47,0.2)] transition-all hover:bg-primary-dark hover:shadow-md active:scale-95"
                                           title="Edit Prescription"
                                         >
                                           <IoCreateOutline className="h-4 w-4" />
@@ -4129,7 +4129,7 @@ const DoctorConsultations = () => {
                                         <button
                                           type="button"
                                           onClick={async () => await handleViewPrescriptionPDF(prescription)}
-                                          className="flex items-center justify-center h-9 w-9 rounded-lg border border-slate-300 bg-white text-primary shadow-sm transition-all hover:border-primary hover:bg-[rgba(0,119,194,0.05)] active:scale-95"
+                                          className="flex items-center justify-center h-9 w-9 rounded-lg border border-slate-300 bg-white text-primary shadow-sm transition-all hover:border-primary hover:bg-[rgba(27, 154, 47,0.05)] active:scale-95"
                                           title="View Prescription PDF"
                                         >
                                           <IoEyeOutline className="h-4 w-4" />

@@ -11,7 +11,7 @@ import {
   IoMegaphoneOutline,
   IoHeartOutline,
 } from 'react-icons/io5'
-import healwayLogo from '../../../assets/logo/healway-logo.png'
+import refnexLogo from '../../../assets/logo/refnex-logo.png'
 import PatientSidebar from './PatientSidebar'
 import { useToast } from '../../../contexts/ToastContext'
 import NotificationBell from '../../../components/NotificationBell'
@@ -49,14 +49,14 @@ const PatientNavbar = () => {
 
   const mobileLinkBase =
     'flex flex-col flex-1 items-center justify-center gap-0.5 px-1 py-1 transition-all duration-200 focus-visible:ring-2 focus-visible:ring-offset-2'
-  const mobileLinkFocusStyle = { '--tw-ring-color': 'rgba(0, 119, 194, 0.7)' }
+  const mobileLinkFocusStyle = { '--tw-ring-color': 'rgba(27, 154, 47, 0.7)' }
 
   const mobileIconWrapper =
     'flex h-8 w-8 items-center justify-center rounded-full text-lg transition-all duration-200'
 
   const desktopLinkBase =
     'flex items-center gap-2 rounded-full px-4 py-2 text-sm font-medium text-slate-600 transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2'
-  const desktopLinkFocusStyle = { '--tw-ring-color': 'rgba(0, 119, 194, 0.7)' }
+  const desktopLinkFocusStyle = { '--tw-ring-color': 'rgba(27, 154, 47, 0.7)' }
 
   const handleSidebarToggle = () => {
     if (isSidebarOpen) {
@@ -177,13 +177,13 @@ const PatientNavbar = () => {
         <header className="fixed inset-x-0 top-0 z-50 flex items-center justify-between bg-white/95 px-4 pt-[calc(0.75rem+var(--app-safe-top))] pb-3 backdrop-blur shadow md:px-6">
           <div className="flex items-center">
             <img
-              src={healwayLogo}
-              alt="Healway"
+              src={refnexLogo}
+              alt="RefNex"
               className="h-8 w-auto object-contain"
               loading="lazy"
             />
           </div>
-          <nav className="hidden items-center gap-2 rounded-full bg-white/90 px-2 py-1 shadow-lg ring-1 ring-slate-200 md:flex" style={{ boxShadow: '0 10px 15px -3px var(--color-primary-surface), 0 4px 6px -2px rgba(0, 119, 194, 0.05)' }}>
+          <nav className="hidden items-center gap-2 rounded-full bg-white/90 px-2 py-1 shadow-lg ring-1 ring-slate-200 md:flex" style={{ boxShadow: '0 10px 15px -3px var(--color-primary-surface), 0 4px 6px -2px rgba(27, 154, 47, 0.05)' }}>
             {allNavItems.filter(item => item.id !== 'following').map(({ id, label, to, Icon }) => (
               <NavLink
                 key={id}

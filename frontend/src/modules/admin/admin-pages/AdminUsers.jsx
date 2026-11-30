@@ -223,7 +223,7 @@ const AdminUsers = () => {
         <button
           onClick={() => setStatusFilter('all')}
           className={`rounded-xl border border-slate-200 bg-white p-3 text-left transition-all hover:shadow-md ${
-            statusFilter === 'all' ? 'border-primary bg-[rgba(0,119,194,0.05)]' : ''
+            statusFilter === 'all' ? 'border-primary bg-[rgba(27, 154, 47,0.05)]' : ''
           }`}
         >
           <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">Total Patients</p>
@@ -265,7 +265,7 @@ const AdminUsers = () => {
               className="rounded-2xl border border-slate-200 bg-white p-3 shadow-sm transition-all hover:shadow-md"
             >
               <div className="flex items-start gap-4">
-                <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-[rgba(0,119,194,0.1)]">
+                <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-[rgba(27, 154, 47,0.1)]">
                   <IoPersonOutline className="h-6 w-6 text-primary" aria-hidden="true" />
                 </div>
                 <div className="flex-1 min-w-0">
@@ -298,7 +298,7 @@ const AdminUsers = () => {
                       <button
                         type="button"
                         onClick={() => handleEdit(user)}
-                        className="flex h-8 w-8 items-center justify-center rounded-lg text-primary hover:bg-[rgba(0,119,194,0.1)] transition-colors"
+                        className="flex h-8 w-8 items-center justify-center rounded-lg text-primary hover:bg-[rgba(27, 154, 47,0.1)] transition-colors"
                         aria-label="Edit user"
                       >
                         <IoCreateOutline className="h-5 w-5" />

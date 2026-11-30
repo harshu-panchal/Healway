@@ -58,9 +58,9 @@ const sendNotificationEmail = async ({ userId, userType, title, message, user = 
     // Send email with notification content
     return sendEmail({
       to: userEmail,
-      subject: `${title} | Healway`,
-      text: `Hello ${userName},\n\n${message}\n\nThank you,\nTeam Healway`,
-      html: `<p>Hello ${userName},</p><p>${message}</p><p>Thank you,<br/>Team Healway</p>`,
+      subject: `${title} | RefNex`,
+      text: `Hello ${userName},\n\n${message}\n\nThank you,\nTeam RefNex`,
+      html: `<p>Hello ${userName},</p><p>${message}</p><p>Thank you,<br/>Team RefNex</p>`,
     });
   } catch (error) {
     console.error('Error sending notification email:', error);
@@ -655,9 +655,9 @@ const sendAppointmentBookingEmail = async ({ patient, doctor, appointment }) => 
 
   return sendEmail({
     to: patient.email,
-    subject: `Appointment Booking Received - ${doctorName} | Healway`,
-    text: `Hello ${patientName},\n\nYour appointment booking request with ${doctorName} has been successfully received and is pending doctor confirmation:\n\nDoctor: ${doctorName}\nDate: ${appointmentDate}\nTime: ${appointmentTime}\n\nYou will receive a confirmation once the doctor accepts the booking.\n\nThank you,\nTeam Healway`,
-    html: `<p>Hello ${patientName},</p><p>Your appointment booking request with <strong>${doctorName}</strong> has been successfully received and is pending doctor confirmation:</p><ul><li><strong>Doctor:</strong> ${doctorName}</li><li><strong>Date:</strong> ${appointmentDate}</li><li><strong>Time:</strong> ${appointmentTime}</li></ul><p>You will receive a confirmation once the doctor accepts the booking.</p><p>Thank you,<br/>Team Healway</p>`,
+    subject: `Appointment Booking Received - ${doctorName} | RefNex`,
+    text: `Hello ${patientName},\n\nYour appointment booking request with ${doctorName} has been successfully received and is pending doctor confirmation:\n\nDoctor: ${doctorName}\nDate: ${appointmentDate}\nTime: ${appointmentTime}\n\nYou will receive a confirmation once the doctor accepts the booking.\n\nThank you,\nTeam RefNex`,
+    html: `<p>Hello ${patientName},</p><p>Your appointment booking request with <strong>${doctorName}</strong> has been successfully received and is pending doctor confirmation:</p><ul><li><strong>Doctor:</strong> ${doctorName}</li><li><strong>Date:</strong> ${appointmentDate}</li><li><strong>Time:</strong> ${appointmentTime}</li></ul><p>You will receive a confirmation once the doctor accepts the booking.</p><p>Thank you,<br/>Team RefNex</p>`,
   });
 };
 
@@ -687,9 +687,9 @@ const sendAppointmentRescheduledEmail = async ({ patient, doctor, appointment })
 
   return sendEmail({
     to: patient.email,
-    subject: `Appointment Rescheduled (Pending Confirmation) - ${doctorName} | Healway`,
-    text: `Hello ${patientName},\n\nYour appointment with ${doctorName} has been rescheduled to the new slot and is pending doctor confirmation:\n\nDoctor: ${doctorName}\nNew Date: ${appointmentDate}\nNew Time: ${appointmentTime}\n\nYou will receive a confirmation once the doctor accepts the rescheduled booking.\n\nThank you,\nTeam Healway`,
-    html: `<p>Hello ${patientName},</p><p>Your appointment with <strong>${doctorName}</strong> has been rescheduled to the new slot and is pending doctor confirmation:</p><ul><li><strong>Doctor:</strong> ${doctorName}</li><li><strong>New Date:</strong> ${appointmentDate}</li><li><strong>New Time:</strong> ${appointmentTime}</li></ul><p>You will receive a confirmation once the doctor accepts the rescheduled booking.</p><p>Thank you,<br/>Team Healway</p>`,
+    subject: `Appointment Rescheduled (Pending Confirmation) - ${doctorName} | RefNex`,
+    text: `Hello ${patientName},\n\nYour appointment with ${doctorName} has been rescheduled to the new slot and is pending doctor confirmation:\n\nDoctor: ${doctorName}\nNew Date: ${appointmentDate}\nNew Time: ${appointmentTime}\n\nYou will receive a confirmation once the doctor accepts the rescheduled booking.\n\nThank you,\nTeam RefNex`,
+    html: `<p>Hello ${patientName},</p><p>Your appointment with <strong>${doctorName}</strong> has been rescheduled to the new slot and is pending doctor confirmation:</p><ul><li><strong>Doctor:</strong> ${doctorName}</li><li><strong>New Date:</strong> ${appointmentDate}</li><li><strong>New Time:</strong> ${appointmentTime}</li></ul><p>You will receive a confirmation once the doctor accepts the rescheduled booking.</p><p>Thank you,<br/>Team RefNex</p>`,
   });
 };
 
@@ -719,9 +719,9 @@ const sendAppointmentConfirmationEmail = async ({ patient, doctor, appointment }
 
   return sendEmail({
     to: patient.email,
-    subject: `Appointment Confirmed - ${doctorName} | Healway`,
-    text: `Hello ${patientName},\n\nYour appointment has been confirmed:\n\nDoctor: ${doctorName}\nDate: ${appointmentDate}\nTime: ${appointmentTime}\nToken Number: ${appointment.tokenNumber || 'N/A'}\n\nThank you,\nTeam Healway`,
-    html: `<p>Hello ${patientName},</p><p>Your appointment has been confirmed:</p><ul><li><strong>Doctor:</strong> ${doctorName}</li><li><strong>Date:</strong> ${appointmentDate}</li><li><strong>Time:</strong> ${appointmentTime}</li><li><strong>Token Number:</strong> ${appointment.tokenNumber || 'N/A'}</li></ul><p>Thank you,<br/>Team Healway</p>`,
+    subject: `Appointment Confirmed - ${doctorName} | RefNex`,
+    text: `Hello ${patientName},\n\nYour appointment has been confirmed:\n\nDoctor: ${doctorName}\nDate: ${appointmentDate}\nTime: ${appointmentTime}\nToken Number: ${appointment.tokenNumber || 'N/A'}\n\nThank you,\nTeam RefNex`,
+    html: `<p>Hello ${patientName},</p><p>Your appointment has been confirmed:</p><ul><li><strong>Doctor:</strong> ${doctorName}</li><li><strong>Date:</strong> ${appointmentDate}</li><li><strong>Time:</strong> ${appointmentTime}</li><li><strong>Token Number:</strong> ${appointment.tokenNumber || 'N/A'}</li></ul><p>Thank you,<br/>Team RefNex</p>`,
   });
 };
 
@@ -768,18 +768,18 @@ const sendDoctorAppointmentNotification = async ({ doctor, patient, appointment,
     if (oldDateText) {
       return sendEmail({
         to: doctor.email,
-        subject: `Appointment Rescheduled - ${patientName} | Healway`,
-        text: `Hello Dr. ${doctor.firstName || 'Doctor'},\n\nAn appointment has been rescheduled:\n\nPatient: ${patientName}\nPrevious Date: ${oldDateText}\nNew Date: ${formattedDate}\nToken Number: ${appointment.tokenNumber || 'N/A'}\n\nThank you,\nTeam Healway`,
-        html: `<p>Hello Dr. ${doctor.firstName || 'Doctor'},</p><p>An appointment has been rescheduled:</p><ul><li><strong>Patient:</strong> ${patientName}</li><li><strong>Previous Date:</strong> ${oldDateText}</li><li><strong>New Date:</strong> ${formattedDate}</li><li><strong>Token Number:</strong> ${appointment.tokenNumber || 'N/A'}</li></ul><p>Thank you,<br/>Team Healway</p>`,
+        subject: `Appointment Rescheduled - ${patientName} | RefNex`,
+        text: `Hello Dr. ${doctor.firstName || 'Doctor'},\n\nAn appointment has been rescheduled:\n\nPatient: ${patientName}\nPrevious Date: ${oldDateText}\nNew Date: ${formattedDate}\nToken Number: ${appointment.tokenNumber || 'N/A'}\n\nThank you,\nTeam RefNex`,
+        html: `<p>Hello Dr. ${doctor.firstName || 'Doctor'},</p><p>An appointment has been rescheduled:</p><ul><li><strong>Patient:</strong> ${patientName}</li><li><strong>Previous Date:</strong> ${oldDateText}</li><li><strong>New Date:</strong> ${formattedDate}</li><li><strong>Token Number:</strong> ${appointment.tokenNumber || 'N/A'}</li></ul><p>Thank you,<br/>Team RefNex</p>`,
       });
     }
   }
 
   return sendEmail({
     to: doctor.email,
-    subject: `New Appointment - ${patientName} | Healway`,
-    text: `Hello Dr. ${doctor.firstName || 'Doctor'},\n\nYou have a new appointment:\n\nPatient: ${patientName}\nDate: ${formattedDate}\nToken Number: ${appointment.tokenNumber || 'N/A'}\n\nThank you,\nTeam Healway`,
-    html: `<p>Hello Dr. ${doctor.firstName || 'Doctor'},</p><p>You have a new appointment:</p><ul><li><strong>Patient:</strong> ${patientName}</li><li><strong>Date:</strong> ${formattedDate}</li><li><strong>Token Number:</strong> ${appointment.tokenNumber || 'N/A'}</li></ul><p>Thank you,<br/>Team Healway</p>`,
+    subject: `New Appointment - ${patientName} | RefNex`,
+    text: `Hello Dr. ${doctor.firstName || 'Doctor'},\n\nYou have a new appointment:\n\nPatient: ${patientName}\nDate: ${formattedDate}\nToken Number: ${appointment.tokenNumber || 'N/A'}\n\nThank you,\nTeam RefNex`,
+    html: `<p>Hello Dr. ${doctor.firstName || 'Doctor'},</p><p>You have a new appointment:</p><ul><li><strong>Patient:</strong> ${patientName}</li><li><strong>Date:</strong> ${formattedDate}</li><li><strong>Token Number:</strong> ${appointment.tokenNumber || 'N/A'}</li></ul><p>Thank you,<br/>Team RefNex</p>`,
   });
 };
 
@@ -802,9 +802,9 @@ const sendAppointmentCancellationEmail = async ({ patient, doctor, appointment }
 
   return sendEmail({
     to: patient.email,
-    subject: `Appointment Cancelled - ${doctorName} | Healway`,
-    text: `Hello ${patientName},\n\nYour appointment with ${doctorName} has been cancelled.\n\nReason: ${reason}\n\n${rescheduleMessage}\n\nThank you,\nTeam Healway`,
-    html: `<p>Hello ${patientName},</p><p>Your appointment with <strong>${doctorName}</strong> has been cancelled.</p><p><strong>Reason:</strong> ${reason}</p><p>${rescheduleMessage}</p><p>Thank you,<br/>Team Healway</p>`,
+    subject: `Appointment Cancelled - ${doctorName} | RefNex`,
+    text: `Hello ${patientName},\n\nYour appointment with ${doctorName} has been cancelled.\n\nReason: ${reason}\n\n${rescheduleMessage}\n\nThank you,\nTeam RefNex`,
+    html: `<p>Hello ${patientName},</p><p>Your appointment with <strong>${doctorName}</strong> has been cancelled.</p><p><strong>Reason:</strong> ${reason}</p><p>${rescheduleMessage}</p><p>Thank you,<br/>Team RefNex</p>`,
   });
 };
 
@@ -830,9 +830,9 @@ const sendPaymentConfirmationEmail = async ({ patient, amount, appointmentId, tr
 
   return sendEmail({
     to: patient.email,
-    subject: `Payment Confirmed - ₹${paymentAmount} | Healway`,
-    text: `Hello ${patientName},\n\nYour payment of ₹${paymentAmount} has been confirmed.\n\nReference ID: ${referenceId}\n\nThank you,\nTeam Healway`,
-    html: `<p>Hello ${patientName},</p><p>Your payment of <strong>₹${paymentAmount}</strong> has been confirmed.</p><p><strong>Reference ID:</strong> ${referenceId}</p><p>Thank you,<br/>Team Healway</p>`,
+    subject: `Payment Confirmed - ₹${paymentAmount} | RefNex`,
+    text: `Hello ${patientName},\n\nYour payment of ₹${paymentAmount} has been confirmed.\n\nReference ID: ${referenceId}\n\nThank you,\nTeam RefNex`,
+    html: `<p>Hello ${patientName},</p><p>Your payment of <strong>₹${paymentAmount}</strong> has been confirmed.</p><p><strong>Reference ID:</strong> ${referenceId}</p><p>Thank you,<br/>Team RefNex</p>`,
   });
 };
 
@@ -871,9 +871,9 @@ const sendSupportTicketNotification = async ({ user, ticket, userType, isRespons
 
     return sendEmail({
       to: userEmail,
-      subject: `Response to Your Support Ticket - ${ticketSubject} | Healway`,
-      text: `Hello ${userName},\n\nAdmin has responded to your support ticket:\n\nSubject: ${ticketSubject}\n\n${responseText}\n\nYou can view the full conversation in the app.\n\nThank you,\nTeam Healway`,
-      html: `<p>Hello ${userName},</p><p>Admin has responded to your support ticket:</p><p><strong>Subject:</strong> ${ticketSubject}</p>${responseHtml}<p>You can view the full conversation in the app.</p><p>Thank you,<br/>Team Healway</p>`,
+      subject: `Response to Your Support Ticket - ${ticketSubject} | RefNex`,
+      text: `Hello ${userName},\n\nAdmin has responded to your support ticket:\n\nSubject: ${ticketSubject}\n\n${responseText}\n\nYou can view the full conversation in the app.\n\nThank you,\nTeam RefNex`,
+      html: `<p>Hello ${userName},</p><p>Admin has responded to your support ticket:</p><p><strong>Subject:</strong> ${ticketSubject}</p>${responseHtml}<p>You can view the full conversation in the app.</p><p>Thank you,<br/>Team RefNex</p>`,
     });
   } else {
     const statusLabel = ticket.status === 'resolved' ? 'Resolved'
@@ -889,16 +889,16 @@ const sendSupportTicketNotification = async ({ user, ticket, userType, isRespons
     if (adminNote) {
       return sendEmail({
         to: userEmail,
-        subject: `Support Ticket ${statusLabel} - ${ticketSubject} | Healway`,
-        text: `Hello ${userName},\n\nYour support ticket status has been updated:\n\nSubject: ${ticketSubject}\nStatus: ${statusLabel}${noteText}\n\nTicket ID: ${ticket._id || ticket.id}\n\nThank you,\nTeam Healway`,
-        html: `<p>Hello ${userName},</p><p>Your support ticket status has been updated:</p><ul><li><strong>Subject:</strong> ${ticketSubject}</li><li><strong>Status:</strong> ${statusLabel}</li><li><strong>Ticket ID:</strong> ${ticket._id || ticket.id}</li></ul>${noteHtml}<p>Thank you,<br/>Team Healway</p>`,
+        subject: `Support Ticket ${statusLabel} - ${ticketSubject} | RefNex`,
+        text: `Hello ${userName},\n\nYour support ticket status has been updated:\n\nSubject: ${ticketSubject}\nStatus: ${statusLabel}${noteText}\n\nTicket ID: ${ticket._id || ticket.id}\n\nThank you,\nTeam RefNex`,
+        html: `<p>Hello ${userName},</p><p>Your support ticket status has been updated:</p><ul><li><strong>Subject:</strong> ${ticketSubject}</li><li><strong>Status:</strong> ${statusLabel}</li><li><strong>Ticket ID:</strong> ${ticket._id || ticket.id}</li></ul>${noteHtml}<p>Thank you,<br/>Team RefNex</p>`,
       });
     } else {
       return sendEmail({
         to: userEmail,
-        subject: `Support Ticket Created - ${ticketSubject} | Healway`,
-        text: `Hello ${userName},\n\nYour support ticket has been created successfully:\n\nSubject: ${ticketSubject}\nMessage: ${ticket.message || ''}\n\nTicket ID: ${ticket._id || ticket.id}\nStatus: ${ticket.status || 'Open'}\n\nWe'll get back to you soon.\n\nThank you,\nTeam Healway`,
-        html: `<p>Hello ${userName},</p><p>Your support ticket has been created successfully:</p><ul><li><strong>Subject:</strong> ${ticketSubject}</li><li><strong>Message:</strong> ${ticket.message || ''}</li><li><strong>Ticket ID:</strong> ${ticket._id || ticket.id}</li><li><strong>Status:</strong> ${ticket.status || 'Open'}</li></ul><p>We'll get back to you soon.</p><p>Thank you,<br/>Team Healway</p>`,
+        subject: `Support Ticket Created - ${ticketSubject} | RefNex`,
+        text: `Hello ${userName},\n\nYour support ticket has been created successfully:\n\nSubject: ${ticketSubject}\nMessage: ${ticket.message || ''}\n\nTicket ID: ${ticket._id || ticket.id}\nStatus: ${ticket.status || 'Open'}\n\nWe'll get back to you soon.\n\nThank you,\nTeam RefNex`,
+        html: `<p>Hello ${userName},</p><p>Your support ticket has been created successfully:</p><ul><li><strong>Subject:</strong> ${ticketSubject}</li><li><strong>Message:</strong> ${ticket.message || ''}</li><li><strong>Ticket ID:</strong> ${ticket._id || ticket.id}</li><li><strong>Status:</strong> ${ticket.status || 'Open'}</li></ul><p>We'll get back to you soon.</p><p>Thank you,<br/>Team RefNex</p>`,
       });
     }
   }
@@ -919,9 +919,9 @@ const sendWithdrawalRequestNotification = async ({ provider, withdrawal, provide
 
   return sendEmail({
     to: provider.email,
-    subject: `Withdrawal Request Submitted - ₹${withdrawalAmount} | Healway`,
-    text: `Hello ${providerName},\n\nYour withdrawal request has been submitted successfully.\n\nWithdrawal Details:\n- Amount: ₹${withdrawalAmount}\n- Withdrawal ID: ${withdrawalId}\n- Payment Method: ${payoutMethodType}\n- Status: Pending\n\nYour request is under review. You will be notified once it's processed.\n\nThank you,\nTeam Healway`,
-    html: `<p>Hello ${providerName},</p><p>Your withdrawal request has been submitted successfully.</p><ul><li><strong>Amount:</strong> ₹${withdrawalAmount}</li><li><strong>Withdrawal ID:</strong> ${withdrawalId}</li><li><strong>Payment Method:</strong> ${payoutMethodType}</li><li><strong>Status:</strong> Pending</li></ul><p>Your request is under review. You will be notified once it's processed.</p><p>Thank you,<br/>Team Healway</p>`,
+    subject: `Withdrawal Request Submitted - ₹${withdrawalAmount} | RefNex`,
+    text: `Hello ${providerName},\n\nYour withdrawal request has been submitted successfully.\n\nWithdrawal Details:\n- Amount: ₹${withdrawalAmount}\n- Withdrawal ID: ${withdrawalId}\n- Payment Method: ${payoutMethodType}\n- Status: Pending\n\nYour request is under review. You will be notified once it's processed.\n\nThank you,\nTeam RefNex`,
+    html: `<p>Hello ${providerName},</p><p>Your withdrawal request has been submitted successfully.</p><ul><li><strong>Amount:</strong> ₹${withdrawalAmount}</li><li><strong>Withdrawal ID:</strong> ${withdrawalId}</li><li><strong>Payment Method:</strong> ${payoutMethodType}</li><li><strong>Status:</strong> Pending</li></ul><p>Your request is under review. You will be notified once it's processed.</p><p>Thank you,<br/>Team RefNex</p>`,
   });
 };
 
@@ -952,24 +952,24 @@ const sendWithdrawalStatusUpdateEmail = async ({ provider, withdrawal, providerT
 
   switch (withdrawalStatus) {
     case 'approved':
-      subject = `Withdrawal Request Approved - ₹${withdrawalAmount} | Healway`;
-      message = `Hello ${providerName},\n\nYour withdrawal request has been approved by ${adminName}.\n\nWithdrawal Details:\n- Amount: ₹${withdrawalAmount}\n- Withdrawal ID: ${withdrawalId}\n- Status: Approved${adminNote ? `\n- Admin Note: ${adminNote}` : ''}\n\nPayment will be processed shortly.\n\nThank you,\nTeam Healway`;
-      htmlMessage = `<p>Hello ${providerName},</p><p>Your withdrawal request has been approved by <strong>${adminName}</strong>.</p><ul><li><strong>Amount:</strong> ₹${withdrawalAmount}</li><li><strong>Withdrawal ID:</strong> ${withdrawalId}</li><li><strong>Status:</strong> Approved</li>${adminNote ? `<li><strong>Admin Note:</strong> ${adminNote}</li>` : ''}</ul><p>Payment will be processed shortly.</p><p>Thank you,<br/>Team Healway</p>`;
+      subject = `Withdrawal Request Approved - ₹${withdrawalAmount} | RefNex`;
+      message = `Hello ${providerName},\n\nYour withdrawal request has been approved by ${adminName}.\n\nWithdrawal Details:\n- Amount: ₹${withdrawalAmount}\n- Withdrawal ID: ${withdrawalId}\n- Status: Approved${adminNote ? `\n- Admin Note: ${adminNote}` : ''}\n\nPayment will be processed shortly.\n\nThank you,\nTeam RefNex`;
+      htmlMessage = `<p>Hello ${providerName},</p><p>Your withdrawal request has been approved by <strong>${adminName}</strong>.</p><ul><li><strong>Amount:</strong> ₹${withdrawalAmount}</li><li><strong>Withdrawal ID:</strong> ${withdrawalId}</li><li><strong>Status:</strong> Approved</li>${adminNote ? `<li><strong>Admin Note:</strong> ${adminNote}</li>` : ''}</ul><p>Payment will be processed shortly.</p><p>Thank you,<br/>Team RefNex</p>`;
       break;
     case 'paid':
-      subject = `Withdrawal Payment Processed - ₹${withdrawalAmount} | Healway`;
-      message = `Hello ${providerName},\n\nYour withdrawal request has been processed and payment has been sent by ${adminName}.\n\nPayment Details:\n- Amount: ₹${withdrawalAmount}\n- Withdrawal ID: ${withdrawalId}${payoutReference ? `\n- Payout Reference: ${payoutReference}` : ''}\n- Payment Method: ${payoutMethodType}\n- Status: Paid\n\nThank you,\nTeam Healway`;
-      htmlMessage = `<p>Hello ${providerName},</p><p>Your withdrawal request has been processed and payment has been sent by <strong>${adminName}</strong>.</p><ul><li><strong>Amount:</strong> ₹${withdrawalAmount}</li><li><strong>Withdrawal ID:</strong> ${withdrawalId}</li>${payoutReference ? `<li><strong>Payout Reference:</strong> ${payoutReference}</li>` : ''}<li><strong>Payment Method:</strong> ${payoutMethodType}</li><li><strong>Status:</strong> Paid</li></ul><p>Thank you,<br/>Team Healway</p>`;
+      subject = `Withdrawal Payment Processed - ₹${withdrawalAmount} | RefNex`;
+      message = `Hello ${providerName},\n\nYour withdrawal request has been processed and payment has been sent by ${adminName}.\n\nPayment Details:\n- Amount: ₹${withdrawalAmount}\n- Withdrawal ID: ${withdrawalId}${payoutReference ? `\n- Payout Reference: ${payoutReference}` : ''}\n- Payment Method: ${payoutMethodType}\n- Status: Paid\n\nThank you,\nTeam RefNex`;
+      htmlMessage = `<p>Hello ${providerName},</p><p>Your withdrawal request has been processed and payment has been sent by <strong>${adminName}</strong>.</p><ul><li><strong>Amount:</strong> ₹${withdrawalAmount}</li><li><strong>Withdrawal ID:</strong> ${withdrawalId}</li>${payoutReference ? `<li><strong>Payout Reference:</strong> ${payoutReference}</li>` : ''}<li><strong>Payment Method:</strong> ${payoutMethodType}</li><li><strong>Status:</strong> Paid</li></ul><p>Thank you,<br/>Team RefNex</p>`;
       break;
     case 'rejected':
-      subject = `Withdrawal Request Rejected - ₹${withdrawalAmount} | Healway`;
-      message = `Hello ${providerName},\n\nYour withdrawal request has been rejected by ${adminName}.\n\nWithdrawal Details:\n- Amount: ₹${withdrawalAmount}\n- Withdrawal ID: ${withdrawalId}${rejectionReason ? `\n- Reason: ${rejectionReason}` : ''}\n- Status: Rejected\n\nThank you,\nTeam Healway`;
-      htmlMessage = `<p>Hello ${providerName},</p><p>Your withdrawal request has been rejected by <strong>${adminName}</strong>.</p><ul><li><strong>Amount:</strong> ₹${withdrawalAmount}</li><li><strong>Withdrawal ID:</strong> ${withdrawalId}</li>${rejectionReason ? `<li><strong>Reason:</strong> ${rejectionReason}</li>` : ''}<li><strong>Status:</strong> Rejected</li></ul><p>Thank you,<br/>Team Healway</p>`;
+      subject = `Withdrawal Request Rejected - ₹${withdrawalAmount} | RefNex`;
+      message = `Hello ${providerName},\n\nYour withdrawal request has been rejected by ${adminName}.\n\nWithdrawal Details:\n- Amount: ₹${withdrawalAmount}\n- Withdrawal ID: ${withdrawalId}${rejectionReason ? `\n- Reason: ${rejectionReason}` : ''}\n- Status: Rejected\n\nThank you,\nTeam RefNex`;
+      htmlMessage = `<p>Hello ${providerName},</p><p>Your withdrawal request has been rejected by <strong>${adminName}</strong>.</p><ul><li><strong>Amount:</strong> ₹${withdrawalAmount}</li><li><strong>Withdrawal ID:</strong> ${withdrawalId}</li>${rejectionReason ? `<li><strong>Reason:</strong> ${rejectionReason}</li>` : ''}<li><strong>Status:</strong> Rejected</li></ul><p>Thank you,<br/>Team RefNex</p>`;
       break;
     default:
-      subject = `Withdrawal Status Update - ₹${withdrawalAmount} | Healway`;
-      message = `Hello ${providerName},\n\nYour withdrawal request status has been updated.\n\nWithdrawal Details:\n- Amount: ₹${withdrawalAmount}\n- Withdrawal ID: ${withdrawalId}\n- Status: ${withdrawalStatus}\n\nThank you,\nTeam Healway`;
-      htmlMessage = `<p>Hello ${providerName},</p><p>Your withdrawal request status has been updated.</p><ul><li><strong>Amount:</strong> ₹${withdrawalAmount}</li><li><strong>Withdrawal ID:</strong> ${withdrawalId}</li><li><strong>Status:</strong> ${withdrawalStatus}</li></ul><p>Thank you,<br/>Team Healway</p>`;
+      subject = `Withdrawal Status Update - ₹${withdrawalAmount} | RefNex`;
+      message = `Hello ${providerName},\n\nYour withdrawal request status has been updated.\n\nWithdrawal Details:\n- Amount: ₹${withdrawalAmount}\n- Withdrawal ID: ${withdrawalId}\n- Status: ${withdrawalStatus}\n\nThank you,\nTeam RefNex`;
+      htmlMessage = `<p>Hello ${providerName},</p><p>Your withdrawal request status has been updated.</p><ul><li><strong>Amount:</strong> ₹${withdrawalAmount}</li><li><strong>Withdrawal ID:</strong> ${withdrawalId}</li><li><strong>Status:</strong> ${withdrawalStatus}</li></ul><p>Thank you,<br/>Team RefNex</p>`;
   }
 
   return sendEmail({
@@ -998,9 +998,9 @@ const sendAdminSupportTicketNotification = async ({ admin, ticket, user, userTyp
 
   return sendEmail({
     to: admin.email,
-    subject: `New Support Ticket from ${userName} | Healway`,
-    text: `Hello ${admin.name || 'Admin'},\n\nA new support ticket has been created:\n\nUser: ${userName} (${userType})\nSubject: ${ticketSubject}\nMessage: ${ticket.message || ''}\n\nTicket ID: ${ticket._id || ticket.id}\nPriority: ${ticket.priority || 'Medium'}\n\nPlease review and respond in the admin panel.\n\nThank you,\nTeam Healway`,
-    html: `<p>Hello ${admin.name || 'Admin'},</p><p>A new support ticket has been created:</p><ul><li><strong>User:</strong> ${userName} (${userType})</li><li><strong>Subject:</strong> ${ticketSubject}</li><li><strong>Message:</strong> ${ticket.message || ''}</li><li><strong>Ticket ID:</strong> ${ticket._id || ticket.id}</li><li><strong>Priority:</strong> ${ticket.priority || 'Medium'}</li></ul><p>Please review and respond in the admin panel.</p><p>Thank you,<br/>Team Healway</p>`,
+    subject: `New Support Ticket from ${userName} | RefNex`,
+    text: `Hello ${admin.name || 'Admin'},\n\nA new support ticket has been created:\n\nUser: ${userName} (${userType})\nSubject: ${ticketSubject}\nMessage: ${ticket.message || ''}\n\nTicket ID: ${ticket._id || ticket.id}\nPriority: ${ticket.priority || 'Medium'}\n\nPlease review and respond in the admin panel.\n\nThank you,\nTeam RefNex`,
+    html: `<p>Hello ${admin.name || 'Admin'},</p><p>A new support ticket has been created:</p><ul><li><strong>User:</strong> ${userName} (${userType})</li><li><strong>Subject:</strong> ${ticketSubject}</li><li><strong>Message:</strong> ${ticket.message || ''}</li><li><strong>Ticket ID:</strong> ${ticket._id || ticket.id}</li><li><strong>Priority:</strong> ${ticket.priority || 'Medium'}</li></ul><p>Please review and respond in the admin panel.</p><p>Thank you,<br/>Team RefNex</p>`,
   });
 };
 

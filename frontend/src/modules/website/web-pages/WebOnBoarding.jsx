@@ -3,7 +3,7 @@ import { IoArrowBackOutline } from 'react-icons/io5'
 import DoctorLogin from '../../doctor/doctor-pages/DoctorLogin'
 import WebFooter from '../web-components/WebFooter'
 import onboardingImage from '../../../assets/images/img4.png'
-import healwayLogo from '../../../assets/logo/healway-logo.png'
+import refnexLogo from '../../../assets/logo/refnex-logo.png'
 
 const WebOnBoarding = () => {
   const location = useLocation()
@@ -25,7 +25,7 @@ const WebOnBoarding = () => {
           </button>
 
           <div className="mb-8 md:mb-12">
-            <img src={healwayLogo} alt="Healway Logo" className="h-12 w-auto object-contain md:h-16" />
+            <img src={refnexLogo} alt="RefNex Logo" className="h-12 w-auto object-contain md:h-16" />
           </div>
           <img
             src={onboardingImage}
@@ -37,7 +37,7 @@ const WebOnBoarding = () => {
         <div className="order-2 flex w-full items-start justify-center overflow-y-auto bg-primary px-6 py-8 sm:px-8 lg:px-12 md:h-screen md:w-1/2">
           <div className="w-full">
             <div className="mb-8 text-center">
-              <h1 className="mb-2 text-3xl font-bold text-white sm:text-4xl">Join Healway</h1>
+              <h1 className="mb-2 text-3xl font-bold text-white sm:text-4xl">Join RefNex</h1>
               <p className="text-sm text-white/80 sm:text-base">Start your healthcare journey with us</p>
             </div>
 

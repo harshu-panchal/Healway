@@ -68,7 +68,7 @@ const sendMobileOtp = async ({ phone, otp, role }) => {
   }
 
   const apiUrl = process.env.SMS_INDIA_HUB_BASE_URL || 'http://cloud.smsindiahub.in/vendorsms/pushsms.aspx';
-  const message = `Welcome to the HEALWAY powered by SMSINDIAHUB. Your OTP for registration is ${otp}`;
+  const message = `Welcome to the REFNEX powered by SMSINDIAHUB. Your OTP for registration is ${otp}`;
 
   if (apiKey) {
     const apiKeyParams = {

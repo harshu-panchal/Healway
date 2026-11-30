@@ -1,7 +1,7 @@
 {
-  "name": "healway-backend",
+  "name": "refnex-backend",
   "version": "1.0.0",
-  "description": "Backend API for Healway healthcare platform",
+  "description": "Backend API for RefNex healthcare platform",
   "main": "server.js",
   "scripts": {
     "start": "node init && node server.js",
