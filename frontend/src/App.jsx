@@ -34,7 +34,6 @@ const PatientSupport = lazy(() => import('./modules/patient/patient-pages/Patien
 
 
 // Doctor Pages
-const DoctorLogin = lazy(() => import('./modules/doctor/doctor-pages/DoctorLogin'))
 const DoctorDashboard = lazy(() => import('./modules/doctor/doctor-pages/DoctorDashboard'))
 const DoctorProfile = lazy(() => import('./modules/doctor/doctor-pages/DoctorProfile'))
 const DoctorSupport = lazy(() => import('./modules/doctor/doctor-pages/DoctorSupport'))
@@ -309,12 +308,10 @@ function DoctorRoutes() {
               }
             />
             <Route path="/login" element={
-              <Suspense fallback={<PageLoader />}><DoctorLogin /></Suspense>
+              <Suspense fallback={<PageLoader />}><WebOnBoarding mode="login" /></Suspense>
             } />
             <Route path="/signup" element={
-              <Suspense fallback={<PageLoader />}>
-                <DoctorLogin initialMode="signup" initialRole="doctor" />
-              </Suspense>
+              <Suspense fallback={<PageLoader />}><WebOnBoarding mode="signup" role="doctor" /></Suspense>
             } />
             <Route
               path="/dashboard"

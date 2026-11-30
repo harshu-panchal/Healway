@@ -11,12 +11,12 @@ const highlights = [
   'Get instant updates when your patient is seen',
 ]
 
-const WebOnBoarding = () => {
+const WebOnBoarding = ({ mode, role }) => {
   const { appName, tagline } = useBranding()
   const location = useLocation()
   const navigate = useNavigate()
-  const initialMode = location.state?.initialMode || 'signup'
-  const initialRole = location.state?.initialRole || 'patient'
+  const initialMode = mode || location.state?.initialMode || 'signup'
+  const initialRole = role || location.state?.initialRole || 'patient'
 
   return (
     <div className="flex min-h-screen flex-col bg-white md:flex-row">
