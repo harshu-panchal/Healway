@@ -1,5 +1,6 @@
 import { useNavigate } from 'react-router-dom'
-import { motion } from 'framer-motion'
+import { useEffect, useState } from 'react'
+import { motion, AnimatePresence } from 'framer-motion'
 import {
   IoArrowForwardOutline,
   IoChevronDownOutline,
@@ -17,12 +18,88 @@ import { MdOutlineMonitorHeart } from 'react-icons/md'
 import WebNavbar from '../web-components/WebNavbar'
 import WebFooter from '../web-components/WebFooter'
 import refnexLogo from '../../../assets/logo/refnex-logo.png'
+import slideRefer from '../../../assets/images/img6.png'
+import slideTrack from '../../../assets/images/img2.png'
+import slideNetwork from '../../../assets/images/img4.png'
+import slideGrow from '../../../assets/images/img3.png'
 
 const fadeUp = {
   initial: { opacity: 0, y: 24 },
   whileInView: { opacity: 1, y: 0 },
   viewport: { once: true, margin: '-60px' },
   transition: { duration: 0.5 },
+}
+
+const heroSlides = [
+  { image: slideRefer, title: 'Refer in seconds', text: 'Send a patient to the right consultant or centre in a few taps.' },
+  { image: slideTrack, title: 'Track every outcome', text: 'Get notified the moment a consultant accepts or sees your patient.' },
+  { image: slideNetwork, title: 'A trusted network', text: 'Verified consultants, Sonography, X-ray and MRI centres in one place.' },
+  { image: slideGrow, title: 'Grow your practice', text: 'Consultants receive qualified referrals directly from GPs.' },
+]
+
+const HeroSlider = () => {
+  const [index, setIndex] = useState(0)
+  const [paused, setPaused] = useState(false)
+
+  useEffect(() => {
+    if (paused) return undefined
+    const t = setInterval(() => setIndex((i) => (i + 1) % heroSlides.length), 4000)
+    return () => clearInterval(t)
+  }, [paused])
+
+  const slide = heroSlides[index]
+
+  return (
+    <div
+      className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-white via-primary/10 to-secondary/10 p-6 shadow-2xl ring-1 ring-primary/10 sm:p-8"
+      onMouseEnter={() => setPaused(true)}
+      onMouseLeave={() => setPaused(false)}
+    >
+      <div className="pointer-events-none absolute -right-10 -top-10 h-40 w-40 rounded-full bg-primary/20 blur-3xl" />
+      <div className="pointer-events-none absolute -bottom-10 -left-10 h-40 w-40 rounded-full bg-secondary/20 blur-3xl" />
+
+      <div className="relative flex h-[300px] items-center justify-center sm:h-[340px]">
+        <AnimatePresence mode="wait">
+          <motion.img
+            key={slide.image}
+            src={slide.image}
+            alt={slide.title}
+            initial={{ opacity: 0, x: 60 }}
+            animate={{ opacity: 1, x: 0 }}
+            exit={{ opacity: 0, x: -60 }}
+            transition={{ duration: 0.5, ease: 'easeOut' }}
+            className="max-h-full w-full object-contain"
+          />
+        </AnimatePresence>
+      </div>
+
+      <div className="relative mt-4 min-h-[76px] text-center">
+        <AnimatePresence mode="wait">
+          <motion.div
+            key={slide.title}
+            initial={{ opacity: 0, y: 10 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -10 }}
+            transition={{ duration: 0.35 }}
+          >
+            <h3 className="text-lg font-bold text-secondary">{slide.title}</h3>
+            <p className="mx-auto mt-1 max-w-sm text-sm text-slate-600">{slide.text}</p>
+          </motion.div>
+        </AnimatePresence>
+      </div>
+
+      <div className="relative mt-3 flex items-center justify-center gap-2">
+        {heroSlides.map((sl, i) => (
+          <button
+            key={sl.title}
+            onClick={() => setIndex(i)}
+            aria-label={`Show slide ${i + 1}`}
+            className={`h-2 rounded-full transition-all ${i === index ? 'w-7 bg-primary' : 'w-2 bg-slate-300 hover:bg-primary/50'}`}
+          />
+        ))}
+      </div>
+    </div>
+  )
 }
 
 const steps = [
@@ -130,36 +207,15 @@ const Home = () => {
             </button>
           </motion.div>
 
-          {/* Referral flow illustration */}
+          {/* Sliding banner */}
           <motion.div
             initial={{ opacity: 0, x: 40 }}
             animate={{ opacity: 1, x: 0 }}
             transition={{ duration: 0.7, delay: 0.15 }}
             className="relative mx-auto w-full max-w-md"
           >
-            <div className="rounded-3xl border border-slate-200 bg-white p-6 shadow-2xl">
-              <div className="flex items-center gap-3 border-b border-slate-100 pb-4">
-                <img src={refnexLogo} alt="RefNex" className="h-12 w-12 rounded-xl" />
-                <div>
-                  <p className="text-sm font-bold text-secondary">New Referral</p>
-                  <p className="text-xs text-slate-500">General Practitioner → Consultant</p>
-                </div>
-              </div>
-              <div className="space-y-3 py-4 text-sm">
-                <div className="flex justify-between"><span className="text-slate-500">Patient</span><span className="font-semibold text-slate-900">Amit Shah, 46 M</span></div>
-                <div className="flex justify-between"><span className="text-slate-500">Refer to</span><span className="font-semibold text-slate-900">Dr. Rajesh Patel · Cardiology</span></div>
-                <div className="flex items-center justify-between"><span className="text-slate-500">Voice note</span><span className="flex items-center gap-1 font-semibold text-primary"><IoMicOutline /> 0:24</span></div>
-              </div>
-              <div className="space-y-2 border-t border-slate-100 pt-4">
-                {['Referral sent', 'Consultant accepted', 'Patient visited'].map((s, i) => (
-                  <div key={s} className="flex items-center gap-2 text-sm">
-                    <IoCheckmarkCircleOutline className={i < 2 ? 'text-lg text-primary' : 'text-lg text-slate-300'} />
-                    <span className={i < 2 ? 'font-medium text-slate-800' : 'text-slate-400'}>{s}</span>
-                  </div>
-                ))}
-              </div>
-            </div>
-            <div className="absolute -bottom-5 -right-3 flex items-center gap-2 rounded-2xl bg-secondary px-4 py-3 text-sm font-semibold text-white shadow-xl">
+            <HeroSlider />
+            <div className="absolute -bottom-4 -right-2 flex items-center gap-2 rounded-2xl bg-secondary px-4 py-3 text-sm font-semibold text-white shadow-xl sm:-right-4">
               <IoNotificationsOutline className="text-lg" /> Status updated
             </div>
           </motion.div>
@@ -167,8 +223,9 @@ const Home = () => {
       </section>
 
       {/* Refer to */}
-      <section className="bg-white py-16 md:py-20">
-        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+      <section className="relative overflow-hidden bg-gradient-to-b from-white via-primary/5 to-white py-16 md:py-20">
+        <div className="pointer-events-none absolute -left-24 top-10 h-64 w-64 rounded-full bg-primary/10 blur-3xl" />
+        <div className="relative mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
           <motion.div {...fadeUp} className="mb-10 text-center">
             <h2 className="text-3xl font-bold text-secondary md:text-4xl">Refer to the right place</h2>
             <p className="mt-3 text-slate-600">One app for every referral your patients need.</p>
@@ -193,7 +250,8 @@ const Home = () => {
       </section>
 
       {/* How it works */}
-      <section id="how" className="bg-slate-50 py-16 md:py-20">
+      <section id="how" className="relative overflow-hidden bg-gradient-to-br from-secondary/10 via-slate-50 to-primary/10 py-16 md:py-20">
+        <div className="pointer-events-none absolute -right-24 bottom-0 h-72 w-72 rounded-full bg-secondary/10 blur-3xl" />
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
           <motion.div {...fadeUp} className="mb-12 text-center">
             <h2 className="text-3xl font-bold text-secondary md:text-4xl">How RefNex works</h2>
@@ -201,7 +259,7 @@ const Home = () => {
           </motion.div>
           <div className="grid gap-8 md:grid-cols-3">
             {steps.map(({ icon: Icon, title, text }, i) => (
-              <motion.div key={title} {...fadeUp} transition={{ duration: 0.5, delay: i * 0.1 }} className="relative rounded-2xl bg-white p-7 shadow-sm">
+              <motion.div key={title} {...fadeUp} transition={{ duration: 0.5, delay: i * 0.1 }} className="relative rounded-2xl bg-gradient-to-br from-white to-primary/5 p-7 shadow-sm ring-1 ring-slate-100">
                 <span className="absolute -top-4 left-7 flex h-9 w-9 items-center justify-center rounded-full bg-primary text-sm font-bold text-white shadow">{i + 1}</span>
                 <Icon className="mb-4 mt-2 text-3xl text-secondary" />
                 <h3 className="text-lg font-bold text-secondary">{title}</h3>
@@ -213,7 +271,7 @@ const Home = () => {
       </section>
 
       {/* Audiences */}
-      <section id="gp" className="bg-white py-16 md:py-20">
+      <section id="gp" className="bg-gradient-to-b from-white via-white to-secondary/5 py-16 md:py-20">
         <div className="mx-auto grid max-w-7xl gap-8 px-4 sm:px-6 lg:grid-cols-2 lg:px-8">
           <motion.div {...fadeUp} className="rounded-3xl border border-primary/20 bg-primary/5 p-8">
             <FaStethoscope className="mb-4 text-3xl text-primary" />
@@ -244,14 +302,15 @@ const Home = () => {
       </section>
 
       {/* Features */}
-      <section className="bg-slate-50 py-16 md:py-20">
-        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+      <section className="relative overflow-hidden bg-gradient-to-br from-primary/10 via-white to-secondary/10 py-16 md:py-20">
+        <div className="pointer-events-none absolute left-1/3 -top-20 h-64 w-64 rounded-full bg-primary/10 blur-3xl" />
+        <div className="relative mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
           <motion.div {...fadeUp} className="mb-10 text-center">
             <h2 className="text-3xl font-bold text-secondary md:text-4xl">Built for busy clinics</h2>
           </motion.div>
           <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
             {features.map(({ icon: Icon, title, text }, i) => (
-              <motion.div key={title} {...fadeUp} transition={{ duration: 0.5, delay: i * 0.08 }} className="rounded-2xl bg-white p-6 shadow-sm">
+              <motion.div key={title} {...fadeUp} transition={{ duration: 0.5, delay: i * 0.08 }} className="rounded-2xl bg-gradient-to-br from-white to-secondary/5 p-6 shadow-sm ring-1 ring-slate-100">
                 <Icon className="mb-3 text-2xl text-primary" />
                 <h3 className="font-bold text-secondary">{title}</h3>
                 <p className="mt-1 text-sm text-slate-600">{text}</p>
