@@ -1,3 +1,4 @@
+import { PROVIDER_TYPE_OPTIONS } from '../../../utils/providerTypes'
 import { useState, useEffect } from 'react'
 import { useNavigate, Link } from 'react-router-dom'
 import {
@@ -48,6 +49,7 @@ const AdminDoctors = () => {
   const navigate = useNavigate()
   const [searchTerm, setSearchTerm] = useState('')
   const [statusFilter, setStatusFilter] = useState('all')
+  const [typeFilter, setTypeFilter] = useState('all')
   const [doctors, setDoctors] = useState([])
   const [loading, setLoading] = useState(true)
   const [processingId, setProcessingId] = useState(null)
@@ -76,11 +78,11 @@ const AdminDoctors = () => {
 
   useEffect(() => {
     setCurrentPage(1)
-  }, [statusFilter, searchTerm])
+  }, [statusFilter, searchTerm, typeFilter])
 
   useEffect(() => {
     loadDoctors()
-  }, [statusFilter, searchTerm, currentPage])
+  }, [statusFilter, searchTerm, currentPage, typeFilter])
 
   const loadDoctors = async () => {
     try {
@@ -133,6 +135,9 @@ const AdminDoctors = () => {
       }
       if (searchTerm && searchTerm.trim()) {
         filters.search = searchTerm.trim()
+      }
+      if (typeFilter !== 'all') {
+        filters.providerType = typeFilter
       }
       filters.page = currentPage
       filters.limit = itemsPerPage
@@ -521,6 +526,18 @@ const AdminDoctors = () => {
           className="block w-full rounded-lg border border-slate-300 bg-white pl-10 pr-3 py-2.5 text-sm placeholder-slate-400 focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary"
         />
       </div>
+
+      <select
+        value={typeFilter}
+        onChange={(e) => setTypeFilter(e.target.value)}
+        className="block w-full sm:w-64 rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary"
+        aria-label="Filter by provider type"
+      >
+        <option value="all">All provider types</option>
+        {PROVIDER_TYPE_OPTIONS.map((o) => (
+          <option key={o.value} value={o.value}>{o.label}</option>
+        ))}
+      </select>
 
       {/* Stats Summary - Clickable Filters */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">

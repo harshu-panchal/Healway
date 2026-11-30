@@ -24,19 +24,16 @@ import DoctorApprovalPopup from './modules/doctor/doctor-components/DoctorApprov
 
 // Patient Pages
 const PatientDashboard = lazy(() => import('./modules/patient/patient-pages/PatientDashboard'))
-const PatientDoctors = lazy(() => import('./modules/patient/patient-pages/PatientDoctors'))
+const PatientCategories = lazy(() => import('./modules/patient/patient-pages/PatientCategories'))
+const PatientProviderList = lazy(() => import('./modules/patient/patient-pages/PatientProviderList'))
 const PatientProviderDetails = lazy(() => import('./modules/patient/patient-pages/PatientProviderDetails'))
 const PatientReferrals = lazy(() => import('./modules/patient/patient-pages/PatientReferrals'))
 const DoctorReferrals = lazy(() => import('./modules/doctor/doctor-pages/DoctorReferrals'))
 const PatientProfile = lazy(() => import('./modules/patient/patient-pages/PatientProfile'))
-const PatientLocations = lazy(() => import('./modules/patient/patient-pages/PatientLocations'))
 
-const PatientSpecialties = lazy(() => import('./modules/patient/patient-pages/PatientSpecialties'))
-const PatientSpecialtyDoctors = lazy(() => import('./modules/patient/patient-pages/PatientSpecialtyDoctors'))
 const PatientAnnouncements = lazy(() => import('./modules/patient/patient-pages/PatientAnnouncements'))
 
 const PatientSupport = lazy(() => import('./modules/patient/patient-pages/PatientSupport'))
-const PatientFollowedDoctors = lazy(() => import('./modules/patient/patient-pages/PatientFollowedDoctors'))
 
 
 // Doctor Pages
@@ -115,28 +112,22 @@ function PatientRoutes() {
             <Suspense fallback={<PageLoader />}><ProtectedRoute module="patient"><PatientDashboard /></ProtectedRoute></Suspense>
           } />
           {/* Specific route must come before general route */}
+          <Route path="/doctors/list" element={
+            <Suspense fallback={<PageLoader />}><ProtectedRoute module="patient"><PatientProviderList /></ProtectedRoute></Suspense>
+          } />
           <Route path="/doctors/:id" element={
             <Suspense fallback={<PageLoader />}><ProtectedRoute module="patient"><PatientProviderDetails /></ProtectedRoute></Suspense>
           } />
           <Route path="/doctors" element={
-            <Suspense fallback={<PageLoader />}><ProtectedRoute module="patient"><PatientDoctors /></ProtectedRoute></Suspense>
+            <Suspense fallback={<PageLoader />}><ProtectedRoute module="patient"><PatientCategories /></ProtectedRoute></Suspense>
           } />
 
           <Route path="/profile" element={
             <Suspense fallback={<PageLoader />}><ProtectedRoute module="patient"><PatientProfile /></ProtectedRoute></Suspense>
           } />
-          <Route path="/locations" element={
-            <Suspense fallback={<PageLoader />}><ProtectedRoute module="patient"><PatientLocations /></ProtectedRoute></Suspense>
-          } />
-          <Route path="/specialties" element={
-            <Suspense fallback={<PageLoader />}><ProtectedRoute module="patient"><PatientSpecialties /></ProtectedRoute></Suspense>
-          } />
-          <Route path="/followed-doctors" element={
-            <Suspense fallback={<PageLoader />}><ProtectedRoute module="patient"><PatientFollowedDoctors /></ProtectedRoute></Suspense>
-          } />
-          <Route path="/specialties/:specialtyId/doctors" element={
-            <Suspense fallback={<PageLoader />}><ProtectedRoute module="patient"><PatientSpecialtyDoctors /></ProtectedRoute></Suspense>
-          } />
+          <Route path="/locations" element={<Navigate to="/patient/doctors" replace />} />
+          <Route path="/specialties" element={<Navigate to="/patient/doctors" replace />} />
+          <Route path="/followed-doctors" element={<Navigate to="/patient/doctors" replace />} />
           <Route path="/upcoming-schedules" element={<Navigate to="/patient/referrals" replace />} />
 
           <Route path="/referrals" element={

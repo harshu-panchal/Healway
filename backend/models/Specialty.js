@@ -17,6 +17,11 @@ const specialtySchema = new mongoose.Schema(
       type: String,
       trim: true,
     },
+    // Symptom subcategories shown under this specialization (e.g. chest pain, palpitations)
+    symptoms: {
+      type: [{ type: String, trim: true }],
+      default: [],
+    },
     doctorCount: {
       type: Number,
       default: 0,

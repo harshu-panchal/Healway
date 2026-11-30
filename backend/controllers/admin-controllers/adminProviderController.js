@@ -208,7 +208,7 @@ const buildSearchFilter = (search, fields = []) => {
 
 // GET /api/admin/doctors
 exports.getDoctors = asyncHandler(async (req, res) => {
-  const { status, specialty, sortBy, sortOrder } = req.query;
+  const { status, specialty, sortBy, sortOrder, providerType } = req.query;
   const { page, limit, skip } = buildPagination(req);
 
   const filter = {};
@@ -219,6 +219,14 @@ exports.getDoctors = asyncHandler(async (req, res) => {
 
   if (specialty && specialty.trim()) {
     filter.specialization = new RegExp(specialty.trim(), 'i');
+  }
+
+  if (providerType && providerType !== 'all') {
+    if (providerType === 'consultant_doctor') {
+      filter.$or = [{ providerType: 'consultant_doctor' }, { providerType: { $exists: false } }];
+    } else {
+      filter.providerType = providerType;
+    }
   }
 
   const searchFilter = buildSearchFilter(req.query.search, [

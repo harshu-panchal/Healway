@@ -8,7 +8,7 @@ const asyncHandler = require('../../middleware/asyncHandler');
 // GET /api/specialties (Public route)
 router.get('/', asyncHandler(async (req, res) => {
   const specialties = await Specialty.find({ isActive: true })
-    .select('name description icon')
+    .select('name description icon symptoms')
     .sort({ name: 1 })
     .lean();
 

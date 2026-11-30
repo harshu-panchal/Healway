@@ -31,11 +31,27 @@ router.get('/', protect(ROLES.ADMIN), asyncHandler(async (req, res) => {
     });
 }));
 
+// Accepts an array, a JSON array string or a comma separated string
+const parseSymptoms = (value) => {
+    if (value === undefined) return undefined;
+    let list = value;
+    if (typeof value === 'string') {
+        try { list = JSON.parse(value); } catch { list = value.split(','); }
+    }
+    if (!Array.isArray(list)) return [];
+    const seen = new Set();
+    return list
+        .map((s) => String(s).trim())
+        .filter((s) => s && !seen.has(s.toLowerCase()) && seen.add(s.toLowerCase()))
+        .slice(0, 50);
+};
+
 // @desc    Create a new specialty
 // @route   POST /api/admin/specialties
 // @access  Private (Admin)
 router.post('/', protect(ROLES.ADMIN), uploadImage('icon'), asyncHandler(async (req, res) => {
     const { name, description, sortOrder } = req.body;
+    const symptoms = parseSymptoms(req.body.symptoms) || [];
 
     let iconUrl = '';
     let iconPublicId = '';
@@ -49,7 +65,9 @@ router.post('/', protect(ROLES.ADMIN), uploadImage('icon'), asyncHandler(async (
     const specialty = await Specialty.create({
         name,
         description,
+        icon: iconUrl,
         iconPublicId,
+        symptoms,
         sortOrder: sortOrder || 0,
     });
 
@@ -94,6 +112,8 @@ router.put('/:id', protect(ROLES.ADMIN), uploadImage('icon'), asyncHandler(async
 
     // Prepare update object
     const updateData = { name, description, icon: iconUrl, isActive, sortOrder };
+    const symptoms = parseSymptoms(req.body.symptoms);
+    if (symptoms !== undefined) updateData.symptoms = symptoms;
     if (iconPublicId) updateData.iconPublicId = iconPublicId;
 
     specialty = await Specialty.findByIdAndUpdate(

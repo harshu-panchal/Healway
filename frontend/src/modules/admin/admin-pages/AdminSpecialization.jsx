@@ -37,6 +37,7 @@ const AdminSpecialization = () => {
     const [formData, setFormData] = useState({
         name: '',
         description: '',
+        symptoms: '',
         icon: null
     })
 
@@ -111,6 +112,7 @@ const AdminSpecialization = () => {
         setFormData({
             name: specialty.name,
             description: specialty.description || '',
+            symptoms: (specialty.symptoms || []).join(', '),
             icon: null
         })
         setImagePreview(specialty.icon ? (specialty.icon.startsWith('http') ? specialty.icon : `${import.meta.env.VITE_API_BASE_URL.replace('/api', '')}${specialty.icon}`) : null)
@@ -161,6 +163,7 @@ const AdminSpecialization = () => {
             const data = new FormData()
             data.append('name', formData.name)
             data.append('description', formData.description)
+            data.append('symptoms', JSON.stringify(formData.symptoms.split(',').map((s) => s.trim()).filter(Boolean)))
             if (formData.icon) {
                 data.append('icon', formData.icon)
             }
@@ -205,7 +208,7 @@ const AdminSpecialization = () => {
     const closeModal = () => {
         setShowModal(false)
         setEditingSpecialty(null)
-        setFormData({ name: '', description: '', icon: null })
+        setFormData({ name: '', description: '', symptoms: '', icon: null })
         setImagePreview(null)
     }
 
@@ -521,6 +524,16 @@ const AdminSpecialization = () => {
                                     className="w-full px-4 py-2.5 rounded-xl border border-slate-200 focus:ring-2 focus:ring-primary/20 focus:border-primary transition-all outline-none min-h-[100px] resize-none"
                                     placeholder="A brief description of this specialisation..."
                                 />
+                            </div>
+                            <div>
+                                <label className="block text-sm font-semibold text-slate-700 mb-1.5">Symptoms (subcategories)</label>
+                                <textarea
+                                    value={formData.symptoms}
+                                    onChange={(e) => setFormData({ ...formData, symptoms: e.target.value })}
+                                    className="w-full px-4 py-2.5 rounded-xl border border-slate-200 focus:ring-2 focus:ring-primary/20 focus:border-primary transition-all outline-none min-h-[80px] resize-none"
+                                    placeholder="Comma separated, e.g. Chest pain, Palpitations, Breathlessness"
+                                />
+                                <p className="mt-1 text-xs text-slate-500">General practitioners can filter consultants by these symptoms.</p>
                             </div>
                             <div>
                                 <label className="block text-sm font-semibold text-slate-700 mb-1.5">Icon / Image</label>

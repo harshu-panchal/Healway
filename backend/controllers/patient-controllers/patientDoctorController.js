@@ -311,7 +311,7 @@ const buildSearchFilter = (search, fields = []) => {
 
 // GET /api/patients/doctors
 exports.getDoctors = asyncHandler(async (req, res) => {
-  const { search, specialty, city, state, providerType } = req.query;
+  const { search, specialty, city, state, providerType, symptom } = req.query;
   const { page, limit, skip } = buildPagination(req);
 
   const filter = { status: APPROVAL_STATUS.APPROVED, isActive: true };
@@ -328,6 +328,20 @@ exports.getDoctors = asyncHandler(async (req, res) => {
   if (specialty && specialty !== 'undefined' && specialty.trim()) {
     filter.specialization = new RegExp(specialty.trim(), 'i');
   }
+
+  // Symptom subcategory: doctors whose specialization lists this symptom
+  if (symptom && symptom !== 'undefined' && symptom.trim()) {
+    const wantedSymptom = symptom.trim().toLowerCase();
+    const wantedSpecialty = specialty && specialty !== 'undefined' ? specialty.trim().toLowerCase() : '';
+    const activeSpecialties = await Specialty.find({ isActive: true }).select('name symptoms').lean();
+    const matched = activeSpecialties.filter(
+      (sp) =>
+        (!wantedSpecialty || sp.name.toLowerCase() === wantedSpecialty) &&
+        (sp.symptoms || []).some((s) => s.toLowerCase() === wantedSymptom)
+    );
+    filter.specialization = { $in: matched.map((m) => m.name) };
+  }
+
   if (city) filter['clinicDetails.address.city'] = new RegExp(city.trim(), 'i');
   if (state) filter['clinicDetails.address.state'] = new RegExp(state.trim(), 'i');
 
@@ -582,7 +596,7 @@ exports.getDoctorById = asyncHandler(async (req, res) => {
 // GET /api/patients/specialties
 exports.getSpecialties = asyncHandler(async (req, res) => {
   const specialties = await Specialty.find({ isActive: true })
-    .select('name description icon doctorCount sortOrder')
+    .select('name description icon symptoms doctorCount sortOrder')
     .sort({ sortOrder: 1, name: 1 })
     .lean();
 
