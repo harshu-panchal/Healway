@@ -1,0 +1,95 @@
+const asyncHandler = require('../../middleware/asyncHandler');
+const Referral = require('../../models/Referral');
+const { REFERRAL_STATUS, REFERRAL_TRANSITIONS } = Referral;
+const { createNotification } = require('../../services/notificationService');
+
+const REFERRER_SELECT = 'firstName lastName phone degree profession';
+const fullName = (u) => [u?.firstName, u?.lastName].filter(Boolean).join(' ').trim();
+
+const STATUS_COPY = {
+  [REFERRAL_STATUS.ACCEPTED]: 'accepted your referral',
+  [REFERRAL_STATUS.VISITED]: 'marked the patient as visited',
+  [REFERRAL_STATUS.COMPLETED]: 'marked the referral as completed',
+  [REFERRAL_STATUS.CANCELLED]: 'cancelled the referral',
+};
+
+// GET /api/doctors/referrals?status=&page=&limit=   (incoming referrals)
+exports.getReferrals = asyncHandler(async (req, res) => {
+  const page = Math.max(parseInt(req.query.page, 10) || 1, 1);
+  const limit = Math.min(Math.max(parseInt(req.query.limit, 10) || 20, 1), 100);
+  const filter = { providerId: req.user._id };
+  if (req.query.status && Object.values(REFERRAL_STATUS).includes(req.query.status)) {
+    filter.status = req.query.status;
+  }
+
+  const [items, total, counts] = await Promise.all([
+    Referral.find(filter).sort({ createdAt: -1 }).skip((page - 1) * limit).limit(limit).lean(),
+    Referral.countDocuments(filter),
+    Referral.aggregate([{ $match: { providerId: req.user._id } }, { $group: { _id: '$status', n: { $sum: 1 } } }]),
+  ]);
+
+  // Attach referrer (GP) details
+  const Patient = require('../../models/Patient');
+  const referrerIds = [...new Set(items.map((r) => String(r.referrerId)))];
+  const referrers = await Patient.find({ _id: { $in: referrerIds } }).select(REFERRER_SELECT).lean();
+  const byId = Object.fromEntries(referrers.map((p) => [String(p._id), p]));
+  const withReferrer = items.map((r) => ({
+    ...r,
+    referrer: byId[String(r.referrerId)] || null,
+  }));
+
+  return res.status(200).json({
+    success: true,
+    data: {
+      items: withReferrer,
+      counts: counts.reduce((acc, c) => ({ ...acc, [c._id]: c.n }), {}),
+      pagination: { page, limit, total, totalPages: Math.ceil(total / limit) || 1 },
+    },
+  });
+});
+
+// GET /api/doctors/referrals/:id
+exports.getReferralById = asyncHandler(async (req, res) => {
+  const referral = await Referral.findOne({ _id: req.params.id, providerId: req.user._id }).lean();
+  if (!referral) return res.status(404).json({ success: false, message: 'Referral not found.' });
+  const Patient = require('../../models/Patient');
+  const referrer = await Patient.findById(referral.referrerId).select(REFERRER_SELECT).lean();
+  return res.status(200).json({ success: true, data: { referral: { ...referral, referrer } } });
+});
+
+// PATCH /api/doctors/referrals/:id/status   { status, note }
+exports.updateReferralStatus = asyncHandler(async (req, res) => {
+  const { status, note } = req.body;
+  if (!Object.values(REFERRAL_STATUS).includes(status)) {
+    return res.status(400).json({ success: false, message: 'Invalid status.' });
+  }
+
+  const referral = await Referral.findOne({ _id: req.params.id, providerId: req.user._id });
+  if (!referral) return res.status(404).json({ success: false, message: 'Referral not found.' });
+
+  if (!REFERRAL_TRANSITIONS[referral.status].includes(status)) {
+    return res.status(400).json({
+      success: false,
+      message: `Cannot change status from ${referral.status} to ${status}.`,
+    });
+  }
+
+  referral.status = status;
+  referral.statusHistory.push({ status, by: 'doctor', note: note ? String(note).trim() : undefined });
+  await referral.save();
+
+  // Tell the referring GP
+  createNotification({
+    userId: referral.referrerId,
+    userType: referral.referrerRole === 'doctor' ? 'doctor' : 'patient',
+    type: 'referral',
+    title: `Referral ${status}`,
+    message: `${fullName(req.user)} ${STATUS_COPY[status] || `updated the referral to ${status}`} for ${referral.patient.name}.`,
+    data: { referralId: referral._id.toString(), status },
+    priority: 'high',
+    actionUrl: referral.referrerRole === 'doctor' ? '/doctor/referrals' : '/patient/referrals',
+    sendEmail: false,
+  }).catch((e) => console.error('Referral notification error:', e.message));
+
+  return res.status(200).json({ success: true, message: 'Status updated.', data: { referral } });
+});

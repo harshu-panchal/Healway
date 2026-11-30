@@ -7,6 +7,7 @@ const State = require('../../models/State');
 const Follow = require('../../models/Follow');
 const ProfileView = require('../../models/ProfileView');
 const { APPROVAL_STATUS } = require('../../utils/constants');
+const { getReferralBlockReason } = require('../../utils/referralAccess');
 const { isDoctorVisibleToPatients, isDoctorBookableByPatients, getDoctorAccessMode } = require('../../utils/doctorAccess');
 
 /**
@@ -310,10 +311,19 @@ const buildSearchFilter = (search, fields = []) => {
 
 // GET /api/patients/doctors
 exports.getDoctors = asyncHandler(async (req, res) => {
-  const { search, specialty, city, state } = req.query;
+  const { search, specialty, city, state, providerType } = req.query;
   const { page, limit, skip } = buildPagination(req);
 
   const filter = { status: APPROVAL_STATUS.APPROVED, isActive: true };
+
+  // Provider type category (consultants without the field are consultant doctors)
+  if (providerType && providerType !== 'undefined') {
+    if (providerType === 'consultant_doctor') {
+      filter.$or = [{ providerType: 'consultant_doctor' }, { providerType: { $exists: false } }];
+    } else {
+      filter.providerType = providerType;
+    }
+  }
 
   if (specialty && specialty !== 'undefined' && specialty.trim()) {
     filter.specialization = new RegExp(specialty.trim(), 'i');
@@ -348,7 +358,7 @@ exports.getDoctors = asyncHandler(async (req, res) => {
 
   const [doctors, total] = await Promise.all([
     Doctor.find(finalFilter)
-      .select('firstName lastName specialization services profileImage consultationFee original_fees discount_amount fees clinicDetails bio experienceYears consultationModes sortOrder accessMode')
+      .select('firstName lastName providerType specialization services profileImage consultationFee original_fees discount_amount fees clinicDetails bio experienceYears consultationModes sortOrder accessMode')
       .sort({ sortOrder: 1, createdAt: -1 })
       .skip(skip)
       .limit(limit)
@@ -359,7 +369,11 @@ exports.getDoctors = asyncHandler(async (req, res) => {
   const response = {
     success: true,
     data: {
-      items: doctors.map(transformDoctorFees),
+      items: doctors.map((d) => ({
+        ...transformDoctorFees(d),
+        providerType: d.providerType || 'consultant_doctor',
+        canRefer: !getReferralBlockReason(d),
+      })),
       pagination: {
         page,
         limit,
@@ -555,6 +569,9 @@ exports.getDoctorById = asyncHandler(async (req, res) => {
     data: {
       doctor: {
         ...transformDoctorFees(doctor),
+        providerType: doctor.providerType || 'consultant_doctor',
+        canRefer: !getReferralBlockReason(doctor),
+        referBlockReason: getReferralBlockReason(doctor),
         isFollowing,
         specializationSearchCount
       },

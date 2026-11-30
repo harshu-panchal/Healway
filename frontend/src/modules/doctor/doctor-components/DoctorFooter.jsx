@@ -20,7 +20,7 @@ const footerLinks = {
     { label: 'Dashboard', to: '/doctor/dashboard' },
     { label: 'Consultations', to: '/doctor/consultations?filter=active' },
     { label: 'Patients', to: '/doctor/patients' },
-    { label: 'Appointments', to: '/doctor/appointments' },
+    { label: 'Referrals', to: '/doctor/referrals' },
     { label: 'Profile', to: '/doctor/profile' },
   ],
   resources: [

@@ -854,7 +854,7 @@ const PatientDashboard = () => {
                             }}
                             className="bg-primary text-white font-bold px-3 py-2 rounded-lg text-[10px] uppercase tracking-wider transition-all duration-300 shadow-md shadow-primary/20 hover:bg-primary-dark active:scale-95 flex items-center gap-1.5"
                           >
-                            <span>Book Now</span>
+                            <span>Refer Now</span>
                             <IoArrowForwardOutline className="h-3 w-3" />
                           </button>
                         ) : (
@@ -1219,7 +1219,7 @@ const PatientDashboard = () => {
                             className="h-[40px] px-4 rounded-lg text-sm font-bold transition-colors shadow-sm bg-primary text-white hover:bg-primary-dark active:bg-[#0F6A1D] flex items-center justify-center gap-1.5"
                           >
                             <IoCalendarOutline className="h-3.5 w-3.5" />
-                            <span>Book Now</span>
+                            <span>Refer Now</span>
                           </button>
                         ) : (
                           <div className="h-[40px] px-4 rounded-lg text-xs font-semibold border border-amber-200 bg-amber-50 text-amber-700 flex items-center justify-center">

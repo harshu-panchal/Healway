@@ -27,6 +27,7 @@ const notificationSchema = new mongoose.Schema(
         'session',
         'queue',
         'announcement',
+        'referral',
       ],
       required: true,
       index: true,

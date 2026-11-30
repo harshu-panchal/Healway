@@ -868,3 +868,21 @@ export const testPushNotification = async () => {
   }
 }
 
+
+// ---------------------------------------------------------------------------
+// Referrals (Consultant / centre side)
+// ---------------------------------------------------------------------------
+
+/** Incoming referrals: { items, counts, pagination } */
+export const getDoctorReferrals = async (filters = {}) => {
+  const response = await apiClient.get('/doctors/referrals', filters)
+  if (!response.success) throw new Error(response.message || 'Failed to fetch referrals')
+  return response.data
+}
+
+/** Move a referral forward (accepted / visited / completed / cancelled) */
+export const updateReferralStatus = async (referralId, status, note = '') => {
+  const response = await apiClient.patch(`/doctors/referrals/${referralId}/status`, { status, note })
+  if (!response.success) throw new Error(response.message || 'Failed to update status')
+  return response.data
+}

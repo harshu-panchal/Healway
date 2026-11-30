@@ -717,3 +717,34 @@ export const getActiveBanners = async () => {
     throw error
   }
 }
+
+// ---------------------------------------------------------------------------
+// Referrals (General Practitioner side)
+// ---------------------------------------------------------------------------
+
+/** Create a referral to a consultant / centre */
+export const createReferral = async (referralData) => {
+  const response = await apiClient.post('/patients/referrals', referralData)
+  if (!response.success) throw new Error(response.message || 'Failed to send referral')
+  return response.data
+}
+
+/** List referrals made by the logged-in GP: { items, counts, pagination } */
+export const getReferrals = async (filters = {}) => {
+  const response = await apiClient.get('/patients/referrals', filters)
+  if (!response.success) throw new Error(response.message || 'Failed to fetch referrals')
+  return response.data
+}
+
+export const getReferralById = async (referralId) => {
+  const response = await apiClient.get(`/patients/referrals/${referralId}`)
+  if (!response.success) throw new Error(response.message || 'Failed to fetch referral')
+  return response.data
+}
+
+/** Cancel a still-pending referral */
+export const cancelReferral = async (referralId, reason = '') => {
+  const response = await apiClient.patch(`/patients/referrals/${referralId}/cancel`, { reason })
+  if (!response.success) throw new Error(response.message || 'Failed to cancel referral')
+  return response.data
+}

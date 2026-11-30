@@ -105,6 +105,8 @@ app.use(
   "/api/patients/upload",
   require("./routes/patient-routes/upload.routes")
 );
+app.use("/api/patients/referrals", require("./routes/patient-routes/referral.routes"));
+app.use("/api/doctors/referrals", require("./routes/doctor-routes/referral.routes"));
 app.use(
   "/api/patients/appointments",
   require("./routes/patient-routes/appointment.routes")

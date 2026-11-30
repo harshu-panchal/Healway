@@ -282,7 +282,7 @@ const PatientSpecialtyDoctors = () => {
                           }}
                           className="h-[40px] px-4 bg-primary text-white font-bold rounded-xl text-[11px] uppercase tracking-wider transition-all duration-300 shadow-lg shadow-primary/20 hover:bg-primary-dark hover:shadow-xl hover:translate-y-[-1px] active:scale-95 flex items-center justify-center gap-1.5"
                         >
-                          <span>Book Now</span>
+                          <span>Refer Now</span>
                           <IoCalendarOutline className="h-3.5 w-3.5" />
                         </button>
                       ) : (

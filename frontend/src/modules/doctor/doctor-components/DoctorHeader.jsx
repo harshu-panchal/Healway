@@ -18,7 +18,7 @@ import RoleSwitcher from '../../../components/RoleSwitcher'
 
 const navItems = [
   { id: 'home', label: 'Dashboard', to: '/doctor/dashboard', Icon: IoHomeOutline },
-  { id: 'appointments', label: 'Appointments', to: '/doctor/appointments', Icon: IoTimeOutline },
+  { id: 'referrals', label: 'Referrals', to: '/doctor/referrals', Icon: IoTimeOutline },
   { id: 'consultations', label: 'Consultations', to: '/doctor/consultations?filter=active', Icon: IoDocumentTextOutline },
   { id: 'patients', label: 'Patients', to: '/doctor/patients', Icon: IoPeopleOutline },
   { id: 'support', label: 'Support', to: '/doctor/support', Icon: IoHelpCircleOutline },

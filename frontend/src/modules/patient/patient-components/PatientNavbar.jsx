@@ -25,6 +25,7 @@ const allNavItems = [
   { id: 'home', label: 'Home', to: '/patient/dashboard', Icon: IoHomeOutline },
   { id: 'announcements', label: 'Announcements', to: '/patient/announcements', Icon: IoMegaphoneOutline },
   { id: 'doctors', label: 'Doctors', to: '/patient/doctors', Icon: IoPeopleOutline },
+  { id: 'referrals', label: 'Referrals', to: '/patient/referrals', Icon: IoReceiptOutline },
   { id: 'support', label: 'Support', to: '/patient/support', Icon: IoHelpCircleOutline },
   { id: 'profile', label: 'Profile', to: '/patient/profile', Icon: IoPersonCircleOutline },
 ]

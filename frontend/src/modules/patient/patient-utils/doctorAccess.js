@@ -8,12 +8,13 @@ export const getDoctorAccessMode = (doctor) => {
   return doctor?.isActive === false ? 'hidden' : 'active'
 }
 
-export const canBookDoctor = (doctor) => getDoctorAccessMode(doctor) === 'active'
+// A provider can receive referrals when active and (if the API says so) allowed to receive them
+export const canBookDoctor = (doctor) => getDoctorAccessMode(doctor) === 'active' && doctor?.canRefer !== false
 
 export const canShowDoctorProfile = (doctor) => getDoctorAccessMode(doctor) !== 'hidden'
 
 export const getDoctorBookingStatusText = (doctor) => (
   canBookDoctor(doctor)
     ? ''
-    : 'Booking disabled by admin'
+    : 'This provider is not accepting referrals right now'
 )

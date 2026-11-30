@@ -558,6 +558,7 @@ const DoctorDashboard = () => {
   // Sidebar navigation items
   const sidebarNavItems = [
     { id: 'home', label: 'Dashboard', to: '/doctor/dashboard', Icon: IoHomeOutline },
+    { id: 'referrals', label: 'Referrals', to: '/doctor/referrals', Icon: IoTimeOutline },
     { id: 'consultations', label: 'Consultations', to: '/doctor/consultations?filter=active', Icon: IoDocumentTextOutline },
     { id: 'patients', label: 'Patients', to: '/doctor/patients', Icon: IoPeopleOutline },
     { id: 'announcements', label: 'Announcements', to: '/doctor/announcements', Icon: IoMegaphoneOutline },
