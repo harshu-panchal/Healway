@@ -2,7 +2,6 @@ const asyncHandler = require('../../middleware/asyncHandler');
 const Appointment = require('../../models/Appointment');
 const Consultation = require('../../models/Consultation');
 const Patient = require('../../models/Patient');
-const WalletTransaction = require('../../models/WalletTransaction');
 
 // GET /api/doctors/dashboard/stats
 exports.getDashboardStats = asyncHandler(async (req, res) => {
@@ -47,46 +46,10 @@ exports.getDashboardStats = asyncHandler(async (req, res) => {
     }),
     Consultation.countDocuments({ doctorId: doctorObjectId, status: 'completed' }),
     Appointment.distinct('patientId', { doctorId: doctorObjectId }).then(ids => ids.length),
-    WalletTransaction.aggregate([
-      { $match: { userId: doctorObjectId, userType: 'doctor', type: 'earning', status: 'completed' } },
-      { $group: { _id: null, total: { $sum: '$amount' } } },
-    ]).then(result => result[0]?.total || 0),
-    WalletTransaction.aggregate([
-      {
-        $match: {
-          userId: doctorObjectId,
-          userType: 'doctor',
-          type: 'earning',
-          status: 'completed',
-          createdAt: { $gte: today },
-        },
-      },
-      { $group: { _id: null, total: { $sum: '$amount' } } },
-    ]).then(result => result[0]?.total || 0),
-    WalletTransaction.aggregate([
-      {
-        $match: {
-          userId: doctorObjectId,
-          userType: 'doctor',
-          type: 'earning',
-          status: 'completed',
-          createdAt: { $gte: currentMonthStart },
-        },
-      },
-      { $group: { _id: null, total: { $sum: '$amount' } } },
-    ]).then(result => result[0]?.total || 0),
-    WalletTransaction.aggregate([
-      {
-        $match: {
-          userId: doctorObjectId,
-          userType: 'doctor',
-          type: 'earning',
-          status: 'completed',
-          createdAt: { $gte: lastMonthStart, $lte: lastMonthEnd },
-        },
-      },
-      { $group: { _id: null, total: { $sum: '$amount' } } },
-    ]).then(result => result[0]?.total || 0),
+    Promise.resolve(0),
+    Promise.resolve(0),
+    Promise.resolve(0),
+    Promise.resolve(0),
     Consultation.countDocuments({
       doctorId: doctorObjectId,
       status: 'completed',

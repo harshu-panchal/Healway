@@ -389,137 +389,7 @@ const createAppointmentNotification = async ({ userId, userType, appointment, ev
   });
 };
 
-/**
- * Create notification for prescription events
- */
-const createPrescriptionNotification = async ({ userId, userType, prescription, doctor, patient }) => {
-  const title = 'New Prescription';
-  const doctorName = doctor
-    ? `Dr. ${doctor.firstName} ${doctor.lastName || ''}`.trim()
-    : 'Doctor';
-  const message = userType === 'patient'
-    ? `Prescription received from ${doctorName}`
-    : `Prescription created for ${patient.firstName} ${patient.lastName || ''}`;
 
-  let user = null;
-  if (userType === 'patient' && patient) {
-    user = patient;
-  }
-
-  return createNotification({
-    userId,
-    userType,
-    type: 'prescription',
-    title,
-    message,
-    data: {
-      prescriptionId: prescription._id || prescription.id,
-      consultationId: prescription.consultationId,
-      doctorName,
-    },
-    priority: 'high',
-    actionUrl: userType === 'patient' ? '/patient/prescriptions' : '/doctor/consultations',
-    icon: 'prescription',
-    sendEmail: userType === 'patient',
-    user,
-  });
-};
-
-/**
- * Create notification for wallet events
- */
-const createWalletNotification = async ({ userId, userType, amount, eventType, withdrawal = null, sendEmail = false }) => {
-  let title, message, priority, actionUrl;
-
-  switch (eventType) {
-    case 'credited':
-      title = 'Wallet Credited';
-      message = `₹${amount} has been credited to your wallet`;
-      priority = 'high';
-      actionUrl = '/doctor/wallet';
-      break;
-    case 'payment_received':
-      title = 'Payment Received';
-      message = `₹${amount} has been credited to your wallet from patient payment`;
-      priority = 'high';
-      actionUrl = '/doctor/wallet';
-      break;
-    case 'withdrawal_requested':
-      title = 'Withdrawal Requested';
-      message = `Withdrawal request of ₹${amount} has been submitted`;
-      priority = 'medium';
-      actionUrl = '/doctor/wallet';
-      break;
-    case 'withdrawal_approved':
-      title = 'Withdrawal Approved';
-      const adminNameApproved = withdrawal?.adminName || 'Admin';
-      const withdrawalIdApproved = withdrawal?._id || withdrawal?.id || 'N/A';
-      let approvedMessage = `Your withdrawal request of ₹${amount} has been approved by ${adminNameApproved}`;
-      if (withdrawal?.adminNote) {
-        approvedMessage += `. Admin Note: ${withdrawal.adminNote}`;
-      }
-      approvedMessage += `. Withdrawal ID: ${withdrawalIdApproved}`;
-      message = approvedMessage;
-      priority = 'high';
-      actionUrl = '/doctor/wallet';
-      break;
-    case 'withdrawal_paid':
-      title = 'Payment Processed';
-      const adminNamePaid = withdrawal?.adminName || 'Admin';
-      const withdrawalIdPaid = withdrawal?._id || withdrawal?.id || 'N/A';
-      const payoutMethod = withdrawal?.payoutMethod?.type || withdrawal?.payoutMethod || 'N/A';
-      let paidMessage = `Your withdrawal request of ₹${amount} has been processed and payment has been sent by ${adminNamePaid}`;
-      if (withdrawal?.payoutReference) {
-        paidMessage += `. Payout Reference: ${withdrawal.payoutReference}`;
-      }
-      paidMessage += `. Payment Method: ${payoutMethod}`;
-      paidMessage += `. Withdrawal ID: ${withdrawalIdPaid}`;
-      message = paidMessage;
-      priority = 'high';
-      actionUrl = '/doctor/wallet';
-      break;
-    case 'withdrawal_rejected':
-      title = 'Withdrawal Rejected';
-      const adminNameRejected = withdrawal?.adminName || 'admin';
-      message = `Your withdrawal request of ₹${amount} has been rejected by ${adminNameRejected}${withdrawal?.rejectionReason ? `. Reason: ${withdrawal.rejectionReason}` : ''}`;
-      priority = 'high';
-      actionUrl = '/doctor/wallet';
-      break;
-    default:
-      title = 'Wallet Update';
-      message = 'Your wallet has been updated';
-      priority = 'medium';
-      actionUrl = '/doctor/wallet';
-  }
-
-  const walletNotificationData = {
-    amount,
-    eventType,
-    withdrawalId: withdrawal?._id || withdrawal?.id,
-  };
-
-  if (withdrawal) {
-    if (withdrawal.payoutReference) walletNotificationData.payoutReference = withdrawal.payoutReference;
-    if (withdrawal.rejectionReason) walletNotificationData.rejectionReason = withdrawal.rejectionReason;
-    if (withdrawal.adminName) walletNotificationData.adminName = withdrawal.adminName;
-    if (withdrawal.adminNote) walletNotificationData.adminNote = withdrawal.adminNote;
-    if (withdrawal.payoutMethod) walletNotificationData.payoutMethod = withdrawal.payoutMethod;
-    if (eventType === 'withdrawal_paid' && withdrawal.processedAt) walletNotificationData.processedAt = withdrawal.processedAt;
-  }
-
-  return createNotification({
-    userId,
-    userType,
-    type: 'wallet',
-    title,
-    message,
-    data: walletNotificationData,
-    priority,
-    actionUrl,
-    icon: 'wallet',
-    sendEmail,
-  });
-};
 
 /**
  * Create notification for admin events
@@ -528,21 +398,6 @@ const createAdminNotification = async ({ userId, userType, eventType, data, acti
   let title, message, actionUrl, priority = 'medium';
 
   switch (eventType) {
-    case 'payment_received':
-      title = 'Payment Received';
-      message = `Payment of ₹${data.amount || 0} received from patient`;
-      actionUrl = customActionUrl || '/admin/wallet';
-      priority = 'high';
-      break;
-    case 'withdrawal_requested':
-      const providerName = data.providerName || 'Provider';
-      const providerTypeLabel = 'Doctor';
-      const payoutMethodType = data.payoutMethod?.type || data.payoutMethod || 'N/A';
-      title = 'Withdrawal Request';
-      message = `New withdrawal request of ₹${data.amount || 0} from ${providerTypeLabel} ${providerName} via ${payoutMethodType}`;
-      actionUrl = customActionUrl || '/admin/wallet';
-      priority = 'high';
-      break;
     default:
       title = 'System Update';
       message = 'System update received';
@@ -552,7 +407,7 @@ const createAdminNotification = async ({ userId, userType, eventType, data, acti
   return createNotification({
     userId,
     userType,
-    type: eventType === 'payment_received' || eventType === 'withdrawal_requested' ? 'wallet' : 'system',
+    type: 'system',
     title,
     message,
     data,
@@ -808,33 +663,6 @@ const sendAppointmentCancellationEmail = async ({ patient, doctor, appointment }
   });
 };
 
-/**
- * Send payment confirmation email
- */
-const sendPaymentConfirmationEmail = async ({ patient, amount, appointmentId, transaction }) => {
-  if (!(await isEmailNotificationsEnabled())) return null;
-  if (!patient?.email) return null;
-
-  let paymentAmount = amount;
-  let referenceId = appointmentId || 'N/A';
-
-  if (transaction) {
-    if (!paymentAmount && transaction.amount) paymentAmount = transaction.amount;
-    if (transaction.referenceId) referenceId = transaction.referenceId;
-    else if (transaction._id) referenceId = transaction._id.toString();
-  }
-
-  const patientName = patient.firstName
-    ? `${patient.firstName} ${patient.lastName || ''}`.trim()
-    : 'Patient';
-
-  return sendEmail({
-    to: patient.email,
-    subject: `Payment Confirmed - ₹${paymentAmount} | RefNex`,
-    text: `Hello ${patientName},\n\nYour payment of ₹${paymentAmount} has been confirmed.\n\nReference ID: ${referenceId}\n\nThank you,\nTeam RefNex`,
-    html: `<p>Hello ${patientName},</p><p>Your payment of <strong>₹${paymentAmount}</strong> has been confirmed.</p><p><strong>Reference ID:</strong> ${referenceId}</p><p>Thank you,<br/>Team RefNex</p>`,
-  });
-};
 
 /**
  * Send support ticket notification email to user
@@ -904,81 +732,7 @@ const sendSupportTicketNotification = async ({ user, ticket, userType, isRespons
   }
 };
 
-/**
- * Send withdrawal request confirmation email to provider
- */
-const sendWithdrawalRequestNotification = async ({ provider, withdrawal, providerType }) => {
-  if (!(await isEmailNotificationsEnabled())) return null;
-  if (!provider?.email) return null;
 
-  let providerName = provider.firstName ? `Dr. ${provider.firstName} ${provider.lastName || ''}`.trim() : 'Doctor';
-
-  const withdrawalAmount = withdrawal.amount || 0;
-  const withdrawalId = withdrawal._id || withdrawal.id;
-  const payoutMethodType = withdrawal.payoutMethod?.type || 'N/A';
-
-  return sendEmail({
-    to: provider.email,
-    subject: `Withdrawal Request Submitted - ₹${withdrawalAmount} | RefNex`,
-    text: `Hello ${providerName},\n\nYour withdrawal request has been submitted successfully.\n\nWithdrawal Details:\n- Amount: ₹${withdrawalAmount}\n- Withdrawal ID: ${withdrawalId}\n- Payment Method: ${payoutMethodType}\n- Status: Pending\n\nYour request is under review. You will be notified once it's processed.\n\nThank you,\nTeam RefNex`,
-    html: `<p>Hello ${providerName},</p><p>Your withdrawal request has been submitted successfully.</p><ul><li><strong>Amount:</strong> ₹${withdrawalAmount}</li><li><strong>Withdrawal ID:</strong> ${withdrawalId}</li><li><strong>Payment Method:</strong> ${payoutMethodType}</li><li><strong>Status:</strong> Pending</li></ul><p>Your request is under review. You will be notified once it's processed.</p><p>Thank you,<br/>Team RefNex</p>`,
-  });
-};
-
-/**
- * Send withdrawal status update email to provider
- */
-const sendWithdrawalStatusUpdateEmail = async ({ provider, withdrawal, providerType }) => {
-  if (!(await isEmailNotificationsEnabled())) return null;
-  if (!provider?.email) return null;
-
-  let providerName = provider.firstName ? `Dr. ${provider.firstName} ${provider.lastName || ''}`.trim() : 'Doctor';
-
-  const withdrawalAmount = withdrawal.amount || 0;
-  const withdrawalStatus = withdrawal.status || 'pending';
-  const payoutReference = withdrawal.payoutReference || '';
-  const rejectionReason = withdrawal.rejectionReason || '';
-  const payoutMethod = withdrawal.payoutMethod || {};
-  const payoutMethodType = payoutMethod.type || payoutMethod || 'N/A';
-  const payoutMethodDetails = payoutMethod.details || {};
-
-  let subject = '';
-  let message = '';
-  let htmlMessage = '';
-
-  const adminName = withdrawal?.adminName || 'Admin';
-  const adminNote = withdrawal?.adminNote || '';
-  const withdrawalId = withdrawal._id || withdrawal.id || 'N/A';
-
-  switch (withdrawalStatus) {
-    case 'approved':
-      subject = `Withdrawal Request Approved - ₹${withdrawalAmount} | RefNex`;
-      message = `Hello ${providerName},\n\nYour withdrawal request has been approved by ${adminName}.\n\nWithdrawal Details:\n- Amount: ₹${withdrawalAmount}\n- Withdrawal ID: ${withdrawalId}\n- Status: Approved${adminNote ? `\n- Admin Note: ${adminNote}` : ''}\n\nPayment will be processed shortly.\n\nThank you,\nTeam RefNex`;
-      htmlMessage = `<p>Hello ${providerName},</p><p>Your withdrawal request has been approved by <strong>${adminName}</strong>.</p><ul><li><strong>Amount:</strong> ₹${withdrawalAmount}</li><li><strong>Withdrawal ID:</strong> ${withdrawalId}</li><li><strong>Status:</strong> Approved</li>${adminNote ? `<li><strong>Admin Note:</strong> ${adminNote}</li>` : ''}</ul><p>Payment will be processed shortly.</p><p>Thank you,<br/>Team RefNex</p>`;
-      break;
-    case 'paid':
-      subject = `Withdrawal Payment Processed - ₹${withdrawalAmount} | RefNex`;
-      message = `Hello ${providerName},\n\nYour withdrawal request has been processed and payment has been sent by ${adminName}.\n\nPayment Details:\n- Amount: ₹${withdrawalAmount}\n- Withdrawal ID: ${withdrawalId}${payoutReference ? `\n- Payout Reference: ${payoutReference}` : ''}\n- Payment Method: ${payoutMethodType}\n- Status: Paid\n\nThank you,\nTeam RefNex`;
-      htmlMessage = `<p>Hello ${providerName},</p><p>Your withdrawal request has been processed and payment has been sent by <strong>${adminName}</strong>.</p><ul><li><strong>Amount:</strong> ₹${withdrawalAmount}</li><li><strong>Withdrawal ID:</strong> ${withdrawalId}</li>${payoutReference ? `<li><strong>Payout Reference:</strong> ${payoutReference}</li>` : ''}<li><strong>Payment Method:</strong> ${payoutMethodType}</li><li><strong>Status:</strong> Paid</li></ul><p>Thank you,<br/>Team RefNex</p>`;
-      break;
-    case 'rejected':
-      subject = `Withdrawal Request Rejected - ₹${withdrawalAmount} | RefNex`;
-      message = `Hello ${providerName},\n\nYour withdrawal request has been rejected by ${adminName}.\n\nWithdrawal Details:\n- Amount: ₹${withdrawalAmount}\n- Withdrawal ID: ${withdrawalId}${rejectionReason ? `\n- Reason: ${rejectionReason}` : ''}\n- Status: Rejected\n\nThank you,\nTeam RefNex`;
-      htmlMessage = `<p>Hello ${providerName},</p><p>Your withdrawal request has been rejected by <strong>${adminName}</strong>.</p><ul><li><strong>Amount:</strong> ₹${withdrawalAmount}</li><li><strong>Withdrawal ID:</strong> ${withdrawalId}</li>${rejectionReason ? `<li><strong>Reason:</strong> ${rejectionReason}</li>` : ''}<li><strong>Status:</strong> Rejected</li></ul><p>Thank you,<br/>Team RefNex</p>`;
-      break;
-    default:
-      subject = `Withdrawal Status Update - ₹${withdrawalAmount} | RefNex`;
-      message = `Hello ${providerName},\n\nYour withdrawal request status has been updated.\n\nWithdrawal Details:\n- Amount: ₹${withdrawalAmount}\n- Withdrawal ID: ${withdrawalId}\n- Status: ${withdrawalStatus}\n\nThank you,\nTeam RefNex`;
-      htmlMessage = `<p>Hello ${providerName},</p><p>Your withdrawal request status has been updated.</p><ul><li><strong>Amount:</strong> ₹${withdrawalAmount}</li><li><strong>Withdrawal ID:</strong> ${withdrawalId}</li><li><strong>Status:</strong> ${withdrawalStatus}</li></ul><p>Thank you,<br/>Team RefNex</p>`;
-  }
-
-  return sendEmail({
-    to: provider.email,
-    subject,
-    text: message,
-    html: htmlMessage,
-  });
-};
 
 /**
  * Send support ticket notification email to admin
@@ -1109,8 +863,6 @@ const createSupportTicketNotification = async ({ userId, userType, ticket, event
 module.exports = {
   createNotification,
   createAppointmentNotification,
-  createPrescriptionNotification,
-  createWalletNotification,
   createAdminNotification,
   createSessionNotification,
   sendNotificationEmail,
@@ -1119,9 +871,6 @@ module.exports = {
   sendAppointmentConfirmationEmail,
   sendDoctorAppointmentNotification,
   sendAppointmentCancellationEmail,
-  sendPaymentConfirmationEmail,
-  sendWithdrawalRequestNotification,
-  sendWithdrawalStatusUpdateEmail,
   sendEmail,
   sendRoleApprovalEmail,
   sendSignupAcknowledgementEmail,

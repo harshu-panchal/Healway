@@ -355,71 +355,6 @@ Team RefNex`;
   return null;
 };
 
-const sendAdminWithdrawalRequestEmail = async ({ admin, withdrawal, provider, providerType }) => {
-  if (!admin?.email) return null;
-
-  let providerName = provider?.firstName ? `Dr. ${provider.firstName} ${provider.lastName || ''}`.trim() : 'Doctor';
-  const providerTypeLabel = 'Doctor';
-  const withdrawalAmount = withdrawal?.amount || 0;
-  const withdrawalId = withdrawal?._id || withdrawal?.id;
-  const payoutMethodType = withdrawal?.payoutMethod?.type || 'N/A';
-  const payoutMethodDetails = withdrawal?.payoutMethod?.details || {};
-
-  let payoutDetailsText = '';
-  if (payoutMethodType === 'bank_transfer') {
-    payoutDetailsText = `\nAccount Number: ${payoutMethodDetails.accountNumber || 'N/A'}\nIFSC Code: ${payoutMethodDetails.ifscCode || 'N/A'}\nBank Name: ${payoutMethodDetails.bankName || 'N/A'}\nAccount Holder: ${payoutMethodDetails.accountHolderName || 'N/A'}`;
-  } else if (payoutMethodType === 'upi') {
-    payoutDetailsText = `\nUPI ID: ${payoutMethodDetails.upiId || 'N/A'}`;
-  } else if (payoutMethodType === 'paytm') {
-    payoutDetailsText = `\nPaytm Number: ${payoutMethodDetails.paytmNumber || 'N/A'}`;
-  }
-
-  const providerEmail = provider?.email || 'N/A';
-  const providerPhone = provider?.phone || 'N/A';
-
-  const text = `Hello ${admin.name || 'Admin'},
-
-A new withdrawal request has been submitted:
-
-Provider Type: ${providerTypeLabel}
-Provider Name: ${providerName}
-Provider Email: ${providerEmail}
-Provider Phone: ${providerPhone}
-Withdrawal Amount: ₹${withdrawalAmount}
-Payment Method: ${payoutMethodType}${payoutDetailsText}
-Withdrawal ID: ${withdrawalId}
-Request Date: ${withdrawal?.createdAt ? new Date(withdrawal.createdAt).toLocaleString('en-IN') : 'N/A'}
-
-Please review and process this withdrawal request in the admin panel.
-
-Thank you,
-RefNex Platform`;
-
-  const html = `<p>Hello ${admin.name || 'Admin'},</p>
-<p>A new <strong>withdrawal request</strong> has been submitted:</p>
-<ul>
-  <li><strong>Provider Type:</strong> ${providerTypeLabel}</li>
-  <li><strong>Provider Name:</strong> ${providerName}</li>
-  <li><strong>Provider Email:</strong> ${providerEmail}</li>
-  <li><strong>Provider Phone:</strong> ${providerPhone}</li>
-  <li><strong>Withdrawal Amount:</strong> ₹${withdrawalAmount}</li>
-  <li><strong>Payment Method:</strong> ${payoutMethodType}</li>
-  ${payoutMethodType === 'bank_transfer' ? `<li><strong>Account Number:</strong> ${payoutMethodDetails.accountNumber || 'N/A'}</li><li><strong>IFSC Code:</strong> ${payoutMethodDetails.ifscCode || 'N/A'}</li><li><strong>Bank Name:</strong> ${payoutMethodDetails.bankName || 'N/A'}</li><li><strong>Account Holder:</strong> ${payoutMethodDetails.accountHolderName || 'N/A'}</li>` : ''}
-  ${payoutMethodType === 'upi' ? `<li><strong>UPI ID:</strong> ${payoutMethodDetails.upiId || 'N/A'}</li>` : ''}
-  ${payoutMethodType === 'paytm' ? `<li><strong>Paytm Number:</strong> ${payoutMethodDetails.paytmNumber || 'N/A'}</li>` : ''}
-  <li><strong>Withdrawal ID:</strong> ${withdrawalId}</li>
-  <li><strong>Request Date:</strong> ${withdrawal?.createdAt ? new Date(withdrawal.createdAt).toLocaleString('en-IN') : 'N/A'}</li>
-</ul>
-<p>Please review and process this withdrawal request in the admin panel.</p>
-<p>Thank you,<br/>RefNex Platform</p>`;
-
-  return sendEmail({
-    to: admin.email,
-    subject: `Withdrawal Request - ${providerTypeLabel} ${providerName} | ₹${withdrawalAmount} | RefNex`,
-    text,
-    html,
-  });
-};
 
 const sendAdminPatientRequestEmail = async ({ admin, request, patient }) => {
   if (!admin?.email) return null;
@@ -480,6 +415,5 @@ module.exports = {
   sendPasswordResetOtpEmail,
   sendAppointmentReminderEmail,
   sendPrescriptionEmail,
-  sendAdminWithdrawalRequestEmail,
   sendAdminPatientRequestEmail,
 };

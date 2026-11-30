@@ -13,7 +13,6 @@ const connectDB = require("./config/db");
 const { createCorsOriginChecker } = require("./config/cors");
 const { limiter: rateLimiter } = require("./middleware/rateLimiter");
 const { initializeSocket } = require("./config/socket");
-const { getWorker } = require("./config/mediasoup");
 
 const app = express();
 app.set("trust proxy", 1); // Trust first proxy (required for rate limiter behind proxy)
@@ -44,8 +43,6 @@ app.use(
         "/api/patients/doctors/specialties",
         "/api/patients/doctors",
         "/api/patients/appointments",
-        "/api/patients/prescriptions",
-        "/api/patients/transactions",
         "/api/doctors/notifications",
         "/api/doctors/auth/me",
         "/api/doctors/dashboard/stats",
@@ -53,19 +50,15 @@ app.use(
         "/api/doctors/appointments",
         "/api/doctors/consultations",
         "/api/doctors/patients",
-        "/api/doctors/wallet/balance",
         "/api/admin/notifications",
         "/api/admin/auth/me",
         "/api/admin/dashboard/stats",
         "/api/admin/dashboard/activities",
         "/api/admin/dashboard/charts",
-        "/api/admin/appointments",
         "/api/admin/doctors",
         "/api/admin/users",
         "/api/admin/specialties",
         "/api/admin/services",
-        "/api/admin/wallet",
-        "/api/admin/revenue",
         "/api/admin/announcements",
         "/api/admin/support",
         "/api/admin/settings",
@@ -94,15 +87,6 @@ app.use(rateLimiter); // General rate limiting
 // Connect to database
 connectDB();
 
-// Initialize mediasoup worker
-(async () => {
-  try {
-    await getWorker();
-    console.log("✅ mediasoup worker initialized");
-  } catch (error) {
-    console.error("❌ Failed to initialize mediasoup worker:", error);
-  }
-})();
 
 
 
@@ -132,14 +116,6 @@ app.use(
 app.use(
   "/api/patients/doctors",
   require("./routes/patient-routes/doctor.routes")
-);
-app.use(
-  "/api/patients",
-  require("./routes/patient-routes/prescription.routes")
-);
-app.use(
-  "/api/patients/transactions",
-  require("./routes/patient-routes/transaction.routes")
 );
 app.use(
   "/api/patients/history",
@@ -177,20 +153,9 @@ app.use(
   require("./routes/doctor-routes/consultation.routes")
 );
 app.use(
-  "/api/doctors/prescriptions",
-  require("./routes/doctor-routes/prescription.routes")
-);
-app.use(
   "/api/doctors/appointments",
   require("./routes/doctor-routes/appointment.routes")
 );
-app.use("/api/doctors/queue", require("./routes/doctor-routes/queue.routes"));
-app.use(
-  "/api/doctors/availability",
-  require("./routes/doctor-routes/availability.routes")
-);
-app.use("/api/doctors/slots", require("./routes/doctor-routes/slots.routes"));
-app.use("/api/doctors/wallet", require("./routes/doctor-routes/wallet.routes"));
 app.use(
   "/api/doctors/support",
   require("./routes/doctor-routes/support.routes")
@@ -207,10 +172,6 @@ app.use(
   "/api/doctors/announcements",
   require("./routes/doctor-routes/announcement.routes")
 );
-app.use(
-  "/api/doctors/analytics",
-  require("./routes/doctor-routes/analytics.routes")
-);
 
 
 
@@ -222,14 +183,8 @@ app.use(
   "/api/admin/dashboard",
   require("./routes/admin-routes/dashboard.routes")
 );
-app.use(
-  "/api/admin/appointments",
-  require("./routes/admin-routes/appointment.routes")
-);
 
 
-app.use("/api/admin/wallet", require("./routes/admin-routes/wallet.routes"));
-app.use("/api/admin/revenue", require("./routes/admin-routes/revenue.routes"));
 app.use(
   "/api/admin/settings",
   require("./routes/admin-routes/settings.routes")
