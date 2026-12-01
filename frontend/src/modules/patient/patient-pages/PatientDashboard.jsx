@@ -13,7 +13,7 @@ import PageLoader from '../../../components/PageLoader'
 const STAT_ORDER = ['pending', 'accepted', 'visited', 'completed']
 const STAT_DOT = { pending: 'bg-amber-500', accepted: 'bg-blue-500', visited: 'bg-indigo-500', completed: 'bg-emerald-500' }
 
-/** Swipeable carousel: first slide is the welcome card, followed by the admin managed banners. */
+/** Swipeable carousel: the admin managed banners first, then the welcome card as the last slide. */
 const HeroCarousel = ({ banners = [], children }) => {
   const navigate = useNavigate()
   const trackRef = useRef(null)
@@ -60,7 +60,6 @@ const HeroCarousel = ({ banners = [], children }) => {
         onScroll={onScroll}
         className="flex snap-x snap-mandatory overflow-x-auto scroll-smooth rounded-3xl shadow-lg [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
       >
-        {children}
         {banners.map((b, i) => (
           <div
             key={b._id || i}
@@ -75,6 +74,7 @@ const HeroCarousel = ({ banners = [], children }) => {
             )}
           </div>
         ))}
+        {children}
       </div>
 
       {count > 1 && (
@@ -138,9 +138,9 @@ const PatientDashboard = () => {
 
   return (
     <div className="space-y-6 lg:space-y-8">
-      {/* Welcome card + admin banners in one swipeable carousel */}
+      {/* Admin banners, then the welcome card, in one swipeable carousel */}
       <HeroCarousel banners={banners}>
-      <div className="relative min-w-full snap-start overflow-hidden bg-gradient-to-br from-secondary-dark via-secondary to-secondary-light p-6 pb-10 text-white sm:p-8 sm:pb-10">
+      <div className="relative min-w-full snap-start overflow-hidden bg-gradient-to-br from-secondary-dark via-secondary to-secondary-light p-6 pb-10 text-white sm:px-16 sm:py-8 sm:pb-10">
         <div className="pointer-events-none absolute -right-16 -top-16 h-64 w-64 rounded-full bg-primary/25 blur-3xl" />
         <div className="pointer-events-none absolute -bottom-20 left-1/3 h-56 w-56 rounded-full bg-white/10 blur-3xl" />
         <div className="relative flex flex-col gap-6 md:flex-row md:items-center md:justify-between">
