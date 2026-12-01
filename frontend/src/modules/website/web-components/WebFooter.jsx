@@ -153,21 +153,19 @@ const WebFooter = () => {
   ]
 
   return (
-    <footer className="relative overflow-hidden bg-gradient-to-b from-slate-900 via-slate-900 to-slate-950 text-white">
+    <footer className="relative overflow-hidden bg-gradient-to-b from-secondary via-secondary to-secondary-dark text-white">
       <div className="absolute inset-0 opacity-10">
         <div className="absolute top-0 right-0 h-96 w-96 rounded-full bg-primary blur-3xl" />
-        <div className="absolute bottom-0 left-0 h-96 w-96 rounded-full bg-[#10b981] blur-3xl" />
+        <div className="absolute bottom-0 left-0 h-96 w-96 rounded-full bg-primary blur-3xl" />
       </div>
 
       <div className="relative z-10 mx-auto max-w-7xl px-4 pt-12 pb-8 sm:px-6 lg:px-8">
         <div className="mb-10 grid grid-cols-1 gap-8 md:grid-cols-2 lg:grid-cols-5 lg:gap-12">
           <div className="space-y-4 lg:col-span-2">
             <div className="mb-4 flex min-h-[56px] items-center">
-              <img
-                src={footerSettings.brandImage || logoSrc}
-                alt={appName}
-                className={`w-auto object-contain ${footerSettings.brandImage ? 'max-h-16' : 'h-10 brightness-0 invert filter'}`}
-              />
+              <span className="inline-flex rounded-2xl bg-white px-4 py-2 shadow-lg">
+                <img src={logoSrc} alt={appName} className="h-10 w-auto object-contain" />
+              </span>
             </div>
             <p className="max-w-sm text-sm leading-relaxed text-slate-300">
               {footerSettings.description || defaultFooterSettings.description}

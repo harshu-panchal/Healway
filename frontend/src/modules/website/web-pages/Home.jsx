@@ -12,6 +12,7 @@ import {
   IoSearchOutline,
   IoSendOutline,
   IoPulseOutline,
+  IoAddOutline,
   IoRibbonOutline,
 } from 'react-icons/io5'
 import { FaUserMd, FaStethoscope, FaXRay, FaHospitalUser } from 'react-icons/fa'
@@ -22,6 +23,7 @@ import slideRefer from '../../../assets/images/img6.png'
 import slideTrack from '../../../assets/images/img2.png'
 import slideNetwork from '../../../assets/images/img4.png'
 import slideGrow from '../../../assets/images/img3.png'
+import slideGrow2 from '../../../assets/images/img6.png'
 
 const fadeUp = {
   initial: { opacity: 0, y: 24 },
@@ -33,7 +35,7 @@ const fadeUp = {
 const heroSlides = [
   {
     image: slideRefer,
-    headline: ['The Future of', 'Doctor Referrals'],
+    headline: ['Smarter Referrals.', 'Better Patient Care.'],
     text: 'connects general practitioners with consultants, Sonography, X-ray and MRI centres. Refer a patient in seconds and follow the outcome.',
   },
   {
@@ -100,11 +102,18 @@ const HeroBanner = ({ appName, onJoin, onHow }) => {
         {heroSlides.map((slide, i) => (
           <div
             key={slide.headline.join(' ')}
-            className="relative min-w-full snap-start overflow-hidden bg-gradient-to-br from-[#f1faf3] via-white to-[#eaf1fa]"
+            className="relative min-w-full snap-start overflow-hidden bg-gradient-to-br from-primary/15 via-white to-secondary/10"
           >
-            {/* Background image */}
+            <div className="pointer-events-none absolute -right-32 -top-24 h-[28rem] w-[28rem] rounded-full bg-primary/15 blur-2xl" />
+            <div className="pointer-events-none absolute -bottom-40 left-1/4 h-80 w-[40rem] rounded-[50%] bg-secondary/10 blur-2xl" />
             <div
-              className="pointer-events-none absolute inset-0 bg-contain bg-[position:90%_center] bg-no-repeat opacity-30 lg:opacity-100"
+              className="pointer-events-none absolute right-10 top-24 hidden h-20 w-28 opacity-60 lg:block"
+              style={{ backgroundImage: 'radial-gradient(circle, rgb(27 154 47 / 0.5) 2px, transparent 2px)', backgroundSize: '14px 14px' }}
+            />
+            {/* Background image */}
+            <div className="pointer-events-none absolute right-[4%] top-1/2 hidden h-[26rem] w-[26rem] -translate-y-1/2 rounded-full bg-white/70 shadow-[0_0_80px_rgba(27,154,47,0.18)] lg:block xl:h-[30rem] xl:w-[30rem]" />
+            <div
+              className="pointer-events-none absolute inset-0 bg-contain bg-[position:88%_center] bg-no-repeat opacity-25 lg:opacity-100 lg:[background-size:48%]"
               style={{ backgroundImage: `url(${slide.image})` }}
             />
             <div className="pointer-events-none absolute inset-0 bg-gradient-to-r from-white via-white/80 to-transparent lg:via-white/40" />
@@ -118,11 +127,13 @@ const HeroBanner = ({ appName, onJoin, onHow }) => {
                 )}
                 {i === 0 ? (
                   <h1 className="text-4xl font-bold leading-tight text-secondary sm:text-5xl lg:text-6xl">
-                    {slide.headline[0]} <span className="text-primary">{slide.headline[1]}</span>
+                    {slide.headline[0]}
+                    <span className="block text-primary">{slide.headline[1]}</span>
                   </h1>
                 ) : (
                   <h2 className="text-4xl font-bold leading-tight text-secondary sm:text-5xl lg:text-6xl">
-                    {slide.headline[0]} <span className="text-primary">{slide.headline[1]}</span>
+                    {slide.headline[0]}
+                    <span className="block text-primary">{slide.headline[1]}</span>
                   </h2>
                 )}
                 <p className="text-lg text-slate-600 sm:text-xl">
@@ -161,7 +172,10 @@ const HeroBanner = ({ appName, onJoin, onHow }) => {
                   See how it works <IoChevronDownOutline />
                 </button>
               </div>
-              <div className="absolute bottom-24 right-8 hidden items-center gap-3 rounded-2xl bg-white/95 px-4 py-3 shadow-xl ring-1 ring-primary/10 lg:flex xl:right-16">
+              <div className="absolute right-[6%] top-24 hidden h-14 w-14 items-center justify-center rounded-2xl bg-white text-3xl text-primary shadow-xl ring-1 ring-primary/10 lg:flex">
+                <IoAddOutline />
+              </div>
+              <div className="absolute bottom-28 right-[4%] hidden items-center gap-3 rounded-2xl bg-white/95 px-4 py-3 shadow-xl ring-1 ring-primary/10 lg:flex">
                 <span className="flex h-9 w-9 items-center justify-center rounded-full bg-primary text-lg text-white">
                   <IoCheckmarkCircleOutline />
                 </span>
@@ -278,10 +292,8 @@ const Home = () => {
         />
         <div className="relative mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
           <motion.div {...fadeUp} className="mb-12 text-center">
-            <span className="inline-flex items-center gap-2 rounded-full bg-primary/10 px-4 py-1.5 text-sm font-semibold text-primary">
-              <FaHospitalUser /> Referral Services
-            </span>
-            <h2 className="mt-4 text-3xl font-bold text-secondary md:text-4xl">Refer to the right place</h2>
+            <span className="text-xs font-bold uppercase tracking-[0.25em] text-primary">Our services</span>
+            <h2 className="mt-2 text-3xl font-bold text-secondary md:text-4xl">Refer to the right place</h2>
             <p className="mt-3 text-slate-600">One app for every referral your patients need.</p>
             <div className="mx-auto mt-4 h-1 w-16 rounded-full bg-primary" />
           </motion.div>
@@ -324,30 +336,25 @@ const Home = () => {
             <p className="mt-3 text-slate-600">Three simple steps from consultation room to the right specialist.</p>
             <div className="mx-auto mt-4 h-1 w-16 rounded-full bg-primary" />
           </motion.div>
-          <div className="relative grid gap-6 md:grid-cols-3">
+          <motion.div {...fadeUp} className="relative grid divide-y divide-primary/10 overflow-hidden rounded-3xl bg-gradient-to-br from-white via-primary/5 to-secondary/5 shadow-lg ring-1 ring-primary/10 md:grid-cols-3 md:divide-x md:divide-y-0">
             {steps.map(({ icon: Icon, title, text }, i) => (
-              <motion.div
-                key={title}
-                {...fadeUp}
-                transition={{ duration: 0.5, delay: i * 0.1 }}
-                className="relative rounded-3xl bg-gradient-to-br from-white to-primary/5 p-7 shadow-sm ring-1 ring-primary/10 transition hover:-translate-y-1 hover:shadow-xl"
-              >
-                <div className="mb-5 flex items-center gap-4">
-                  <span className="flex h-11 w-11 items-center justify-center rounded-full bg-primary text-lg font-bold text-white shadow-md">{i + 1}</span>
-                  <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-secondary/10 text-2xl text-secondary">
-                    <Icon />
-                  </span>
+              <div key={title} className="relative flex gap-4 p-7 md:p-8">
+                <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-primary text-lg font-bold text-white shadow-md">{i + 1}</span>
+                <div>
+                  <div className="flex items-center gap-2">
+                    <h3 className="text-lg font-bold text-secondary">{title}</h3>
+                    <Icon className="text-xl text-primary" />
+                  </div>
+                  <p className="mt-2 text-sm leading-relaxed text-slate-600">{text}</p>
                 </div>
-                <h3 className="text-lg font-bold text-secondary">{title}</h3>
-                <p className="mt-2 text-sm leading-relaxed text-slate-600">{text}</p>
                 {i < steps.length - 1 && (
-                  <span className="absolute -right-5 top-1/2 z-10 hidden h-9 w-9 -translate-y-1/2 items-center justify-center rounded-full bg-white text-primary shadow-md ring-1 ring-primary/20 md:flex">
+                  <span className="absolute -right-4 top-1/2 z-10 hidden h-8 w-8 -translate-y-1/2 items-center justify-center rounded-full bg-white text-primary shadow-md ring-1 ring-primary/20 md:flex">
                     <IoArrowForwardOutline />
                   </span>
                 )}
-              </motion.div>
+              </div>
             ))}
-          </div>
+          </motion.div>
         </div>
       </section>
 
@@ -355,10 +362,10 @@ const Home = () => {
       <section id="gp" className="bg-gradient-to-b from-white via-primary/5 to-white py-16 md:py-20">
         <div className="mx-auto grid max-w-7xl gap-6 px-4 sm:px-6 lg:grid-cols-2 lg:px-8">
           <motion.div {...fadeUp} className="relative overflow-hidden rounded-3xl border border-primary/20 bg-gradient-to-br from-primary/15 via-primary/5 to-white p-8 md:p-10">
-            <FaStethoscope className="pointer-events-none absolute -bottom-6 -right-4 text-[11rem] text-primary/10" />
+            <img src={slideGrow2} alt="" className="pointer-events-none absolute -bottom-2 -right-4 hidden w-64 opacity-90 sm:block" />
             <span className="mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-primary text-2xl text-white shadow-lg"><FaStethoscope /></span>
             <h3 className="text-2xl font-bold text-secondary">For General Practitioners</h3>
-            <ul className="relative mt-5 space-y-3">
+            <ul className="relative mt-5 space-y-3 sm:max-w-[60%]">
               {gpPoints.map((p) => (
                 <li key={p} className="flex gap-2 text-slate-700"><IoCheckmarkCircleOutline className="mt-0.5 shrink-0 text-xl text-primary" />{p}</li>
               ))}
@@ -393,22 +400,17 @@ const Home = () => {
             <h2 className="text-3xl font-bold text-secondary md:text-4xl">Built for busy clinics</h2>
             <div className="mx-auto mt-4 h-1 w-16 rounded-full bg-primary" />
           </motion.div>
-          <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
-            {features.map(({ icon: Icon, title, text }, i) => (
-              <motion.div
-                key={title}
-                {...fadeUp}
-                transition={{ duration: 0.5, delay: i * 0.08 }}
-                className="group rounded-3xl bg-white p-6 text-center shadow-sm ring-1 ring-slate-100 transition hover:-translate-y-1 hover:shadow-xl hover:ring-primary/30"
-              >
-                <span className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-full bg-gradient-to-br from-primary/20 to-secondary/10 text-3xl text-primary ring-8 ring-primary/5 transition group-hover:scale-105">
+          <motion.div {...fadeUp} className="grid divide-y divide-primary/10 overflow-hidden rounded-3xl bg-white shadow-lg ring-1 ring-primary/10 sm:grid-cols-2 sm:divide-y-0 lg:grid-cols-4 lg:divide-x">
+            {features.map(({ icon: Icon, title, text }) => (
+              <div key={title} className="flex flex-col items-center p-7 text-center">
+                <span className="mb-3 flex h-14 w-14 items-center justify-center rounded-full bg-gradient-to-br from-primary/20 to-secondary/10 text-2xl text-primary ring-8 ring-primary/5">
                   <Icon />
                 </span>
                 <h3 className="font-bold text-secondary">{title}</h3>
                 <p className="mt-1 text-sm text-slate-600">{text}</p>
-              </motion.div>
+              </div>
             ))}
-          </div>
+          </motion.div>
         </div>
       </section>
 
