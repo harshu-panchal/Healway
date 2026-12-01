@@ -284,7 +284,7 @@ const Home = () => {
       <HeroBanner appName={appName} onJoin={join} onHow={() => scrollTo('#how')} />
 
       {/* Refer to */}
-      <section className="relative overflow-hidden bg-gradient-to-b from-white via-primary/5 to-white py-16 md:py-24">
+      <section className="relative overflow-hidden bg-gradient-to-b from-white via-primary/5 to-white py-10 md:py-14">
         <div className="pointer-events-none absolute -left-24 top-10 h-72 w-72 rounded-full bg-primary/15 blur-3xl" />
         <div className="pointer-events-none absolute -right-24 bottom-0 h-72 w-72 rounded-full bg-secondary/10 blur-3xl" />
         <div
@@ -292,7 +292,7 @@ const Home = () => {
           style={{ backgroundImage: 'radial-gradient(circle, rgb(34 160 60 / 0.45) 2px, transparent 2px)', backgroundSize: '16px 16px' }}
         />
         <div className="relative mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-          <motion.div {...fadeUp} className="mb-12 text-center">
+          <motion.div {...fadeUp} className="mb-8 text-center">
             <span className="text-xs font-bold uppercase tracking-[0.25em] text-primary">Our services</span>
             <h2 className="mt-2 text-3xl font-bold text-secondary md:text-4xl">Refer to the right place</h2>
             <p className="mt-3 text-slate-600">One app for every referral your patients need.</p>
@@ -327,11 +327,11 @@ const Home = () => {
       </section>
 
       {/* How it works */}
-      <section id="how" className="relative overflow-hidden bg-white py-16 md:py-24">
+      <section id="how" className="relative overflow-hidden bg-white py-10 md:py-14">
         <div className="pointer-events-none absolute -right-24 top-0 h-72 w-72 rounded-full bg-secondary/10 blur-3xl" />
         <div className="pointer-events-none absolute -left-24 bottom-0 h-72 w-72 rounded-full bg-primary/10 blur-3xl" />
         <div className="relative mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-          <motion.div {...fadeUp} className="mb-12 text-center">
+          <motion.div {...fadeUp} className="mb-8 text-center">
             <span className="text-xs font-bold uppercase tracking-[0.2em] text-primary">Simple process</span>
             <h2 className="mt-2 text-3xl font-bold text-secondary md:text-4xl">How {appName} works</h2>
             <p className="mt-3 text-slate-600">Three simple steps from consultation room to the right specialist.</p>
@@ -360,7 +360,7 @@ const Home = () => {
       </section>
 
       {/* Audiences */}
-      <section id="gp" className="bg-gradient-to-b from-white via-primary/5 to-white py-16 md:py-24">
+      <section id="gp" className="bg-gradient-to-b from-white via-primary/5 to-white py-10 md:py-14">
         <div className="mx-auto grid max-w-7xl gap-6 px-4 sm:px-6 lg:grid-cols-2 lg:px-8">
           <motion.div {...fadeUp} className="relative overflow-hidden rounded-3xl border border-primary/20 bg-gradient-to-br from-primary/15 via-primary/5 to-white p-8 md:p-10">
             <img src={slideGrow2} alt="" className="pointer-events-none absolute -bottom-2 -right-4 hidden w-64 opacity-90 sm:block" />
@@ -394,10 +394,10 @@ const Home = () => {
       </section>
 
       {/* Features */}
-      <section className="relative overflow-hidden bg-gradient-to-br from-primary/10 via-white to-secondary/10 py-16 md:py-24">
+      <section className="relative overflow-hidden bg-gradient-to-br from-primary/10 via-white to-secondary/10 py-10 md:py-14">
         <div className="pointer-events-none absolute left-1/3 -top-20 h-64 w-64 rounded-full bg-primary/10 blur-3xl" />
         <div className="relative mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-          <motion.div {...fadeUp} className="mb-12 text-center">
+          <motion.div {...fadeUp} className="mb-8 text-center">
             <span className="text-xs font-bold uppercase tracking-[0.25em] text-primary">Why {appName}</span>
             <h2 className="mt-2 text-3xl font-bold text-secondary md:text-4xl">Built for busy clinics</h2>
             <div className="mx-auto mt-4 h-1 w-16 rounded-full bg-primary" />
@@ -417,7 +417,7 @@ const Home = () => {
       </section>
 
       {/* CTA */}
-      <section className="bg-white px-4 pb-16 sm:px-6 md:pb-24 lg:px-8">
+      <section className="bg-white px-4 pb-10 sm:px-6 md:pb-14 lg:px-8">
         <motion.div
           {...fadeUp}
           className="relative mx-auto flex max-w-7xl flex-col items-center justify-between gap-6 overflow-hidden rounded-3xl bg-gradient-to-r from-secondary via-secondary to-primary px-8 py-10 text-center md:flex-row md:px-12 md:text-left"
