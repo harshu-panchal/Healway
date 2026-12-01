@@ -53,6 +53,12 @@ const heroSlides = [
   },
 ]
 
+const trustBadges = [
+  { icon: IoRibbonOutline, label: 'Trusted by healthcare professionals' },
+  { icon: IoSendOutline, label: 'Fast & easy referrals' },
+  { icon: IoShieldCheckmarkOutline, label: 'Secure & reliable' },
+]
+
 const HeroBanner = ({ appName, onJoin, onHow }) => {
   const trackRef = useRef(null)
   const [index, setIndex] = useState(0)
@@ -138,12 +144,32 @@ const HeroBanner = ({ appName, onJoin, onHow }) => {
                     <IoArrowForwardOutline />
                   </button>
                 </div>
+                <div className="flex flex-wrap gap-x-6 gap-y-3 pt-1">
+                  {trustBadges.map(({ icon: Icon, label }) => (
+                    <span key={label} className="flex items-center gap-2 text-xs font-semibold text-secondary sm:text-sm">
+                      <span className="flex h-8 w-8 items-center justify-center rounded-full bg-primary/10 text-base text-primary">
+                        <Icon />
+                      </span>
+                      {label}
+                    </span>
+                  ))}
+                </div>
                 <button
                   onClick={onHow}
                   className="flex items-center gap-1 text-sm font-semibold text-slate-500 hover:text-primary"
                 >
                   See how it works <IoChevronDownOutline />
                 </button>
+              </div>
+              <div className="absolute bottom-24 right-8 hidden items-center gap-3 rounded-2xl bg-white/95 px-4 py-3 shadow-xl ring-1 ring-primary/10 lg:flex xl:right-16">
+                <span className="flex h-9 w-9 items-center justify-center rounded-full bg-primary text-lg text-white">
+                  <IoCheckmarkCircleOutline />
+                </span>
+                <span className="text-sm font-semibold leading-tight text-secondary">
+                  Referral Sent
+                  <br />
+                  <span className="text-primary">Successfully</span>
+                </span>
               </div>
             </div>
           </div>
@@ -288,20 +314,37 @@ const Home = () => {
       </section>
 
       {/* How it works */}
-      <section id="how" className="relative overflow-hidden bg-gradient-to-br from-secondary/10 via-slate-50 to-primary/10 py-16 md:py-20">
-        <div className="pointer-events-none absolute -right-24 bottom-0 h-72 w-72 rounded-full bg-secondary/10 blur-3xl" />
-        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-          <motion.div {...fadeUp} className="mb-12 text-center">
-            <h2 className="text-3xl font-bold text-secondary md:text-4xl">How {appName} works</h2>
+      <section id="how" className="relative overflow-hidden bg-white py-16 md:py-24">
+        <div className="pointer-events-none absolute -right-24 top-0 h-72 w-72 rounded-full bg-secondary/10 blur-3xl" />
+        <div className="pointer-events-none absolute -left-24 bottom-0 h-72 w-72 rounded-full bg-primary/10 blur-3xl" />
+        <div className="relative mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+          <motion.div {...fadeUp} className="mb-14 text-center">
+            <span className="text-xs font-bold uppercase tracking-[0.2em] text-primary">Simple process</span>
+            <h2 className="mt-2 text-3xl font-bold text-secondary md:text-4xl">How {appName} works</h2>
             <p className="mt-3 text-slate-600">Three simple steps from consultation room to the right specialist.</p>
+            <div className="mx-auto mt-4 h-1 w-16 rounded-full bg-primary" />
           </motion.div>
-          <div className="grid gap-8 md:grid-cols-3">
+          <div className="relative grid gap-6 md:grid-cols-3">
             {steps.map(({ icon: Icon, title, text }, i) => (
-              <motion.div key={title} {...fadeUp} transition={{ duration: 0.5, delay: i * 0.1 }} className="relative rounded-2xl bg-gradient-to-br from-white to-primary/5 p-7 shadow-sm ring-1 ring-slate-100">
-                <span className="absolute -top-4 left-7 flex h-9 w-9 items-center justify-center rounded-full bg-primary text-sm font-bold text-white shadow">{i + 1}</span>
-                <Icon className="mb-4 mt-2 text-3xl text-secondary" />
+              <motion.div
+                key={title}
+                {...fadeUp}
+                transition={{ duration: 0.5, delay: i * 0.1 }}
+                className="relative rounded-3xl bg-gradient-to-br from-white to-primary/5 p-7 shadow-sm ring-1 ring-primary/10 transition hover:-translate-y-1 hover:shadow-xl"
+              >
+                <div className="mb-5 flex items-center gap-4">
+                  <span className="flex h-11 w-11 items-center justify-center rounded-full bg-primary text-lg font-bold text-white shadow-md">{i + 1}</span>
+                  <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-secondary/10 text-2xl text-secondary">
+                    <Icon />
+                  </span>
+                </div>
                 <h3 className="text-lg font-bold text-secondary">{title}</h3>
                 <p className="mt-2 text-sm leading-relaxed text-slate-600">{text}</p>
+                {i < steps.length - 1 && (
+                  <span className="absolute -right-5 top-1/2 z-10 hidden h-9 w-9 -translate-y-1/2 items-center justify-center rounded-full bg-white text-primary shadow-md ring-1 ring-primary/20 md:flex">
+                    <IoArrowForwardOutline />
+                  </span>
+                )}
               </motion.div>
             ))}
           </div>
@@ -309,30 +352,33 @@ const Home = () => {
       </section>
 
       {/* Audiences */}
-      <section id="gp" className="bg-gradient-to-b from-white via-white to-secondary/5 py-16 md:py-20">
-        <div className="mx-auto grid max-w-7xl gap-8 px-4 sm:px-6 lg:grid-cols-2 lg:px-8">
-          <motion.div {...fadeUp} className="rounded-3xl border border-primary/20 bg-primary/5 p-8">
-            <FaStethoscope className="mb-4 text-3xl text-primary" />
+      <section id="gp" className="bg-gradient-to-b from-white via-primary/5 to-white py-16 md:py-20">
+        <div className="mx-auto grid max-w-7xl gap-6 px-4 sm:px-6 lg:grid-cols-2 lg:px-8">
+          <motion.div {...fadeUp} className="relative overflow-hidden rounded-3xl border border-primary/20 bg-gradient-to-br from-primary/15 via-primary/5 to-white p-8 md:p-10">
+            <FaStethoscope className="pointer-events-none absolute -bottom-6 -right-4 text-[11rem] text-primary/10" />
+            <span className="mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-primary text-2xl text-white shadow-lg"><FaStethoscope /></span>
             <h3 className="text-2xl font-bold text-secondary">For General Practitioners</h3>
-            <ul className="mt-5 space-y-3">
+            <ul className="relative mt-5 space-y-3">
               {gpPoints.map((p) => (
                 <li key={p} className="flex gap-2 text-slate-700"><IoCheckmarkCircleOutline className="mt-0.5 shrink-0 text-xl text-primary" />{p}</li>
               ))}
             </ul>
-            <button onClick={() => join('patient')} className="mt-7 flex items-center gap-2 rounded-xl bg-primary px-6 py-3 font-semibold text-white transition hover:bg-primary-dark">
+            <button onClick={() => join('patient')} className="relative mt-8 flex items-center gap-2 rounded-xl bg-primary px-6 py-3 font-semibold text-white shadow-lg transition hover:bg-primary-dark">
               Join as GP <IoArrowForwardOutline />
             </button>
           </motion.div>
 
-          <motion.div {...fadeUp} id="consultants" transition={{ duration: 0.5, delay: 0.1 }} className="rounded-3xl bg-secondary p-8 text-white">
-            <FaUserMd className="mb-4 text-3xl text-primary-lighter" />
-            <h3 className="text-2xl font-bold">For Consultants & Centres</h3>
-            <ul className="mt-5 space-y-3">
+          <motion.div {...fadeUp} id="consultants" transition={{ duration: 0.5, delay: 0.1 }} className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-secondary via-secondary to-secondary-light p-8 text-white md:p-10">
+            <FaHospitalUser className="pointer-events-none absolute -bottom-6 -right-4 text-[11rem] text-white/10" />
+            <div className="pointer-events-none absolute -right-16 -top-16 h-52 w-52 rounded-full bg-primary/30 blur-3xl" />
+            <span className="relative mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-white/15 text-2xl text-primary-lighter ring-1 ring-white/20"><FaUserMd /></span>
+            <h3 className="relative text-2xl font-bold">For Consultants &amp; Centres</h3>
+            <ul className="relative mt-5 space-y-3">
               {consultantPoints.map((p) => (
                 <li key={p} className="flex gap-2 text-white/90"><IoCheckmarkCircleOutline className="mt-0.5 shrink-0 text-xl text-primary-lighter" />{p}</li>
               ))}
             </ul>
-            <button onClick={() => join('doctor')} className="mt-7 flex items-center gap-2 rounded-xl bg-white px-6 py-3 font-semibold text-secondary transition hover:bg-slate-100">
+            <button onClick={() => join('doctor')} className="relative mt-8 flex items-center gap-2 rounded-xl bg-white px-6 py-3 font-semibold text-secondary shadow-lg transition hover:bg-slate-100">
               Join as Consultant <IoArrowForwardOutline />
             </button>
           </motion.div>
@@ -340,16 +386,24 @@ const Home = () => {
       </section>
 
       {/* Features */}
-      <section className="relative overflow-hidden bg-gradient-to-br from-primary/10 via-white to-secondary/10 py-16 md:py-20">
+      <section className="relative overflow-hidden bg-gradient-to-br from-primary/10 via-white to-secondary/10 py-16 md:py-24">
         <div className="pointer-events-none absolute left-1/3 -top-20 h-64 w-64 rounded-full bg-primary/10 blur-3xl" />
         <div className="relative mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-          <motion.div {...fadeUp} className="mb-10 text-center">
+          <motion.div {...fadeUp} className="mb-12 text-center">
             <h2 className="text-3xl font-bold text-secondary md:text-4xl">Built for busy clinics</h2>
+            <div className="mx-auto mt-4 h-1 w-16 rounded-full bg-primary" />
           </motion.div>
           <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
             {features.map(({ icon: Icon, title, text }, i) => (
-              <motion.div key={title} {...fadeUp} transition={{ duration: 0.5, delay: i * 0.08 }} className="rounded-2xl bg-gradient-to-br from-white to-secondary/5 p-6 shadow-sm ring-1 ring-slate-100">
-                <Icon className="mb-3 text-2xl text-primary" />
+              <motion.div
+                key={title}
+                {...fadeUp}
+                transition={{ duration: 0.5, delay: i * 0.08 }}
+                className="group rounded-3xl bg-white p-6 text-center shadow-sm ring-1 ring-slate-100 transition hover:-translate-y-1 hover:shadow-xl hover:ring-primary/30"
+              >
+                <span className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-full bg-gradient-to-br from-primary/20 to-secondary/10 text-3xl text-primary ring-8 ring-primary/5 transition group-hover:scale-105">
+                  <Icon />
+                </span>
                 <h3 className="font-bold text-secondary">{title}</h3>
                 <p className="mt-1 text-sm text-slate-600">{text}</p>
               </motion.div>
@@ -359,15 +413,21 @@ const Home = () => {
       </section>
 
       {/* CTA */}
-      <section className="bg-gradient-to-r from-secondary to-primary py-16 md:py-20">
-        <motion.div {...fadeUp} className="mx-auto max-w-3xl px-4 text-center">
-          <h2 className="text-3xl font-bold text-white md:text-4xl">Ready to refer smarter?</h2>
-          <p className="mt-3 text-lg text-white/90">Join {appName}, the future of doctor referrals.</p>
-          <div className="mt-8 flex flex-col justify-center gap-3 sm:flex-row">
-            <button onClick={() => join('patient')} className="rounded-xl bg-white px-8 py-3.5 font-semibold text-secondary shadow-lg transition hover:bg-slate-100">
+      <section className="bg-white px-4 pb-16 sm:px-6 md:pb-20 lg:px-8">
+        <motion.div
+          {...fadeUp}
+          className="relative mx-auto flex max-w-7xl flex-col items-center justify-between gap-6 overflow-hidden rounded-3xl bg-gradient-to-r from-secondary via-secondary to-primary px-8 py-10 text-center md:flex-row md:px-12 md:text-left"
+        >
+          <div className="pointer-events-none absolute -left-10 -top-10 h-40 w-40 rounded-full bg-white/10 blur-2xl" />
+          <div className="relative">
+            <h2 className="text-2xl font-bold text-white md:text-3xl">Better Connections. Smarter Referrals.</h2>
+            <p className="mt-2 text-white/90">Join a growing network of healthcare professionals and simplify patient referrals.</p>
+          </div>
+          <div className="relative flex shrink-0 flex-col gap-3 sm:flex-row">
+            <button onClick={() => join('patient')} className="rounded-xl bg-white px-6 py-3 font-semibold text-secondary shadow-lg transition hover:bg-slate-100">
               Join as General Practitioner
             </button>
-            <button onClick={() => join('doctor')} className="rounded-xl border-2 border-white px-8 py-3.5 font-semibold text-white transition hover:bg-white/10">
+            <button onClick={() => join('doctor')} className="rounded-xl border-2 border-white px-6 py-3 font-semibold text-white transition hover:bg-white/10">
               Join as Consultant
             </button>
           </div>
