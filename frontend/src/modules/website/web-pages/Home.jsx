@@ -55,6 +55,136 @@ const heroSlides = [
   },
 ]
 
+const Chip = ({ icon: Icon, children, className = '' }) => (
+  <div className={`absolute flex items-center gap-3 rounded-2xl bg-white px-4 py-3 shadow-xl ring-1 ring-primary/10 ${className}`}>
+    <span className="flex h-9 w-9 items-center justify-center rounded-full bg-primary text-lg text-white">
+      <Icon />
+    </span>
+    <span className="text-sm font-semibold leading-tight text-secondary">{children}</span>
+  </div>
+)
+
+const Card = ({ className = '', children }) => (
+  <div className={`rounded-3xl bg-white p-5 shadow-2xl ring-1 ring-secondary/10 ${className}`}>{children}</div>
+)
+
+const ReferVisual = () => (
+  <>
+    <Card className="absolute left-10 top-4 w-72 -rotate-2">
+      <div className="mb-4 flex items-center gap-3">
+        <span className="flex h-10 w-10 items-center justify-center rounded-full bg-secondary/10 text-lg text-secondary"><FaUserMd /></span>
+        <div>
+          <p className="text-sm font-bold text-secondary">New referral</p>
+          <p className="text-xs text-slate-500">Takes less than a minute</p>
+        </div>
+      </div>
+      <div className="space-y-2.5 text-xs">
+        <div className="rounded-xl bg-slate-50 px-3 py-2"><span className="text-slate-400">Patient</span><p className="font-semibold text-secondary">Ravi Kumar · 45 · M</p></div>
+        <div className="rounded-xl bg-slate-50 px-3 py-2"><span className="text-slate-400">Refer to</span><p className="font-semibold text-secondary">Cardiologist · Dr. A. Sharma</p></div>
+        <div className="flex items-center gap-2 rounded-xl bg-primary/10 px-3 py-2.5 text-primary">
+          <IoMicOutline className="text-lg" />
+          <span className="flex flex-1 items-end gap-0.5">
+            {[6, 12, 8, 16, 10, 14, 7, 12, 9, 15, 8, 11].map((h, i) => <i key={i} className="w-1 rounded-full bg-primary/70" style={{ height: h }} />)}
+          </span>
+          <span className="font-semibold">0:24</span>
+        </div>
+      </div>
+      <div className="mt-4 flex items-center justify-center gap-2 rounded-xl bg-primary py-2.5 text-sm font-semibold text-white"><IoSendOutline /> Send referral</div>
+    </Card>
+    <Chip icon={IoCheckmarkCircleOutline} className="right-2 top-24">Referral Sent<br /><span className="text-primary">Successfully</span></Chip>
+    <Chip icon={IoShieldCheckmarkOutline} className="bottom-8 right-10">Verified<br /><span className="text-primary">consultants</span></Chip>
+  </>
+)
+
+const TrackVisual = () => {
+  const steps = [
+    { label: 'Referral sent', time: '10:02 AM', done: true },
+    { label: 'Consultant accepted', time: '10:15 AM', done: true },
+    { label: 'Patient seen', time: 'Just now', done: true, current: true },
+  ]
+  return (
+    <>
+      <Card className="absolute left-10 top-6 w-80 rotate-1">
+        <div className="mb-4 flex items-center justify-between">
+          <div>
+            <p className="text-sm font-bold text-secondary">Ravi Kumar</p>
+            <p className="text-xs text-slate-500">Referred to Dr. A. Sharma</p>
+          </div>
+          <span className="rounded-full bg-primary/10 px-3 py-1 text-xs font-semibold text-primary">Seen</span>
+        </div>
+        <ol className="space-y-4">
+          {steps.map((st, i) => (
+            <li key={st.label} className="flex gap-3">
+              <div className="flex flex-col items-center">
+                <span className={`flex h-7 w-7 items-center justify-center rounded-full text-sm text-white ${st.current ? 'bg-primary ring-4 ring-primary/20' : 'bg-primary'}`}><IoCheckmarkCircleOutline /></span>
+                {i < steps.length - 1 && <span className="mt-1 h-6 w-0.5 bg-primary/40" />}
+              </div>
+              <div>
+                <p className="text-sm font-semibold text-secondary">{st.label}</p>
+                <p className="text-xs text-slate-500">{st.time}</p>
+              </div>
+            </li>
+          ))}
+        </ol>
+      </Card>
+      <Chip icon={IoNotificationsOutline} className="right-4 top-16">Status updated<br /><span className="text-primary">Patient seen</span></Chip>
+    </>
+  )
+}
+
+const networkTiles = [
+  { icon: FaUserMd, label: 'Consultants' },
+  { icon: MdOutlineMonitorHeart, label: 'Sonography' },
+  { icon: FaXRay, label: 'X-ray' },
+  { icon: IoPulseOutline, label: 'MRI' },
+]
+
+const NetworkVisual = () => (
+  <>
+    <Card className="absolute left-8 top-6 w-80">
+      <p className="mb-4 text-sm font-bold text-secondary">Verified providers</p>
+      <div className="grid grid-cols-2 gap-3">
+        {networkTiles.map(({ icon: Icon, label }) => (
+          <div key={label} className="relative flex flex-col items-center rounded-2xl bg-gradient-to-br from-primary/10 to-secondary/10 px-3 py-4">
+            <IoCheckmarkCircleOutline className="absolute right-2 top-2 text-primary" />
+            <span className="mb-2 flex h-12 w-12 items-center justify-center rounded-full bg-white text-2xl text-primary shadow">
+              <Icon />
+            </span>
+            <span className="text-xs font-bold text-secondary">{label}</span>
+          </div>
+        ))}
+      </div>
+    </Card>
+    <Chip icon={IoShieldCheckmarkOutline} className="-right-2 bottom-12">Every provider<br /><span className="text-primary">is reviewed</span></Chip>
+  </>
+)
+
+const GrowVisual = () => (
+  <>
+    <Card className="absolute left-8 top-6 w-80 -rotate-1">
+      <div className="mb-3 flex items-center justify-between">
+        <p className="text-sm font-bold text-secondary">Referrals received</p>
+        <span className="rounded-full bg-primary/10 px-2.5 py-1 text-xs font-semibold text-primary">This month</span>
+      </div>
+      <div className="flex h-28 items-end gap-2">
+        {[35, 50, 42, 66, 58, 80, 95].map((h, i) => (
+          <div key={i} className="flex-1 rounded-t-lg bg-gradient-to-t from-secondary to-primary" style={{ height: `${h}%`, opacity: 0.5 + i * 0.07 }} />
+        ))}
+      </div>
+      <div className="mt-4 space-y-2 text-xs">
+        {['New referral from a GP', 'Patient visit confirmed'].map((t) => (
+          <div key={t} className="flex items-center gap-2 rounded-xl bg-slate-50 px-3 py-2 font-semibold text-secondary">
+            <IoCheckmarkCircleOutline className="text-base text-primary" /> {t}
+          </div>
+        ))}
+      </div>
+    </Card>
+    <Chip icon={IoRibbonOutline} className="right-2 top-20">Qualified referrals<br /><span className="text-primary">direct from GPs</span></Chip>
+  </>
+)
+
+const heroVisuals = [ReferVisual, TrackVisual, NetworkVisual, GrowVisual]
+
 const trustBadges = [
   { icon: IoRibbonOutline, label: 'Trusted by healthcare professionals' },
   { icon: IoSendOutline, label: 'Fast & easy referrals' },
@@ -114,10 +244,16 @@ const HeroBanner = ({ appName, onJoin, onHow }) => {
             {/* Background image */}
             <div className="pointer-events-none absolute right-[4%] top-1/2 hidden h-[26rem] w-[26rem] -translate-y-1/2 rounded-full bg-white/70 shadow-[0_0_80px_rgba(27,154,47,0.18)] lg:block xl:h-[30rem] xl:w-[30rem]" />
             <div
-              className="pointer-events-none absolute inset-0 bg-contain bg-[position:88%_center] bg-no-repeat opacity-25 lg:opacity-100 lg:[background-size:48%]"
+              className="pointer-events-none absolute inset-0 bg-contain bg-[position:88%_center] bg-no-repeat opacity-25 lg:hidden"
               style={{ backgroundImage: `url(${slide.image})` }}
             />
-            <div className="pointer-events-none absolute inset-0 bg-gradient-to-r from-white via-white/80 to-transparent lg:via-white/40" />
+            <div className="pointer-events-none absolute right-[3%] top-1/2 z-[2] hidden h-[26rem] w-[28rem] -translate-y-1/2 lg:block xl:right-[6%]">
+              {(() => {
+                const Visual = heroVisuals[i]
+                return <Visual />
+              })()}
+            </div>
+            <div className="pointer-events-none absolute inset-0 bg-gradient-to-r from-white via-white/80 to-transparent lg:via-white/30" />
 
             <div className="relative mx-auto flex min-h-[460px] max-w-7xl items-center px-4 pb-24 pt-8 sm:px-6 md:min-h-[500px] lg:px-8">
               <div className="max-w-xl space-y-6">
@@ -172,19 +308,6 @@ const HeroBanner = ({ appName, onJoin, onHow }) => {
                 >
                   See how it works <IoChevronDownOutline />
                 </button>
-              </div>
-              <div className="absolute right-[6%] top-24 hidden h-14 w-14 items-center justify-center rounded-2xl bg-white text-3xl text-primary shadow-xl ring-1 ring-primary/10 lg:flex">
-                <IoAddOutline />
-              </div>
-              <div className="absolute bottom-28 right-[4%] hidden items-center gap-3 rounded-2xl bg-white/95 px-4 py-3 shadow-xl ring-1 ring-primary/10 lg:flex">
-                <span className="flex h-9 w-9 items-center justify-center rounded-full bg-primary text-lg text-white">
-                  <IoCheckmarkCircleOutline />
-                </span>
-                <span className="text-sm font-semibold leading-tight text-secondary">
-                  Referral Sent
-                  <br />
-                  <span className="text-primary">Successfully</span>
-                </span>
               </div>
             </div>
           </div>
