@@ -1,7 +1,7 @@
 import { useBranding } from '../../../contexts/BrandingContext'
 import { useNavigate } from 'react-router-dom'
-import { useEffect, useState } from 'react'
-import { motion, AnimatePresence } from 'framer-motion'
+import { useEffect, useRef, useState } from 'react'
+import { motion } from 'framer-motion'
 import {
   IoArrowForwardOutline,
   IoChevronDownOutline,
@@ -31,74 +31,151 @@ const fadeUp = {
 }
 
 const heroSlides = [
-  { image: slideRefer, title: 'Refer in seconds', text: 'Send a patient to the right consultant or centre in a few taps.' },
-  { image: slideTrack, title: 'Track every outcome', text: 'Get notified the moment a consultant accepts or sees your patient.' },
-  { image: slideNetwork, title: 'A trusted network', text: 'Verified consultants, Sonography, X-ray and MRI centres in one place.' },
-  { image: slideGrow, title: 'Grow your practice', text: 'Consultants receive qualified referrals directly from GPs.' },
+  {
+    image: slideRefer,
+    headline: ['The Future of', 'Doctor Referrals'],
+    text: 'connects general practitioners with consultants, Sonography, X-ray and MRI centres. Refer a patient in seconds and follow the outcome.',
+  },
+  {
+    image: slideTrack,
+    headline: ['Track every', 'outcome'],
+    text: 'Get notified the moment a consultant accepts or sees your patient. No calls, no chasing.',
+  },
+  {
+    image: slideNetwork,
+    headline: ['A trusted', 'network'],
+    text: 'Verified consultants, Sonography, X-ray and MRI centres in one place.',
+  },
+  {
+    image: slideGrow,
+    headline: ['Grow your', 'practice'],
+    text: 'Consultants receive qualified referrals directly from general practitioners.',
+  },
 ]
 
-const HeroSlider = () => {
+const HeroBanner = ({ appName, onJoin, onHow }) => {
+  const trackRef = useRef(null)
   const [index, setIndex] = useState(0)
   const [paused, setPaused] = useState(false)
 
+  const goTo = (i) => {
+    const el = trackRef.current
+    if (!el) return
+    const n = (i + heroSlides.length) % heroSlides.length
+    el.scrollTo({ left: n * el.clientWidth, behavior: 'smooth' })
+    setIndex(n)
+  }
+
+  const handleScroll = () => {
+    const el = trackRef.current
+    if (!el) return
+    const i = Math.round(el.scrollLeft / el.clientWidth)
+    if (i !== index) setIndex(i)
+  }
+
   useEffect(() => {
     if (paused) return undefined
-    const t = setInterval(() => setIndex((i) => (i + 1) % heroSlides.length), 4000)
+    const t = setInterval(() => goTo(index + 1), 5000)
     return () => clearInterval(t)
-  }, [paused])
-
-  const slide = heroSlides[index]
+  })
 
   return (
-    <div
-      className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-white via-primary/10 to-secondary/10 p-6 shadow-2xl ring-1 ring-primary/10 sm:p-8"
+    <section
+      className="relative bg-white pt-16 md:pt-20"
       onMouseEnter={() => setPaused(true)}
       onMouseLeave={() => setPaused(false)}
+      onTouchStart={() => setPaused(true)}
     >
-      <div className="pointer-events-none absolute -right-10 -top-10 h-40 w-40 rounded-full bg-primary/20 blur-3xl" />
-      <div className="pointer-events-none absolute -bottom-10 -left-10 h-40 w-40 rounded-full bg-secondary/20 blur-3xl" />
-
-      <div className="relative flex h-[300px] items-center justify-center sm:h-[340px]">
-        <AnimatePresence mode="wait">
-          <motion.img
-            key={slide.image}
-            src={slide.image}
-            alt={slide.title}
-            initial={{ opacity: 0, x: 60 }}
-            animate={{ opacity: 1, x: 0 }}
-            exit={{ opacity: 0, x: -60 }}
-            transition={{ duration: 0.5, ease: 'easeOut' }}
-            className="max-h-full w-full object-contain"
-          />
-        </AnimatePresence>
-      </div>
-
-      <div className="relative mt-4 min-h-[76px] text-center">
-        <AnimatePresence mode="wait">
-          <motion.div
-            key={slide.title}
-            initial={{ opacity: 0, y: 10 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: -10 }}
-            transition={{ duration: 0.35 }}
+      <div
+        ref={trackRef}
+        onScroll={handleScroll}
+        className="flex snap-x snap-mandatory overflow-x-auto scroll-smooth [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+      >
+        {heroSlides.map((slide, i) => (
+          <div
+            key={slide.headline.join(' ')}
+            className="relative min-w-full snap-start overflow-hidden bg-gradient-to-br from-[#f1faf3] via-white to-[#eaf1fa]"
           >
-            <h3 className="text-lg font-bold text-secondary">{slide.title}</h3>
-            <p className="mx-auto mt-1 max-w-sm text-sm text-slate-600">{slide.text}</p>
-          </motion.div>
-        </AnimatePresence>
+            {/* Background image */}
+            <div
+              className="pointer-events-none absolute inset-0 bg-contain bg-[position:90%_center] bg-no-repeat opacity-30 lg:opacity-100"
+              style={{ backgroundImage: `url(${slide.image})` }}
+            />
+            <div className="pointer-events-none absolute inset-0 bg-gradient-to-r from-white via-white/80 to-transparent lg:via-white/40" />
+
+            <div className="relative mx-auto flex min-h-[520px] max-w-7xl items-center px-4 pb-20 pt-10 sm:px-6 md:min-h-[600px] lg:px-8">
+              <div className="max-w-xl space-y-6">
+                {i === 0 && (
+                  <span className="inline-flex items-center gap-2 rounded-full bg-primary/10 px-4 py-1.5 text-sm font-semibold text-primary">
+                    <FaHospitalUser /> Doctor-to-doctor referral platform
+                  </span>
+                )}
+                {i === 0 ? (
+                  <h1 className="text-4xl font-bold leading-tight text-secondary sm:text-5xl lg:text-6xl">
+                    {slide.headline[0]} <span className="text-primary">{slide.headline[1]}</span>
+                  </h1>
+                ) : (
+                  <h2 className="text-4xl font-bold leading-tight text-secondary sm:text-5xl lg:text-6xl">
+                    {slide.headline[0]} <span className="text-primary">{slide.headline[1]}</span>
+                  </h2>
+                )}
+                <p className="text-lg text-slate-600 sm:text-xl">
+                  {i === 0 ? `${appName} ${slide.text}` : slide.text}
+                </p>
+                <div className="flex flex-col gap-3 pt-2 sm:flex-row">
+                  <button
+                    onClick={() => onJoin('patient')}
+                    className="flex items-center justify-center gap-2 rounded-xl bg-primary px-7 py-3.5 text-base font-semibold text-white shadow-lg transition hover:bg-primary-dark hover:shadow-xl"
+                  >
+                    <FaStethoscope /> I’m a General Practitioner
+                    <IoArrowForwardOutline />
+                  </button>
+                  <button
+                    onClick={() => onJoin('doctor')}
+                    className="flex items-center justify-center gap-2 rounded-xl bg-secondary px-7 py-3.5 text-base font-semibold text-white shadow-lg transition hover:bg-secondary-dark hover:shadow-xl"
+                  >
+                    <FaUserMd /> I’m a Consultant
+                    <IoArrowForwardOutline />
+                  </button>
+                </div>
+                <button
+                  onClick={onHow}
+                  className="flex items-center gap-1 text-sm font-semibold text-slate-500 hover:text-primary"
+                >
+                  See how it works <IoChevronDownOutline />
+                </button>
+              </div>
+            </div>
+          </div>
+        ))}
       </div>
 
-      <div className="relative mt-3 flex items-center justify-center gap-2">
+      <button
+        onClick={() => goTo(index - 1)}
+        aria-label="Previous slide"
+        className="absolute left-3 top-1/2 hidden h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full bg-white/90 text-secondary shadow-lg transition hover:bg-white md:flex"
+      >
+        <IoArrowForwardOutline className="rotate-180" />
+      </button>
+      <button
+        onClick={() => goTo(index + 1)}
+        aria-label="Next slide"
+        className="absolute right-3 top-1/2 hidden h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full bg-white/90 text-secondary shadow-lg transition hover:bg-white md:flex"
+      >
+        <IoArrowForwardOutline />
+      </button>
+
+      <div className="absolute bottom-6 left-0 right-0 flex items-center justify-center gap-2">
         {heroSlides.map((sl, i) => (
           <button
-            key={sl.title}
-            onClick={() => setIndex(i)}
+            key={sl.headline.join(' ')}
+            onClick={() => goTo(i)}
             aria-label={`Show slide ${i + 1}`}
             className={`h-2 rounded-full transition-all ${i === index ? 'w-7 bg-primary' : 'w-2 bg-slate-300 hover:bg-primary/50'}`}
           />
         ))}
       </div>
-    </div>
+    </section>
   )
 }
 
@@ -121,10 +198,10 @@ const steps = [
 ]
 
 const referTo = [
-  { icon: FaUserMd, title: 'Consultant Doctors', text: 'Every specialization, with symptom-based search' },
-  { icon: MdOutlineMonitorHeart, title: 'Sonography Centres', text: 'Find centres by name and location' },
-  { icon: FaXRay, title: 'X-ray Centres', text: 'Refer for imaging in a few taps' },
-  { icon: IoPulseOutline, title: 'MRI Centres', text: 'Send patients to trusted MRI centres' },
+  { icon: FaUserMd, title: 'Consultant Doctors', text: 'Every specialization, with symptom-based search', cta: 'Search Doctors' },
+  { icon: MdOutlineMonitorHeart, title: 'Sonography Centres', text: 'Find centres by name and location', cta: 'Find Centre' },
+  { icon: FaXRay, title: 'X-ray Centres', text: 'Refer for imaging in a few taps', cta: 'Book X-ray' },
+  { icon: IoPulseOutline, title: 'MRI Centres', text: 'Send patients to trusted MRI centres', cta: 'Find MRI' },
 ]
 
 const gpPoints = [
@@ -163,88 +240,48 @@ const Home = () => {
       <WebNavbar />
 
       {/* Hero */}
-      <section className="relative overflow-hidden bg-gradient-to-br from-[#f1faf3] via-white to-[#eaf1fa] pt-24 md:pt-32">
-        <div className="pointer-events-none absolute -right-32 -top-32 h-96 w-96 rounded-full bg-primary/10 blur-3xl" />
-        <div className="pointer-events-none absolute -bottom-32 -left-32 h-96 w-96 rounded-full bg-secondary/10 blur-3xl" />
-
-        <div className="relative mx-auto grid max-w-7xl items-center gap-12 px-4 pb-16 sm:px-6 md:pb-24 lg:grid-cols-2 lg:px-8">
-          <motion.div
-            initial={{ opacity: 0, x: -40 }}
-            animate={{ opacity: 1, x: 0 }}
-            transition={{ duration: 0.7 }}
-            className="space-y-6"
-          >
-            <span className="inline-flex items-center gap-2 rounded-full bg-primary/10 px-4 py-1.5 text-sm font-semibold text-primary">
-              <FaHospitalUser /> Doctor-to-doctor referral platform
-            </span>
-            <h1 className="text-4xl font-bold leading-tight text-secondary sm:text-5xl lg:text-6xl">
-              The Future of <span className="text-primary">Doctor Referrals</span>
-            </h1>
-            <p className="max-w-xl text-lg text-slate-600 sm:text-xl">
-              {appName} connects general practitioners with consultants, Sonography, X-ray and MRI
-              centres. Refer a patient in seconds and follow the outcome.
-            </p>
-            <div className="flex flex-col gap-3 pt-2 sm:flex-row">
-              <button
-                onClick={() => join('patient')}
-                className="flex items-center justify-center gap-2 rounded-xl bg-primary px-7 py-3.5 text-base font-semibold text-white shadow-lg transition hover:bg-primary-dark hover:shadow-xl"
-              >
-                <FaStethoscope /> I’m a General Practitioner
-                <IoArrowForwardOutline />
-              </button>
-              <button
-                onClick={() => join('doctor')}
-                className="flex items-center justify-center gap-2 rounded-xl bg-secondary px-7 py-3.5 text-base font-semibold text-white shadow-lg transition hover:bg-secondary-dark hover:shadow-xl"
-              >
-                <FaUserMd /> I’m a Consultant
-                <IoArrowForwardOutline />
-              </button>
-            </div>
-            <button
-              onClick={() => scrollTo('#how')}
-              className="flex items-center gap-1 text-sm font-semibold text-slate-500 hover:text-primary"
-            >
-              See how it works <IoChevronDownOutline />
-            </button>
-          </motion.div>
-
-          {/* Sliding banner */}
-          <motion.div
-            initial={{ opacity: 0, x: 40 }}
-            animate={{ opacity: 1, x: 0 }}
-            transition={{ duration: 0.7, delay: 0.15 }}
-            className="relative mx-auto w-full max-w-md"
-          >
-            <HeroSlider />
-            <div className="absolute -bottom-4 -right-2 flex items-center gap-2 rounded-2xl bg-secondary px-4 py-3 text-sm font-semibold text-white shadow-xl sm:-right-4">
-              <IoNotificationsOutline className="text-lg" /> Status updated
-            </div>
-          </motion.div>
-        </div>
-      </section>
+      <HeroBanner appName={appName} onJoin={join} onHow={() => scrollTo('#how')} />
 
       {/* Refer to */}
-      <section className="relative overflow-hidden bg-gradient-to-b from-white via-primary/5 to-white py-16 md:py-20">
-        <div className="pointer-events-none absolute -left-24 top-10 h-64 w-64 rounded-full bg-primary/10 blur-3xl" />
+      <section className="relative overflow-hidden bg-gradient-to-b from-white via-primary/5 to-white py-16 md:py-24">
+        <div className="pointer-events-none absolute -left-24 top-10 h-72 w-72 rounded-full bg-primary/15 blur-3xl" />
+        <div className="pointer-events-none absolute -right-24 bottom-0 h-72 w-72 rounded-full bg-secondary/10 blur-3xl" />
+        <div
+          className="pointer-events-none absolute left-8 top-16 hidden h-24 w-24 opacity-50 md:block"
+          style={{ backgroundImage: 'radial-gradient(circle, rgb(34 160 60 / 0.45) 2px, transparent 2px)', backgroundSize: '16px 16px' }}
+        />
         <div className="relative mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-          <motion.div {...fadeUp} className="mb-10 text-center">
-            <h2 className="text-3xl font-bold text-secondary md:text-4xl">Refer to the right place</h2>
+          <motion.div {...fadeUp} className="mb-12 text-center">
+            <span className="inline-flex items-center gap-2 rounded-full bg-primary/10 px-4 py-1.5 text-sm font-semibold text-primary">
+              <FaHospitalUser /> Referral Services
+            </span>
+            <h2 className="mt-4 text-3xl font-bold text-secondary md:text-4xl">Refer to the right place</h2>
             <p className="mt-3 text-slate-600">One app for every referral your patients need.</p>
+            <div className="mx-auto mt-4 h-1 w-16 rounded-full bg-primary" />
           </motion.div>
-          <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
-            {referTo.map(({ icon: Icon, title, text }, i) => (
-              <motion.div
+          <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
+            {referTo.map(({ icon: Icon, title, text, cta }, i) => (
+              <motion.button
+                type="button"
                 key={title}
                 {...fadeUp}
                 transition={{ duration: 0.5, delay: i * 0.08 }}
-                className="rounded-2xl border border-slate-200 bg-white p-6 text-center shadow-sm transition hover:-translate-y-1 hover:border-primary hover:shadow-lg"
+                onClick={() => join('patient')}
+                className="group relative flex flex-col items-center overflow-hidden rounded-3xl border border-slate-200/80 bg-white p-7 text-center shadow-sm transition duration-300 hover:-translate-y-2 hover:border-primary/60 hover:shadow-2xl"
               >
-                <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-primary/10 text-2xl text-primary">
-                  <Icon />
+                <div className="pointer-events-none absolute inset-x-0 bottom-0 h-24 bg-gradient-to-t from-primary/10 to-transparent opacity-0 transition group-hover:opacity-100" />
+                <div className="relative mb-5 flex h-24 w-24 items-center justify-center rounded-full bg-gradient-to-br from-primary/20 via-primary/10 to-secondary/10 ring-8 ring-primary/5 transition group-hover:scale-105">
+                  <div className="flex h-16 w-16 items-center justify-center rounded-full bg-white text-3xl text-primary shadow-md">
+                    <Icon />
+                  </div>
                 </div>
-                <h3 className="font-bold text-secondary">{title}</h3>
-                <p className="mt-1 text-sm text-slate-600">{text}</p>
-              </motion.div>
+                <h3 className="text-lg font-bold text-secondary">{title}</h3>
+                <p className="mt-2 text-sm text-slate-600">{text}</p>
+                <span className="relative mt-5 inline-flex items-center gap-1.5 text-sm font-semibold text-primary">
+                  {cta}
+                  <IoArrowForwardOutline className="transition group-hover:translate-x-1" />
+                </span>
+              </motion.button>
             ))}
           </div>
         </div>
