@@ -106,6 +106,7 @@ const HeroBanner = ({ appName, onJoin, onHow }) => {
           >
             <div className="pointer-events-none absolute -right-32 -top-24 h-[28rem] w-[28rem] rounded-full bg-primary/15 blur-2xl" />
             <div className="pointer-events-none absolute -bottom-40 left-1/4 h-80 w-[40rem] rounded-[50%] bg-secondary/10 blur-2xl" />
+            <div className="pointer-events-none absolute -bottom-12 -left-[10%] z-[1] h-24 w-[120%] rounded-[50%] bg-white" />
             <div
               className="pointer-events-none absolute right-10 top-24 hidden h-20 w-28 opacity-60 lg:block"
               style={{ backgroundImage: 'radial-gradient(circle, rgb(27 154 47 / 0.5) 2px, transparent 2px)', backgroundSize: '14px 14px' }}
@@ -118,7 +119,7 @@ const HeroBanner = ({ appName, onJoin, onHow }) => {
             />
             <div className="pointer-events-none absolute inset-0 bg-gradient-to-r from-white via-white/80 to-transparent lg:via-white/40" />
 
-            <div className="relative mx-auto flex min-h-[520px] max-w-7xl items-center px-4 pb-20 pt-10 sm:px-6 md:min-h-[600px] lg:px-8">
+            <div className="relative mx-auto flex min-h-[460px] max-w-7xl items-center px-4 pb-24 pt-8 sm:px-6 md:min-h-[500px] lg:px-8">
               <div className="max-w-xl space-y-6">
                 {i === 0 && (
                   <span className="inline-flex items-center gap-2 rounded-full bg-primary/10 px-4 py-1.5 text-sm font-semibold text-primary">
@@ -126,12 +127,12 @@ const HeroBanner = ({ appName, onJoin, onHow }) => {
                   </span>
                 )}
                 {i === 0 ? (
-                  <h1 className="text-4xl font-bold leading-tight text-secondary sm:text-5xl lg:text-6xl">
+                  <h1 className="text-4xl font-bold leading-tight text-secondary sm:text-5xl">
                     {slide.headline[0]}
                     <span className="block text-primary">{slide.headline[1]}</span>
                   </h1>
                 ) : (
-                  <h2 className="text-4xl font-bold leading-tight text-secondary sm:text-5xl lg:text-6xl">
+                  <h2 className="text-4xl font-bold leading-tight text-secondary sm:text-5xl">
                     {slide.headline[0]}
                     <span className="block text-primary">{slide.headline[1]}</span>
                   </h2>
@@ -205,7 +206,7 @@ const HeroBanner = ({ appName, onJoin, onHow }) => {
         <IoArrowForwardOutline />
       </button>
 
-      <div className="absolute bottom-6 left-0 right-0 flex items-center justify-center gap-2">
+      <div className="absolute bottom-3 left-0 right-0 z-10 flex items-center justify-center gap-2">
         {heroSlides.map((sl, i) => (
           <button
             key={sl.headline.join(' ')}
@@ -336,7 +337,7 @@ const Home = () => {
             <p className="mt-3 text-slate-600">Three simple steps from consultation room to the right specialist.</p>
             <div className="mx-auto mt-4 h-1 w-16 rounded-full bg-primary" />
           </motion.div>
-          <motion.div {...fadeUp} className="relative grid divide-y divide-primary/10 overflow-hidden rounded-3xl bg-gradient-to-br from-white via-primary/5 to-secondary/5 shadow-lg ring-1 ring-primary/10 md:grid-cols-3 md:divide-x md:divide-y-0">
+          <motion.div {...fadeUp} className="relative grid divide-y divide-primary/20 md:grid-cols-3 md:divide-x md:divide-y-0">
             {steps.map(({ icon: Icon, title, text }, i) => (
               <div key={title} className="relative flex gap-4 p-7 md:p-8">
                 <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-primary text-lg font-bold text-white shadow-md">{i + 1}</span>
@@ -401,9 +402,9 @@ const Home = () => {
             <h2 className="mt-2 text-3xl font-bold text-secondary md:text-4xl">Built for busy clinics</h2>
             <div className="mx-auto mt-4 h-1 w-16 rounded-full bg-primary" />
           </motion.div>
-          <motion.div {...fadeUp} className="grid divide-y divide-primary/10 overflow-hidden rounded-3xl bg-white shadow-lg ring-1 ring-primary/10 sm:grid-cols-2 sm:divide-y-0 lg:grid-cols-4 lg:divide-x">
+          <motion.div {...fadeUp} className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
             {features.map(({ icon: Icon, title, text }) => (
-              <div key={title} className="flex flex-col items-center p-7 text-center">
+              <div key={title} className="flex flex-col items-center rounded-2xl bg-white/80 p-6 text-center shadow-sm ring-1 ring-primary/10 transition hover:-translate-y-1 hover:shadow-lg">
                 <span className="mb-3 flex h-14 w-14 items-center justify-center rounded-full bg-gradient-to-br from-primary/20 to-secondary/10 text-2xl text-primary ring-8 ring-primary/5">
                   <Icon />
                 </span>
