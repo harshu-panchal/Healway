@@ -1,18 +1,113 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { IoArrowForwardOutline, IoChevronForwardOutline, IoDocumentTextOutline } from 'react-icons/io5'
+import { IoArrowForwardOutline, IoChevronBackOutline, IoChevronForwardOutline, IoDocumentTextOutline } from 'react-icons/io5'
 import { getPatientProfile, getReferrals, getActiveBanners } from '../patient-services/patientService'
 import { REFERRAL_CATEGORIES } from '../../../utils/providerCategories'
 import { REFERRAL_STATUS_META, formatReferralDate } from '../../../utils/referralStatus'
 import { getProviderTypeLabel } from '../../../utils/providerTypes'
 import { useBranding } from '../../../contexts/BrandingContext'
-import BannerSlider from '../../../components/BannerSlider'
 import ReferralStatusBadge from '../../../components/ReferralStatusBadge'
 import { Card, EmptyState } from '../../../components/ui'
 import PageLoader from '../../../components/PageLoader'
 
 const STAT_ORDER = ['pending', 'accepted', 'visited', 'completed']
 const STAT_DOT = { pending: 'bg-amber-500', accepted: 'bg-blue-500', visited: 'bg-indigo-500', completed: 'bg-emerald-500' }
+
+/** Swipeable carousel: first slide is the welcome card, followed by the admin managed banners. */
+const HeroCarousel = ({ banners = [], children }) => {
+  const navigate = useNavigate()
+  const trackRef = useRef(null)
+  const [index, setIndex] = useState(0)
+  const [paused, setPaused] = useState(false)
+  const count = banners.length + 1
+
+  const goTo = (i) => {
+    const el = trackRef.current
+    if (!el) return
+    const n = (i + count) % count
+    el.scrollTo({ left: n * el.clientWidth, behavior: 'smooth' })
+    setIndex(n)
+  }
+
+  const onScroll = () => {
+    const el = trackRef.current
+    if (!el) return
+    const i = Math.round(el.scrollLeft / el.clientWidth)
+    if (i !== index) setIndex(i)
+  }
+
+  useEffect(() => {
+    if (count <= 1 || paused) return undefined
+    const t = setInterval(() => goTo(index + 1), 5000)
+    return () => clearInterval(t)
+  })
+
+  const open = (link) => {
+    if (!link) return
+    if (/^https?:\/\//.test(link)) window.open(link, '_blank', 'noopener,noreferrer')
+    else navigate(link)
+  }
+
+  return (
+    <section
+      className="relative"
+      onMouseEnter={() => setPaused(true)}
+      onMouseLeave={() => setPaused(false)}
+      onTouchStart={() => setPaused(true)}
+    >
+      <div
+        ref={trackRef}
+        onScroll={onScroll}
+        className="flex snap-x snap-mandatory overflow-x-auto scroll-smooth rounded-3xl shadow-lg [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+      >
+        {children}
+        {banners.map((b, i) => (
+          <div
+            key={b._id || i}
+            onClick={() => open(b.link)}
+            className={`relative min-h-[260px] min-w-full snap-start overflow-hidden bg-slate-100 ${b.link ? 'cursor-pointer' : ''}`}
+          >
+            <img src={b.imageUrl} alt={b.title || 'Banner'} className="absolute inset-0 h-full w-full object-cover" loading="lazy" />
+            {b.title && (
+              <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-slate-950/60 to-transparent px-6 pb-10 pt-8">
+                <h3 className="line-clamp-1 text-base font-bold text-white drop-shadow">{b.title}</h3>
+              </div>
+            )}
+          </div>
+        ))}
+      </div>
+
+      {count > 1 && (
+        <>
+          <button
+            onClick={() => goTo(index - 1)}
+            aria-label="Previous"
+            className="absolute left-3 top-1/2 hidden h-9 w-9 -translate-y-1/2 items-center justify-center rounded-full bg-white/90 text-secondary shadow-md hover:bg-white md:flex"
+          >
+            <IoChevronBackOutline />
+          </button>
+          <button
+            onClick={() => goTo(index + 1)}
+            aria-label="Next"
+            className="absolute right-3 top-1/2 hidden h-9 w-9 -translate-y-1/2 items-center justify-center rounded-full bg-white/90 text-secondary shadow-md hover:bg-white md:flex"
+          >
+            <IoChevronForwardOutline />
+          </button>
+          <div className="absolute bottom-3 left-1/2 flex -translate-x-1/2 gap-1.5">
+            {Array.from({ length: count }).map((_, i) => (
+              <button
+                key={i}
+                onClick={() => goTo(i)}
+                aria-label={`Slide ${i + 1}`}
+                className={`h-1.5 rounded-full transition-all ${i === index ? 'w-6 bg-white' : 'w-1.5 bg-white/50'}`}
+              />
+            ))}
+          </div>
+        </>
+      )}
+    </section>
+  )
+}
 
 const PatientDashboard = () => {
   const navigate = useNavigate()
@@ -43,8 +138,9 @@ const PatientDashboard = () => {
 
   return (
     <div className="space-y-6 lg:space-y-8">
-      {/* Welcome hero */}
-      <section className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-secondary-dark via-secondary to-secondary-light p-6 text-white shadow-lg sm:p-8">
+      {/* Welcome card + admin banners in one swipeable carousel */}
+      <HeroCarousel banners={banners}>
+      <div className="relative min-w-full snap-start overflow-hidden bg-gradient-to-br from-secondary-dark via-secondary to-secondary-light p-6 pb-10 text-white sm:p-8 sm:pb-10">
         <div className="pointer-events-none absolute -right-16 -top-16 h-64 w-64 rounded-full bg-primary/25 blur-3xl" />
         <div className="pointer-events-none absolute -bottom-20 left-1/3 h-56 w-56 rounded-full bg-white/10 blur-3xl" />
         <div className="relative flex flex-col gap-6 md:flex-row md:items-center md:justify-between">
@@ -74,9 +170,8 @@ const PatientDashboard = () => {
             </div>
           </div>
         </div>
-      </section>
-
-      <BannerSlider banners={banners} />
+      </div>
+      </HeroCarousel>
 
       <div className="grid gap-6 lg:grid-cols-3 lg:gap-8">
         <div className="space-y-6 lg:col-span-2 lg:space-y-8">
