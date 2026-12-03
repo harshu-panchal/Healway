@@ -3,7 +3,7 @@ const router = express.Router();
 const Specialty = require('../../models/Specialty');
 const { protect } = require('../../middleware/authMiddleware');
 const { uploadImage } = require('../../middleware/uploadMiddleware');
-const { uploadImage: uploadImageToCloud, deleteFromCloudinary, deleteFile, STANDARDS } = require('../../services/fileUploadService');
+const { uploadImage: uploadImageToCloud, deleteFile, STANDARDS } = require('../../services/fileUploadService');
 const { ROLES } = require('../../utils/constants');
 const asyncHandler = require('../../middleware/asyncHandler');
 
@@ -93,13 +93,9 @@ router.put('/:id', protect(ROLES.ADMIN), uploadImage('icon'), asyncHandler(async
 
     if (req.file) {
         // Delete old icon if exists
-        if (specialty.iconPublicId) {
-            // Delete from Cloudinary
-            await deleteFromCloudinary(specialty.iconPublicId);
-        } else if (specialty.icon && specialty.icon.startsWith('/uploads/')) {
-            // Delete legacy local file
+        if (specialty.icon) {
             try {
-                await deleteFile(specialty.icon.replace('/uploads/', ''));
+                await deleteFile(specialty.icon);
             } catch (error) {
                 console.error('Failed to delete old local icon:', error);
             }
@@ -139,13 +135,9 @@ router.delete('/:id', protect(ROLES.ADMIN), asyncHandler(async (req, res) => {
     }
 
     // Delete icon file
-    if (specialty.iconPublicId) {
-        // Delete from Cloudinary
-        await deleteFromCloudinary(specialty.iconPublicId);
-    } else if (specialty.icon && specialty.icon.startsWith('/uploads/')) {
-        // Delete legacy local file
+    if (specialty.icon) {
         try {
-            await deleteFile(specialty.icon.replace('/uploads/', ''));
+            await deleteFile(specialty.icon);
         } catch (error) {
             console.error('Failed to delete local icon:', error);
         }

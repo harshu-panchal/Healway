@@ -2,7 +2,7 @@ const mongoose = require('mongoose');
 const bcrypt = require('bcryptjs');
 const { registerModel, ROLES } = require('../utils/getModelForRole');
 
-const patientSchema = new mongoose.Schema(
+const generalPractitionerSchema = new mongoose.Schema(
   {
     firstName: { type: String, required: true, trim: true },
     lastName: { type: String, trim: true },
@@ -10,7 +10,8 @@ const patientSchema = new mongoose.Schema(
     phone: { type: String, required: true, unique: true, trim: true },
     password: { type: String, minlength: 8 },
     referenceName: { type: String, trim: true },
-    // General Practitioner details
+    registeringAs: { type: String, enum: ['doctor', 'marketing_person', 'insurance_agent', 'other'], default: 'doctor' },
+    // Professional details
     degree: { type: String, trim: true },
     profession: { type: String, trim: true },
     dateOfBirth: { type: Date },
@@ -46,22 +47,6 @@ const patientSchema = new mongoose.Schema(
       phone: { type: String, trim: true },
       relation: { type: String, trim: true },
     },
-    medicalHistory: [
-      {
-        condition: { type: String, trim: true },
-        notes: { type: String, trim: true },
-        diagnosedAt: { type: Date },
-      },
-    ],
-    allergies: [{ type: String, trim: true }],
-    favorites: {
-      doctors: [
-        {
-          type: mongoose.Schema.Types.ObjectId,
-          ref: 'Doctor',
-        },
-      ],
-    },
     isActive: { type: Boolean, default: true },
     lastLoginAt: { type: Date },
     // FCM Push Notification Tokens
@@ -80,7 +65,7 @@ const patientSchema = new mongoose.Schema(
   }
 );
 
-patientSchema.pre('save', async function encryptPassword(next) {
+generalPractitionerSchema.pre('save', async function encryptPassword(next) {
   if (!this.isModified('password') || !this.password) {
     return next();
   }
@@ -94,14 +79,16 @@ patientSchema.pre('save', async function encryptPassword(next) {
   }
 });
 
-patientSchema.methods.comparePassword = async function comparePassword(candidatePassword) {
+generalPractitionerSchema.methods.comparePassword = async function comparePassword(candidatePassword) {
   return bcrypt.compare(candidatePassword, this.password);
 };
 
-const Patient = mongoose.model('Patient', patientSchema);
+// Collection: generalpractitioners. Consultants have their own schema (Doctor.js).
+// The auth role stays 'patient' so existing API routes keep working.
+const GeneralPractitioner = mongoose.model('GeneralPractitioner', generalPractitionerSchema);
 
-registerModel(ROLES.PATIENT, Patient);
+registerModel(ROLES.PATIENT, GeneralPractitioner);
 
-module.exports = Patient;
+module.exports = GeneralPractitioner;
 
 

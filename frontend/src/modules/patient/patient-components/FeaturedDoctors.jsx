@@ -1,0 +1,32 @@
+import { useEffect, useState } from 'react'
+import { IoStar } from 'react-icons/io5'
+import { getFeaturedDoctors } from '../patient-services/patientService'
+import DoctorCard from './DoctorCard'
+
+/** Doctors the admin has starred. Hidden when there are none. */
+const FeaturedDoctors = () => {
+  const [doctors, setDoctors] = useState([])
+
+  useEffect(() => {
+    let active = true
+    getFeaturedDoctors()
+      .then((data) => active && setDoctors(Array.isArray(data) ? data : []))
+      .catch((error) => console.warn('Could not load featured doctors:', error))
+    return () => { active = false }
+  }, [])
+
+  if (!doctors.length) return null
+
+  return (
+    <section className="min-w-0">
+      <h2 className="mb-3 flex items-center gap-2 text-lg font-bold text-secondary">
+        <IoStar className="h-5 w-5 text-amber-500" /> Featured Doctors
+      </h2>
+      <div className="-mx-4 flex snap-x gap-4 overflow-x-auto px-4 pb-2 sm:mx-0 sm:px-0">
+        {doctors.map((d) => <DoctorCard key={d._id} doctor={d} className="w-72 shrink-0 snap-start" />)}
+      </div>
+    </section>
+  )
+}
+
+export default FeaturedDoctors

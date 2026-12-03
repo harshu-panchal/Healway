@@ -737,6 +737,8 @@ export default {
       throw error
     }
   },
+  updateState: (stateId, name) => apiClient.patch(`/location/state/${stateId}`, { name }),
+  updateCity: (cityId, name) => apiClient.patch(`/location/city/${cityId}`, { name }),
   deleteState: async (stateId) => {
     try {
       const response = await apiClient.delete(`/location/state/${stateId}`)
@@ -918,5 +920,18 @@ export const activateSubscriptionManually = async (payload) => {
 export const cancelAdminSubscription = async (id) => {
   const response = await apiClient.patch(`/admin/subscriptions/${id}/cancel`)
   if (!response.success) throw new Error(response.message || 'Failed to cancel subscription')
+  return response.data
+}
+
+// Referrals and deleted accounts
+export const getAdminReferrals = async (filters = {}) => {
+  const response = await apiClient.get('/admin/referrals', filters)
+  if (!response.success) throw new Error(response.message || 'Failed to load referrals')
+  return response.data
+}
+
+export const getDeletedAccounts = async (filters = {}) => {
+  const response = await apiClient.get('/admin/deleted-accounts', filters)
+  if (!response.success) throw new Error(response.message || 'Failed to load deleted accounts')
   return response.data
 }

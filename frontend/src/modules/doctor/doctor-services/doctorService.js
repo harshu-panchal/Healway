@@ -133,6 +133,11 @@ export const updateDoctorProfile = async (profileData) => {
  * Doctor logout
  * @returns {Promise<object>} Response data
  */
+export const deleteDoctorAccount = async (reason) => {
+  await apiClient.delete('/doctors/auth/me', { reason })
+  clearDoctorTokens()
+}
+
 export const logoutDoctor = async () => {
   try {
     // Get refresh token before clearing

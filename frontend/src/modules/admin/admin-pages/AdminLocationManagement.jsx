@@ -1,3 +1,5 @@
+import Pagination from '../../../components/Pagination'
+import { usePagination } from '../../../utils/usePagination'
 import React, { useState, useEffect } from 'react'
 import {
     IoAddOutline,
@@ -5,10 +7,12 @@ import {
     IoTrashOutline,
     IoLocationOutline,
     IoBusinessOutline,
+    IoPencilOutline,
 } from 'react-icons/io5'
 import { useToast } from '../../../contexts/ToastContext'
 import adminService from '../admin-services/adminService'
 import PageLoader from '../../../components/PageLoader'
+import { confirmDialog, promptDialog } from '../../../utils/dialog'
 
 const AdminLocationManagement = () => {
     const [states, setStates] = useState([])
@@ -113,11 +117,35 @@ const AdminLocationManagement = () => {
         }
     }
 
+    const rename = async (kind, item) => {
+        const label = kind === 'state' ? 'State' : 'City'
+        const name = await promptDialog({ title: `Edit ${kind}`, message: `${label} name`, defaultValue: item.name, confirmText: 'Save' })
+        if (!name || name === item.name) return
+        try {
+            if (kind === 'state') {
+                await adminService.updateState(item._id, name)
+                setStates((list) => list.map((s) => (s._id === item._id ? { ...s, name } : s)))
+            } else {
+                await adminService.updateCity(item._id, name)
+                setCities((list) => list.map((c) => (c._id === item._id ? { ...c, name } : c)))
+            }
+            toast.success(`${label} updated`)
+        } catch (error) {
+            toast.error(error.message || 'Could not update')
+        }
+    }
+
     const handleDeleteState = async (stateId, stateName) => {
+        const confirmed = await confirmDialog({ title: 'Delete state', message: `Delete ${stateName}? All cities in this state will also be deleted. This cannot be undone.`, confirmText: 'Delete', danger: true })
+        if (!confirmed) return
         try {
             setLoading(true)
             await adminService.deleteState(stateId)
             toast.success('State deleted successfully')
+            if (cityFormData.stateId === stateId) {
+                setCityFormData({ name: '', stateId: '' })
+                setCities([])
+            }
             fetchData()
         } catch (error) {
             toast.error(error.response?.data?.message || 'Failed to delete state')
@@ -127,6 +155,8 @@ const AdminLocationManagement = () => {
     }
 
     const handleDeleteCity = async (cityId, cityName) => {
+        const confirmed = await confirmDialog({ title: 'Delete city', message: `Delete ${cityName}? This cannot be undone.`, confirmText: 'Delete', danger: true })
+        if (!confirmed) return
         try {
             setLoading(true)
             await adminService.deleteCity(cityId)
@@ -144,6 +174,9 @@ const AdminLocationManagement = () => {
     const filteredStates = states.filter(s =>
         s.name.toLowerCase().includes(searchQuery.trim().toLowerCase())
     )
+    const filteredCities = cities.filter(c => c.name.toLowerCase().includes(searchQuery.trim().toLowerCase()))
+    const pagedStates = usePagination(filteredStates, 12, searchQuery)
+    const pagedCities = usePagination(filteredCities, 10, `${searchQuery}|${cityFormData.stateId}`)
 
     if (loading && states.length === 0) return <PageLoader />
 
@@ -152,7 +185,7 @@ const AdminLocationManagement = () => {
             <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-8">
                 <div>
                     <h1 className="text-2xl font-bold text-slate-900">Location Management</h1>
-                    <p className="text-slate-500 text-sm mt-1">Manage states and cities for doctor registration</p>
+                    <p className="text-slate-500 text-sm mt-1">Manage states and cities for consultant doctor registration</p>
                 </div>
                 <button
                     onClick={() => setShowModal(true)}
@@ -198,16 +231,26 @@ const AdminLocationManagement = () => {
             {/* Content */}
             {activeTab === 'states' ? (
                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
-                    {filteredStates.map((state) => (
+                    {pagedStates.items.map((state) => (
                         <div key={state._id} className="relative group bg-white p-6 rounded-2xl border border-slate-200 shadow-sm hover:shadow-md transition-all">
+                            <button
+                                type="button"
+                                onClick={() => rename('state', state)}
+                                className="absolute top-4 right-14 p-2 text-primary hover:bg-primary/10 rounded-lg transition-all"
+                                title="Edit State"
+                                aria-label={`Edit ${state.name}`}
+                            >
+                                <IoPencilOutline className="text-lg" />
+                            </button>
                             <button 
                                 onClick={(e) => { e.stopPropagation(); handleDeleteState(state._id, state.name); }}
-                                className="absolute top-4 right-4 p-2 text-red-500 hover:bg-red-50 rounded-lg opacity-0 group-hover:opacity-100 transition-all"
+                                className="absolute top-4 right-4 p-2 text-red-500 hover:bg-red-50 rounded-lg transition-all"
                                 title="Delete State"
+                                aria-label={`Delete ${state.name}`}
                             >
                                 <IoTrashOutline className="text-lg" />
                             </button>
-                            <div className="flex items-center gap-3 mb-4 pr-8">
+                            <div className="flex items-center gap-3 mb-4 pr-20">
                                 <div className="w-10 h-10 bg-primary/10 text-primary rounded-xl flex items-center justify-center">
                                     <IoLocationOutline className="text-xl" />
                                 </div>
@@ -265,7 +308,7 @@ const AdminLocationManagement = () => {
                                 </tr>
                             </thead>
                             <tbody className="divide-y divide-slate-100">
-                                {cities.filter(c => c.name.toLowerCase().includes(searchQuery.trim().toLowerCase())).map((city) => (
+                                {pagedCities.items.map((city) => (
                                     <tr key={city._id} className="hover:bg-slate-50 transition-colors">
                                         <td className="px-6 py-4">
                                             <div className="flex items-center gap-3">
@@ -279,6 +322,15 @@ const AdminLocationManagement = () => {
                                             </span>
                                         </td>
                                         <td className="px-6 py-4 text-right">
+                                            <button
+                                                type="button"
+                                                onClick={() => rename('city', city)}
+                                                className="p-2 text-primary hover:bg-primary/10 rounded-lg transition-colors"
+                                                title="Edit City"
+                                                aria-label={`Edit ${city.name}`}
+                                            >
+                                                <IoPencilOutline className="text-lg" />
+                                            </button>
                                             <button 
                                                 onClick={() => handleDeleteCity(city._id, city.name)}
                                                 className="p-2 text-red-600 hover:bg-red-50 rounded-lg transition-colors"
@@ -301,6 +353,10 @@ const AdminLocationManagement = () => {
                     </div>
                 </div>
             )}
+
+            <div className="mt-4">
+                <Pagination {...(activeTab === 'states' ? pagedStates : pagedCities).pager} />
+            </div>
 
             {/* Modal */}
             {showModal && (

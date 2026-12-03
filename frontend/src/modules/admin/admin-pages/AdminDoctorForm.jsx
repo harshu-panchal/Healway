@@ -1,3 +1,6 @@
+import OpdSchedule from '../admin-components/OpdSchedule'
+import { PROVIDER_TYPE_OPTIONS } from '../../../utils/providerTypes'
+import { openFileViewer } from '../../../utils/fileViewer'
 import { useState, useEffect, useRef, useMemo } from 'react'
 import { useParams, useNavigate, useLocation } from 'react-router-dom'
 import {
@@ -13,12 +16,12 @@ import {
   IoLocationOutline,
   IoDocumentTextOutline,
   IoImageOutline,
-  IoVideocamOutline,
   IoCallOutline,
   IoPersonOutline,
   IoMailOutline,
   IoEyeOutline,
 } from 'react-icons/io5'
+import { isInPersonService } from '../../../utils/inPersonServices'
 import { useToast } from '../../../contexts/ToastContext'
 import adminService, {
   createDoctor,
@@ -65,6 +68,7 @@ const AdminDoctorForm = () => {
     email: '',
     phone: '',
     gender: '',
+    providerType: 'consultant_doctor',
     specialization: '',
     licenseNumber: '',
     experienceYears: '',
@@ -73,7 +77,7 @@ const AdminDoctorForm = () => {
     consultationFee: '',
     languages: [],
     services: [],
-    consultationModes: [],
+    consultationModes: ['in_person'],
     education: [{ institution: '', degree: '', year: '' }],
     clinicName: '',
     clinicAddress: {
@@ -152,6 +156,8 @@ const AdminDoctorForm = () => {
           email: doctor.email || '',
           phone: doctor.phone || '',
           gender: doctor.gender || '',
+          providerType: doctor.providerType || 'consultant_doctor',
+          availabilitySlots: doctor.availabilitySlots,
           specialization: doctor.specialization || '',
           licenseNumber: doctor.licenseNumber || '',
           experienceYears: doctor.experienceYears || '',
@@ -159,8 +165,8 @@ const AdminDoctorForm = () => {
           bio: doctor.bio || '',
           consultationFee: doctor.consultationFee || '',
           languages: doctor.languages || [],
-          services: doctor.services || [],
-          consultationModes: doctor.consultationModes || [],
+          services: (doctor.services || []).filter(isInPersonService),
+          consultationModes: ['in_person'],
           education: doctor.education?.length > 0 ? doctor.education : [{ institution: '', degree: '', year: '' }],
           clinicName: doctor.clinicDetails?.name || '',
           clinicAddress: {
@@ -399,17 +405,6 @@ const AdminDoctorForm = () => {
     }
   }
 
-  const handleModeToggle = (mode) => {
-    setFormData(prev => {
-      const modes = prev.consultationModes || []
-      return {
-        ...prev,
-        consultationModes: modes.includes(mode)
-          ? modes.filter(item => item !== mode)
-          : [...modes, mode],
-      }
-    })
-  }
 
   const validateStep = (step) => {
     if (step === 1) {
@@ -427,7 +422,7 @@ const AdminDoctorForm = () => {
         return false
       }
     } else if (step === 2) {
-      if (!formData.specialization.trim() || !formData.gender || !formData.licenseNumber.trim()) {
+      if ((formData.providerType === 'consultant_doctor' && !formData.specialization.trim()) || !formData.gender || !formData.licenseNumber.trim()) {
         toast.warning('Please fill in all required fields in Step 2')
         return false
       }
@@ -480,16 +475,13 @@ const AdminDoctorForm = () => {
     if (!formData.email.trim()) missing.push('Email Address')
     if (!formData.phone.trim()) missing.push('Phone Number')
     if (!formData.gender) missing.push('Gender')
-    if (!formData.specialization.trim()) missing.push('Specialization')
+    if (formData.providerType === 'consultant_doctor' && !formData.specialization.trim()) missing.push('Specialization')
     if (!formData.licenseNumber.trim()) missing.push('License Number')
     if (formData.experienceYears === '' || formData.experienceYears === null) missing.push('Experience')
     if (!formData.qualification.trim()) missing.push('Qualification')
     if (!formData.bio.trim()) missing.push('Bio')
     const hasRequiredFees = formData.consultationModes.every(mode => {
       if (mode === 'in_person') return formData.fees.inPerson.original !== ''
-      if (mode === 'voice_call') return formData.fees.voiceCall.original !== ''
-      if (mode === 'video_call') return formData.fees.videoCall.original !== ''
-      if (mode === 'home_visit') return formData.fees.homeVisit.original !== ''
       return true
     })
 
@@ -541,6 +533,7 @@ const AdminDoctorForm = () => {
         email: formData.email.trim(),
         phone: formData.phone.trim(),
         gender: formData.gender,
+        providerType: formData.providerType,
         specialization: formData.specialization.trim(),
         licenseNumber: formData.licenseNumber.trim(),
         experienceYears: formData.experienceYears ? Number(formData.experienceYears) : undefined,
@@ -629,7 +622,7 @@ const AdminDoctorForm = () => {
           </button>
           <div>
             <h1 className="text-2xl font-bold text-slate-900">
-              {shouldApproveAfterSave ? 'Complete Doctor Details' : isEditMode ? 'Edit Doctor' : 'Add New Doctor'}
+              {shouldApproveAfterSave ? 'Complete Doctor Details' : isEditMode ? 'Edit Consultant Doctor' : 'Add Consultant Doctor'}
             </h1>
             <p className="text-sm text-slate-500">
               {shouldApproveAfterSave
@@ -692,9 +685,21 @@ const AdminDoctorForm = () => {
       {/* Form Content */}
       <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden min-h-[400px]">
         <div className="p-6 sm:p-8">
+          {isEditMode && currentStep === 1 && (
+            <div className="mb-6 rounded-xl border border-slate-200 p-4">
+              <h3 className="mb-2 text-sm font-bold text-slate-800">OPD Timings (set by the consultant)</h3>
+              <OpdSchedule availability={formData.availabilitySlots} />
+            </div>
+          )}
           {currentStep === 1 && (
             <div className="space-y-6 animate-fadeIn">
               <div className="grid grid-cols-1 gap-6 sm:grid-cols-2">
+                <div className="space-y-2 sm:col-span-2">
+                  <label className="text-sm font-bold text-slate-700">Provider Type <span className="text-red-500">*</span></label>
+                  <select value={formData.providerType} onChange={(e) => setFormData((p) => ({ ...p, providerType: e.target.value }))} className="w-full rounded-xl border border-slate-200 bg-slate-50/50 px-4 py-3 text-sm text-slate-900 focus:border-primary focus:bg-white focus:outline-none">
+                    {PROVIDER_TYPE_OPTIONS.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
+                  </select>
+                </div>
                 <div className="space-y-2">
                   <label className="text-sm font-bold text-slate-700">First Name <span className="text-red-500">*</span></label>
                   <div className="relative">
@@ -786,7 +791,7 @@ const AdminDoctorForm = () => {
             <div className="space-y-6 animate-fadeIn">
               <div className="grid grid-cols-1 gap-6 sm:grid-cols-2">
                 <div className="space-y-2 sm:col-span-2">
-                  <label className="text-sm font-bold text-slate-700">Specialization <span className="text-red-500">*</span></label>
+                  <label className="text-sm font-bold text-slate-700">Specialization {formData.providerType === 'consultant_doctor' && <span className="text-red-500">*</span>}</label>
                   <div className="relative" ref={specializationDropdownRef}>
                     <span className="absolute inset-y-0 left-3 flex items-center text-primary z-10">
                       <IoMedicalOutline className="h-5 w-5" />
@@ -1033,32 +1038,10 @@ const AdminDoctorForm = () => {
               </div>
 
               <div className="space-y-4">
-                <label className="text-sm font-bold text-slate-700">Consultation Modes</label>
-                <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-                  {[
-                    { value: 'in_person', label: 'Clinic Visit', icon: IoPersonOutline },
-                    { value: 'voice_call', label: 'Voice Call', icon: IoCallOutline },
-                    { value: 'video_call', label: 'Video Call', icon: IoVideocamOutline },
-                    { value: 'home_visit', label: 'Home Visit', icon: IoLocationOutline },
-                  ].map(mode => (
-                    <label 
-                      key={mode.value} 
-                      className={`flex cursor-pointer items-center gap-3 rounded-xl border p-4 transition-all ${
-                        formData.consultationModes.includes(mode.value)
-                          ? 'border-primary bg-primary/5 text-primary shadow-sm'
-                          : 'border-slate-200 bg-slate-50/50 text-slate-600 hover:border-primary/30'
-                      }`}
-                    >
-                      <input
-                        type="checkbox"
-                        checked={formData.consultationModes.includes(mode.value)}
-                        onChange={() => handleModeToggle(mode.value)}
-                        className="h-5 w-5 rounded-lg border-slate-300 text-primary focus:ring-primary"
-                      />
-                      <mode.icon className="h-5 w-5" />
-                      <span className="text-sm font-semibold">{mode.label}</span>
-                    </label>
-                  ))}
+                <label className="text-sm font-bold text-slate-700">Consultation Mode</label>
+                <div className="flex items-center gap-3 rounded-xl border border-primary bg-primary/5 p-4 text-primary sm:max-w-xs">
+                  <IoPersonOutline className="h-5 w-5" />
+                  <span className="text-sm font-semibold">Clinic Visit</span>
                 </div>
 
                 {/* Conditional Fees Section */}
@@ -1081,54 +1064,6 @@ const AdminDoctorForm = () => {
                             onChange={(e) => handleInputChange('fees.inPerson.original', e.target.value)}
                             className="w-full rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm text-slate-900 focus:border-primary focus:outline-none focus:ring-4 focus:ring-primary/10 transition-all"
                             placeholder="e.g. 500"
-                          />
-                        </div>
-                      )}
-                      {formData.consultationModes.includes('voice_call') && (
-                        <div className="space-y-2">
-                          <label className="text-xs font-bold text-slate-500 uppercase flex items-center gap-1">
-                            <IoCallOutline className="h-3 w-3" /> Voice Call Fee
-                          </label>
-                          <input
-                            type="number"
-                            min="0"
-                            value={formData.fees.voiceCall.original}
-                            onFocus={(e) => (e.target.value === '0' || e.target.value === '0.00') && handleInputChange('fees.voiceCall.original', '')}
-                            onChange={(e) => handleInputChange('fees.voiceCall.original', e.target.value)}
-                            className="w-full rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm text-slate-900 focus:border-primary focus:outline-none focus:ring-4 focus:ring-primary/10 transition-all"
-                            placeholder="e.g. 300"
-                          />
-                        </div>
-                      )}
-                      {formData.consultationModes.includes('video_call') && (
-                        <div className="space-y-2">
-                          <label className="text-xs font-bold text-slate-500 uppercase flex items-center gap-1">
-                            <IoVideocamOutline className="h-3 w-3" /> Video Call Fee
-                          </label>
-                          <input
-                            type="number"
-                            min="0"
-                            value={formData.fees.videoCall.original}
-                            onFocus={(e) => (e.target.value === '0' || e.target.value === '0.00') && handleInputChange('fees.videoCall.original', '')}
-                            onChange={(e) => handleInputChange('fees.videoCall.original', e.target.value)}
-                            className="w-full rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm text-slate-900 focus:border-primary focus:outline-none focus:ring-4 focus:ring-primary/10 transition-all"
-                            placeholder="e.g. 400"
-                          />
-                        </div>
-                      )}
-                      {formData.consultationModes.includes('home_visit') && (
-                        <div className="space-y-2">
-                          <label className="text-xs font-bold text-slate-500 uppercase flex items-center gap-1">
-                            <IoLocationOutline className="h-3 w-3" /> Home Visit Fee
-                          </label>
-                          <input
-                            type="number"
-                            min="0"
-                            value={formData.fees.homeVisit.original}
-                            onFocus={(e) => (e.target.value === '0' || e.target.value === '0.00') && handleInputChange('fees.homeVisit.original', '')}
-                            onChange={(e) => handleInputChange('fees.homeVisit.original', e.target.value)}
-                            className="w-full rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm text-slate-900 focus:border-primary focus:outline-none focus:ring-4 focus:ring-primary/10 transition-all"
-                            placeholder="e.g. 1000"
                           />
                         </div>
                       )}
@@ -1274,12 +1209,12 @@ const AdminDoctorForm = () => {
 
                 <div className="space-y-4">
                   <h3 className="text-base font-bold text-slate-800 flex items-center gap-2">
-                    <IoDocumentTextOutline className="h-5 w-5 text-primary" /> Verification Documents (PDF)
+                    <IoDocumentTextOutline className="h-5 w-5 text-primary" /> Verification Documents (PDF or Image)
                   </h3>
                   <div className="space-y-3">
                     <input
                       type="file"
-                      accept=".pdf"
+                      accept="application/pdf,image/jpeg,image/png,image/webp"
                       multiple
                       onChange={(e) => handleFileChange(e, 'documents')}
                       className="w-full text-sm text-slate-500 file:mr-4 file:py-2 file:px-4 file:rounded-full file:border-0 file:text-sm file:font-semibold file:bg-primary file:text-white hover:file:bg-primary-dark cursor-pointer"
@@ -1294,14 +1229,7 @@ const AdminDoctorForm = () => {
                               onClick={() => {
                                 const url = doc.fileUrl || doc.url || doc.data;
                                 if (url) {
-                                  if (url.startsWith('data:')) {
-                                    const win = window.open();
-                                    if (win) {
-                                      win.document.write(`<iframe src="${url}" frameborder="0" style="border:0; top:0px; left:0px; bottom:0px; right:0px; width:100%; height:100%;" allowfullscreen></iframe>`);
-                                    }
-                                  } else {
-                                    window.open(url, '_blank');
-                                  }
+                                  openFileViewer(url, doc.name);
                                 } else {
                                   toast.warning('Document URL not found');
                                 }
@@ -1341,7 +1269,7 @@ const AdminDoctorForm = () => {
                     <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
                       {formData.clinicImages.map((img, index) => (
                         <div key={index} className="relative aspect-square rounded-lg overflow-hidden border border-slate-200 group">
-                          <img src={img.data || img.url} className="w-full h-full object-cover" />
+                          <img src={img.data || img.url} alt={`Hospital ${index + 1}`} onClick={() => openFileViewer(img.data || img.url, img.name || `Hospital ${index + 1}`)} className="w-full h-full object-cover cursor-zoom-in" />
                           <button type="button" onClick={() => removeFile('clinicImages', index)} className="absolute top-1 right-1 p-1 bg-red-500 text-white rounded-full opacity-0 group-hover:opacity-100 transition-opacity">
                             <IoCloseOutline className="h-4 w-4" />
                           </button>

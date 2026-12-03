@@ -10,6 +10,28 @@ const PROVIDER_SELECT = 'firstName lastName specialization providerType profileI
 
 const fullName = (u) => [u?.firstName, u?.lastName].filter(Boolean).join(' ').trim();
 
+const referrerName = (u) => `${(u.registeringAs || 'doctor') === 'doctor' ? 'Dr. ' : ''}${fullName(u)}`;
+
+// Our own uploads may be served over http (local setup); anything else must be https
+const isVoiceNoteUrl = (url) => typeof url === 'string' && (/^https:\/\//.test(url) || /^http:\/\/[^/]+\/uploads\//.test(url));
+
+// "Myself" uses the GP's own details; otherwise patient details are required
+const readPatient = (gp, forSelf, patient = {}) => {
+  const name = forSelf ? fullName(gp) : String(patient.name || '').trim();
+  const mobile = forSelf ? String(gp.phone || '').trim() : String(patient.mobile || '').trim();
+  const age = patient.age === '' || patient.age == null ? undefined : Number(patient.age);
+  const gender = patient.gender ? String(patient.gender).toLowerCase() : undefined;
+  const badAge = age !== undefined && (Number.isNaN(age) || age < 0 || age > 120);
+
+  if (!name) return { error: 'Patient full name is required.' };
+  if (!/^\d{10}$/.test(mobile)) return { error: 'Enter a valid 10-digit mobile number.' };
+  if (!forSelf && (age === undefined || badAge)) return { error: 'Enter a valid patient age (0-120).' };
+  if (!forSelf && !GENDERS.includes(gender)) return { error: 'Please select the patient gender.' };
+  if (badAge) return { error: 'Enter a valid age (0-120).' };
+
+  return { details: { name, age, gender: GENDERS.includes(gender) ? gender : undefined, mobile } };
+};
+
 // POST /api/patients/referrals  (General Practitioner refers a patient)
 exports.createReferral = asyncHandler(async (req, res) => {
   const { providerId, forSelf = false, patient = {}, clinicalNote = '', voiceNoteUrl } = req.body;
@@ -25,24 +47,8 @@ exports.createReferral = asyncHandler(async (req, res) => {
     return res.status(400).json({ success: false, message: blockReason });
   }
 
-  // "Myself" uses the GP's own details; otherwise patient details are required
-  const name = forSelf ? fullName(gp) : String(patient.name || '').trim();
-  const mobile = forSelf ? String(gp.phone || '').trim() : String(patient.mobile || '').trim();
-  const age = patient.age === '' || patient.age == null ? undefined : Number(patient.age);
-  const gender = patient.gender ? String(patient.gender).toLowerCase() : undefined;
-
-  if (!name) return res.status(400).json({ success: false, message: 'Patient full name is required.' });
-  if (!/^\d{10}$/.test(mobile)) return res.status(400).json({ success: false, message: 'Enter a valid 10-digit mobile number.' });
-  if (!forSelf) {
-    if (age === undefined || Number.isNaN(age) || age < 0 || age > 120) {
-      return res.status(400).json({ success: false, message: 'Enter a valid patient age (0-120).' });
-    }
-    if (!GENDERS.includes(gender)) {
-      return res.status(400).json({ success: false, message: 'Please select the patient gender.' });
-    }
-  } else if (age !== undefined && (Number.isNaN(age) || age < 0 || age > 120)) {
-    return res.status(400).json({ success: false, message: 'Enter a valid age (0-120).' });
-  }
+  const { error, details } = readPatient(gp, forSelf, patient);
+  if (error) return res.status(400).json({ success: false, message: error });
 
   const referral = await Referral.create({
     referrerId: gp._id,
@@ -50,9 +56,9 @@ exports.createReferral = asyncHandler(async (req, res) => {
     providerId: provider._id,
     providerType: provider.providerType || 'consultant_doctor',
     forSelf: Boolean(forSelf),
-    patient: { name, age, gender: GENDERS.includes(gender) ? gender : undefined, mobile },
+    patient: details,
     clinicalNote: String(clinicalNote || '').trim(),
-    voiceNoteUrl: typeof voiceNoteUrl === 'string' && /^https:\/\//.test(voiceNoteUrl) ? voiceNoteUrl : undefined,
+    voiceNoteUrl: isVoiceNoteUrl(voiceNoteUrl) ? voiceNoteUrl : undefined,
     statusHistory: [{ status: REFERRAL_STATUS.PENDING, by: 'patient' }],
   });
 
@@ -61,7 +67,7 @@ exports.createReferral = asyncHandler(async (req, res) => {
     userType: 'doctor',
     type: 'referral',
     title: 'New referral received',
-    message: `Dr. ${fullName(gp)} referred ${name}${referral.patient.age != null ? `, ${referral.patient.age}y` : ''} to you.`,
+    message: `${referrerName(gp)} referred ${details.name}${referral.patient.age != null ? `, ${referral.patient.age}y` : ''} to you.`,
     data: { referralId: referral._id.toString() },
     priority: 'high',
     actionUrl: '/doctor/referrals',
@@ -133,4 +139,38 @@ exports.cancelReferral = asyncHandler(async (req, res) => {
   }).catch((e) => console.error('Referral notification error:', e.message));
 
   return res.status(200).json({ success: true, message: 'Referral cancelled.', data: { referral } });
+});
+
+// PATCH /api/patients/referrals/:id  (only while still pending; the provider cannot be changed)
+exports.updateReferral = asyncHandler(async (req, res) => {
+  const referral = await Referral.findOne({ _id: req.params.id, referrerId: req.user._id });
+  if (!referral) return res.status(404).json({ success: false, message: 'Referral not found.' });
+  if (referral.status !== REFERRAL_STATUS.PENDING) {
+    return res.status(400).json({ success: false, message: 'Only pending referrals can be modified.' });
+  }
+
+  const { forSelf = false, patient = {}, clinicalNote = '', voiceNoteUrl } = req.body;
+  const { error, details } = readPatient(req.user, forSelf, patient);
+  if (error) return res.status(400).json({ success: false, message: error });
+
+  referral.forSelf = Boolean(forSelf);
+  referral.patient = details;
+  referral.clinicalNote = String(clinicalNote || '').trim();
+  // undefined keeps the current voice note, an empty string removes it
+  if (voiceNoteUrl === '') referral.voiceNoteUrl = undefined;
+  else if (isVoiceNoteUrl(voiceNoteUrl)) referral.voiceNoteUrl = voiceNoteUrl;
+  await referral.save();
+
+  createNotification({
+    userId: referral.providerId,
+    userType: 'doctor',
+    type: 'referral',
+    title: 'Referral updated',
+    message: `${referrerName(req.user)} updated the referral for ${details.name}.`,
+    data: { referralId: referral._id.toString() },
+    actionUrl: '/doctor/referrals',
+    sendEmail: false,
+  }).catch((e) => console.error('Referral notification error:', e.message));
+
+  return res.status(200).json({ success: true, message: 'Referral updated.', data: { referral } });
 });

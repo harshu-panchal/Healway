@@ -1,6 +1,6 @@
 const asyncHandler = require('../../middleware/asyncHandler');
 const SupportTicket = require('../../models/SupportTicket');
-const Patient = require('../../models/Patient');
+const Patient = require('../../models/GeneralPractitioner');
 const Doctor = require('../../models/Doctor');
 const {
   sendSupportTicketNotification,

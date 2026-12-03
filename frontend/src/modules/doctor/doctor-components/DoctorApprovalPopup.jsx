@@ -87,7 +87,7 @@ const DoctorApprovalPopup = () => {
                 initial={{ scale: 0 }}
                 animate={{ scale: 1, rotate: [0, 10, -10, 0] }}
                 transition={{ delay: 0.2, type: 'spring', stiffness: 200 }}
-                className="w-24 h-24 rounded-full bg-emerald-100 flex items-center justify-center mb-6 shadow-inner"
+                className="relative w-24 h-24 rounded-full bg-emerald-100 flex items-center justify-center mb-6 shadow-inner"
               >
                 <div className="w-20 h-20 rounded-full bg-emerald-500 flex items-center justify-center text-white shadow-lg">
                   <IoCheckmarkCircle className="text-5xl" />
@@ -95,7 +95,7 @@ const DoctorApprovalPopup = () => {
                 <motion.div
                   animate={{ rotate: 360 }}
                   transition={{ duration: 10, repeat: Infinity, ease: 'linear' }}
-                  className="absolute inset-0 border-2 border-dashed border-emerald-500/30 rounded-full"
+                  className="pointer-events-none absolute inset-0 border-2 border-dashed border-emerald-500/30 rounded-full"
                 />
               </motion.div>
 

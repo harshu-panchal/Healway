@@ -1,0 +1,39 @@
+import { useNavigate } from 'react-router-dom'
+import { IoLocationOutline } from 'react-icons/io5'
+import { canBookDoctor } from '../patient-utils/doctorAccess'
+import { Avatar } from '../../../components/shell/AppShell'
+import { Card } from '../../../components/ui'
+
+/** The one consultant doctor card used by every dashboard section, so they always match. */
+const DoctorCard = ({ doctor, className = '' }) => {
+  const navigate = useNavigate()
+  const name = [doctor.firstName, doctor.lastName].filter(Boolean).join(' ')
+  const place = [doctor.clinicDetails?.name, doctor.clinicDetails?.address?.city].filter(Boolean).join(', ')
+  const canRefer = canBookDoctor(doctor)
+
+  return (
+    <Card className={`flex flex-col p-4 transition hover:shadow-md ${className}`}>
+      <button type="button" onClick={() => navigate(`/patient/doctors/${doctor._id}`)} className="flex w-full items-center gap-3 text-left">
+        <Avatar name={name} src={doctor.profileImage} size="h-14 w-14" text="text-lg" />
+        <span className="min-w-0">
+          <span className="block break-words font-bold text-slate-900">Dr. {name}</span>
+          <span className="block truncate text-sm font-medium text-primary-dark">{doctor.specialization}</span>
+          {doctor.experienceYears ? <span className="block text-xs text-slate-500">{doctor.experienceYears} yrs experience</span> : null}
+        </span>
+      </button>
+      {place && <p className="mt-3 flex items-center gap-1 text-xs text-slate-500"><IoLocationOutline className="shrink-0" /> <span className="truncate">{place}</span></p>}
+      <div className="mt-auto pt-3">
+        <button
+          type="button"
+          onClick={() => navigate(`/patient/refer/${doctor._id}`)}
+          disabled={!canRefer}
+          className="w-full rounded-xl bg-primary py-2 text-sm font-semibold text-white transition hover:bg-primary-dark disabled:cursor-not-allowed disabled:opacity-50"
+        >
+          {canRefer ? 'Refer now' : 'Not accepting referrals'}
+        </button>
+      </div>
+    </Card>
+  )
+}
+
+export default DoctorCard

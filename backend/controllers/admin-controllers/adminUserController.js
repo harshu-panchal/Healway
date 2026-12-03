@@ -1,5 +1,5 @@
 const asyncHandler = require('../../middleware/asyncHandler');
-const Patient = require('../../models/Patient');
+const Patient = require('../../models/GeneralPractitioner');
 
 const parseName = ({ firstName, lastName, name }) => {
   if (firstName) {
@@ -99,10 +99,17 @@ exports.getUsers = asyncHandler(async (req, res) => {
     Patient.countDocuments(finalFilter),
   ]);
 
+  const Referral = require('../../models/Referral');
+  const counts = await Referral.aggregate([
+    { $match: { referrerId: { $in: items.map((user) => user._id) } } },
+    { $group: { _id: '$referrerId', count: { $sum: 1 } } },
+  ]);
+  const countById = new Map(counts.map((c) => [String(c._id), c.count]));
+
   return res.status(200).json({
     success: true,
     data: {
-      items,
+      items: items.map(({ password, ...user }) => ({ ...user, referralCount: countById.get(String(user._id)) || 0 })),
       pagination: {
         page,
         limit,
@@ -128,6 +135,9 @@ exports.createUser = asyncHandler(async (req, res) => {
     address,
     emergencyContact,
     isActive = true,
+    registeringAs,
+    degree,
+    profession,
   } = req.body;
 
   const resolvedName = parseName({ name, firstName, lastName });
@@ -172,6 +182,9 @@ exports.createUser = asyncHandler(async (req, res) => {
     address: address || undefined,
     emergencyContact: emergencyContact || undefined,
     isActive: Boolean(isActive),
+    registeringAs: registeringAs || undefined,
+    degree,
+    profession,
   });
 
   return res.status(201).json({
@@ -196,6 +209,9 @@ exports.updateUser = asyncHandler(async (req, res) => {
     address,
     emergencyContact,
     isActive,
+    registeringAs,
+    degree,
+    profession,
   } = req.body;
 
   const user = await Patient.findById(id);
@@ -242,6 +258,9 @@ exports.updateUser = asyncHandler(async (req, res) => {
   if (address !== undefined) user.address = address || undefined;
   if (emergencyContact !== undefined) user.emergencyContact = emergencyContact || undefined;
   if (isActive !== undefined) user.isActive = Boolean(isActive);
+  if (registeringAs) user.registeringAs = registeringAs;
+  if (degree !== undefined) user.degree = degree;
+  if (profession !== undefined) user.profession = profession;
 
   await user.save();
 

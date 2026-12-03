@@ -15,6 +15,7 @@ import AppShell from './components/shell/AppShell'
 import AdminNavbar from './modules/admin/admin-components/AdminNavbar'
 import WebNavbar from './modules/website/web-components/WebNavbar'
 import DoctorApprovalPopup from './modules/doctor/doctor-components/DoctorApprovalPopup'
+import ApprovalGate from './modules/doctor/doctor-components/ApprovalGate'
 
 // --- Lazy loaded modules ---
 
@@ -54,6 +55,8 @@ const AdminUsers = lazy(() => import('./modules/admin/admin-pages/AdminUsers'))
 const AdminUserForm = lazy(() => import('./modules/admin/admin-pages/AdminUserForm'))
 const AdminDoctors = lazy(() => import('./modules/admin/admin-pages/AdminDoctors'))
 const AdminDoctorForm = lazy(() => import('./modules/admin/admin-pages/AdminDoctorForm'))
+const AdminReferrals = lazy(() => import('./modules/admin/admin-pages/AdminReferrals'))
+const AdminDeletedAccounts = lazy(() => import('./modules/admin/admin-pages/AdminDeletedAccounts'))
 const AdminRequests = lazy(() => import('./modules/admin/admin-pages/AdminRequests'))
 const AdminProfile = lazy(() => import('./modules/admin/admin-pages/AdminProfile'))
 const AdminSettings = lazy(() => import('./modules/admin/admin-pages/AdminSettings'))
@@ -127,6 +130,9 @@ function PatientRoutes() {
 
           <Route path="/referrals" element={
             <Suspense fallback={<PageLoader />}><ProtectedRoute module="patient"><PatientReferrals /></ProtectedRoute></Suspense>
+          } />
+          <Route path="/referrals/:referralId/edit" element={
+            <Suspense fallback={<PageLoader />}><ProtectedRoute module="patient"><PatientReferPage /></ProtectedRoute></Suspense>
           } />
           {/* Old booking routes now point to referrals */}
           <Route path="/appointments" element={<Navigate to="/patient/referrals" replace />} />
@@ -221,6 +227,12 @@ function AdminRoutes() {
           } />
           <Route path="/branding" element={
             <Suspense fallback={<PageLoader />}><ProtectedRoute module="admin"><AdminBranding /></ProtectedRoute></Suspense>
+          } />
+          <Route path="/referrals" element={
+            <Suspense fallback={<PageLoader />}><ProtectedRoute module="admin"><AdminReferrals /></ProtectedRoute></Suspense>
+          } />
+          <Route path="/deleted-accounts" element={
+            <Suspense fallback={<PageLoader />}><ProtectedRoute module="admin"><AdminDeletedAccounts /></ProtectedRoute></Suspense>
           } />
           <Route path="/subscriptions" element={
             <Suspense fallback={<PageLoader />}><ProtectedRoute module="admin"><AdminSubscriptions /></ProtectedRoute></Suspense>
@@ -318,7 +330,7 @@ function DoctorRoutes() {
               element={
                 <Suspense fallback={<PageLoader />}>
                   <ProtectedRoute module="doctor">
-                    <DoctorDashboard />
+                    <ApprovalGate><DoctorDashboard /></ApprovalGate>
                   </ProtectedRoute>
                 </Suspense>
               }
@@ -328,7 +340,7 @@ function DoctorRoutes() {
               element={
                 <Suspense fallback={<PageLoader />}>
                   <ProtectedRoute module="doctor">
-                    <DoctorReferrals />
+                    <ApprovalGate><DoctorReferrals /></ApprovalGate>
                   </ProtectedRoute>
                 </Suspense>
               }
@@ -373,7 +385,7 @@ function DoctorRoutes() {
               element={
                 <Suspense fallback={<PageLoader />}>
                   <ProtectedRoute module="doctor">
-                    <DoctorAnnouncements />
+                    <ApprovalGate><DoctorAnnouncements /></ApprovalGate>
                   </ProtectedRoute>
                 </Suspense>
               }

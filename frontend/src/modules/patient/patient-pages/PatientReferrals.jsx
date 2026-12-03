@@ -1,11 +1,15 @@
+import { confirmDialog } from '../../../utils/dialog'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { IoDocumentTextOutline, IoPersonOutline, IoSearchOutline } from 'react-icons/io5'
 import { getReferrals, cancelReferral } from '../patient-services/patientService'
-import { REFERRAL_STATUSES, REFERRAL_STATUS_META, formatReferralDate } from '../../../utils/referralStatus'
+import { REFERRAL_STATUS_META, formatReferralDate } from '../../../utils/referralStatus'
 import { getProviderTypeLabel } from '../../../utils/providerTypes'
 import ReferralStatusBadge from '../../../components/ReferralStatusBadge'
 import { Card, EmptyState, PageHeader, PrimaryButton, fieldClass } from '../../../components/ui'
+import Pagination from '../../../components/Pagination'
+import { usePagination } from '../../../utils/usePagination'
+import ReferralDetailsModal from '../patient-components/ReferralDetailsModal'
 import PageLoader from '../../../components/PageLoader'
 import { useToast } from '../../../contexts/ToastContext'
 
@@ -19,11 +23,19 @@ const PatientReferrals = () => {
   const [items, setItems] = useState([])
   const [counts, setCounts] = useState({})
   const [loading, setLoading] = useState(true)
+  const [selected, setSelected] = useState(null)
+  const closeDetails = useCallback(() => setSelected(null), [])
 
   const load = useCallback(async () => {
     try {
-      const data = await getReferrals(tab === 'all' ? {} : { status: tab })
-      setItems(data.items || [])
+      const filters = { limit: 100, ...(tab === 'all' ? {} : { status: tab }) }
+      const data = await getReferrals(filters)
+      // Fetch the remaining batches too, so search and pages cover every referral
+      const all = [...(data.items || [])]
+      for (let page = 2; page <= (data.pagination?.totalPages || 1); page += 1) {
+        all.push(...((await getReferrals({ ...filters, page })).items || []))
+      }
+      setItems(all)
       setCounts(data.counts || {})
     } catch (error) {
       toast.error(error.message || 'Failed to load referrals')
@@ -35,7 +47,7 @@ const PatientReferrals = () => {
   useEffect(() => { setLoading(true); load() }, [load])
 
   const handleCancel = async (id) => {
-    if (!window.confirm('Cancel this referral?')) return
+    if (!(await confirmDialog({ title: 'Cancel referral', message: 'Cancel this referral?', confirmText: 'Cancel referral', cancelText: 'Keep it', danger: true }))) return
     try {
       await cancelReferral(id)
       toast.success('Referral cancelled')
@@ -51,6 +63,8 @@ const PatientReferrals = () => {
     if (!q) return items
     return items.filter((r) => `${r.patient?.name} ${r.providerId?.firstName} ${r.providerId?.lastName}`.toLowerCase().includes(q))
   }, [items, query])
+  // The API lists the newest referral first
+  const paged = usePagination(visible, 9, `${tab}|${query}`)
 
   return (
     <div>
@@ -62,7 +76,7 @@ const PatientReferrals = () => {
 
       <div className="mb-5 flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
         <div className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 sm:mx-0 sm:px-0">
-          {['all', ...REFERRAL_STATUSES].map((s) => (
+          {['all', 'pending', 'visited'].map((s) => (
             <button
               key={s}
               onClick={() => setTab(s)}
@@ -88,43 +102,61 @@ const PatientReferrals = () => {
           action={!query && <PrimaryButton onClick={() => navigate('/patient/doctors')}>Find a provider</PrimaryButton>}
         />
       ) : (
-        <div className="grid gap-4 lg:grid-cols-2">
-          {visible.map((r) => {
-            const p = r.providerId || {}
-            const isConsultant = (r.providerType || p.providerType) === 'consultant_doctor'
-            const providerName = [p.firstName, p.lastName].filter(Boolean).join(' ') || 'Provider'
-            return (
-              <Card key={r._id} className="relative overflow-hidden">
-                <span className={`absolute inset-y-0 left-0 w-1 ${STRIPE[r.status]}`} aria-hidden="true" />
-                <div className="p-5 pl-6">
-                  <div className="mb-3 flex items-start justify-between gap-3">
-                    <div className="min-w-0">
-                      <p className="truncate font-bold text-slate-900">{isConsultant ? `Dr. ${providerName}` : providerName}</p>
-                      <p className="text-xs text-slate-500">{isConsultant ? p.specialization : getProviderTypeLabel(r.providerType)}</p>
+        <>
+          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+            {paged.items.map((r) => {
+              const p = r.providerId || {}
+              const isConsultant = (r.providerType || p.providerType) === 'consultant_doctor'
+              const providerName = [p.firstName, p.lastName].filter(Boolean).join(' ') || 'Provider'
+              return (
+                <Card
+                  key={r._id}
+                  role="button"
+                  tabIndex={0}
+                  onClick={() => setSelected(r)}
+                  onKeyDown={(e) => e.key === 'Enter' && e.target === e.currentTarget && setSelected(r)}
+                  className="relative cursor-pointer overflow-hidden transition hover:border-primary hover:shadow-md"
+                >
+                  <span className={`absolute inset-y-0 left-0 w-1 ${STRIPE[r.status]}`} aria-hidden="true" />
+                  <div className="p-3 pl-4">
+                    <div className="flex items-start justify-between gap-2">
+                      <div className="min-w-0">
+                        <p className="truncate text-sm font-bold text-slate-900">{isConsultant ? `Dr. ${providerName}` : providerName}</p>
+                        <p className="truncate text-xs text-slate-500">{isConsultant ? p.specialization : getProviderTypeLabel(r.providerType)}</p>
+                      </div>
+                      <ReferralStatusBadge status={r.status} />
                     </div>
-                    <ReferralStatusBadge status={r.status} />
-                  </div>
 
-                  <div className="flex items-center gap-2.5 rounded-xl bg-slate-50 px-3.5 py-2.5 text-sm">
-                    <IoPersonOutline className="shrink-0 text-primary" />
-                    <span className="font-semibold text-slate-800">{r.patient?.name}</span>
-                    <span className="text-slate-500">{[r.patient?.age != null ? `${r.patient.age}y` : null, r.patient?.gender].filter(Boolean).join(' · ')}</span>
-                    {r.forSelf && <span className="ml-auto rounded bg-primary/10 px-2 py-0.5 text-xs font-semibold text-primary-dark">Self</span>}
-                  </div>
+                    <div className="mt-2 flex items-center gap-2 text-sm">
+                      <IoPersonOutline className="shrink-0 text-primary" />
+                      <span className="truncate font-semibold text-slate-800">{r.patient?.name}</span>
+                      <span className="shrink-0 text-xs text-slate-500">{[r.patient?.age != null ? `${r.patient.age}y` : null, r.patient?.gender].filter(Boolean).join(' · ')}</span>
+                      {r.forSelf && <span className="ml-auto rounded bg-primary/10 px-2 py-0.5 text-xs font-semibold text-primary-dark">Self</span>}
+                    </div>
 
-                  {r.clinicalNote && <p className="mt-3 line-clamp-3 text-sm leading-relaxed text-slate-600">{r.clinicalNote}</p>}
-                  {r.voiceNoteUrl && <audio controls preload="none" src={r.voiceNoteUrl} className="mt-3 h-10 w-full" />}
-
-                  <div className="mt-4 flex items-center justify-between border-t border-slate-100 pt-3 text-xs text-slate-400">
-                    <span>Sent {formatReferralDate(r.createdAt)}</span>
-                    {r.status === 'pending' && <button onClick={() => handleCancel(r._id)} className="font-semibold text-red-600 hover:underline">Cancel referral</button>}
+                    <div className="mt-2 flex items-center justify-between gap-2 border-t border-slate-100 pt-2 text-xs text-slate-400">
+                      <span className="truncate">{formatReferralDate(r.createdAt)}</span>
+                      {r.status === 'pending' ? (
+                        <div className="flex shrink-0 items-center gap-3" onClick={(e) => e.stopPropagation()}>
+                          <button type="button" onClick={() => navigate(`/patient/referrals/${r._id}/edit`)} className="font-semibold text-primary hover:underline">Modify</button>
+                          <button type="button" onClick={() => handleCancel(r._id)} className="font-semibold text-red-600 hover:underline">Cancel</button>
+                        </div>
+                      ) : (
+                        <span className="shrink-0 font-semibold text-primary">View details</span>
+                      )}
+                    </div>
                   </div>
-                </div>
-              </Card>
-            )
-          })}
-        </div>
+                </Card>
+              )
+            })}
+          </div>
+          <div className="mt-5">
+            <Pagination {...paged.pager} />
+          </div>
+        </>
       )}
+
+      {selected && <ReferralDetailsModal referral={selected} onClose={closeDetails} />}
     </div>
   )
 }

@@ -15,7 +15,7 @@ async function sendNotificationToUser(userId, userType, payload, includeMobile =
         let UserModel;
         switch (userType) {
             case 'patient':
-                UserModel = require('../models/Patient');
+                UserModel = require('../models/GeneralPractitioner');
                 break;
             case 'doctor':
                 UserModel = require('../models/Doctor');

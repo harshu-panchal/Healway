@@ -130,6 +130,11 @@ export const updatePatientProfile = async (profileData) => {
  * Patient logout
  * @returns {Promise<object>} Response data
  */
+export const deletePatientAccount = async (reason) => {
+  await apiClient.delete('/patients/auth/me', { reason })
+  clearPatientTokens()
+}
+
 export const logoutPatient = async () => {
   try {
     // Call backend logout API to blacklist tokens
@@ -323,6 +328,19 @@ export const getReferrals = async (filters = {}) => {
 }
 
 
+export const getReferralById = async (referralId) => {
+  const response = await apiClient.get(`/patients/referrals/${referralId}`)
+  if (!response.success) throw new Error(response.message || 'Failed to fetch referral')
+  return response.data.referral
+}
+
+/** Modify a still-pending referral */
+export const updateReferral = async (referralId, changes) => {
+  const response = await apiClient.patch(`/patients/referrals/${referralId}`, changes)
+  if (!response.success) throw new Error(response.message || 'Failed to update referral')
+  return response.data
+}
+
 /** Cancel a still-pending referral */
 export const cancelReferral = async (referralId, reason = '') => {
   const response = await apiClient.patch(`/patients/referrals/${referralId}/cancel`, { reason })
@@ -338,4 +356,24 @@ export const uploadVoiceNote = async (blob) => {
   const response = await apiClient.upload('/patients/upload/voice-note', formData)
   if (!response?.success) throw new Error(response?.message || 'Failed to upload voice note')
   return response.data.url
+}
+
+// Follow a provider
+export const getFollowStatus = async (doctorId) => {
+  const response = await apiClient.get(`/patients/doctors/${doctorId}/follow`)
+  if (!response.success) throw new Error(response.message || 'Failed to load follow status')
+  return response.data
+}
+
+export const toggleFollowDoctor = async (doctorId) => {
+  const response = await apiClient.post(`/patients/doctors/${doctorId}/follow`)
+  if (!response.success) throw new Error(response.message || 'Could not update follow')
+  return response.data
+}
+
+// Doctors marked as featured by the admin
+export const getFeaturedDoctors = async () => {
+  const response = await apiClient.get('/patients/doctors/featured')
+  if (!response.success) throw new Error(response.message || 'Failed to load featured doctors')
+  return response.data
 }

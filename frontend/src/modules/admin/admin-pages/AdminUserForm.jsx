@@ -1,3 +1,4 @@
+import { REFERRER_TYPE_OPTIONS } from '../../../utils/providerTypes'
 import { useState, useEffect, useRef } from 'react'
 import { useParams, useNavigate } from 'react-router-dom'
 import {
@@ -41,6 +42,9 @@ const AdminUserForm = () => {
     dateOfBirth: '',
     gender: '',
     bloodGroup: '',
+    registeringAs: 'doctor',
+    degree: '',
+    profession: '',
     address: {
       line1: '',
       line2: '',
@@ -110,6 +114,9 @@ const AdminUserForm = () => {
           dateOfBirth: user.dateOfBirth ? new Date(user.dateOfBirth).toISOString().split('T')[0] : '',
           gender: user.gender || '',
           bloodGroup: user.bloodGroup || '',
+          registeringAs: user.registeringAs || 'doctor',
+          degree: user.degree || '',
+          profession: user.profession || '',
           address: {
             line1: user.address?.line1 || '',
             line2: user.address?.line2 || '',
@@ -227,6 +234,9 @@ const AdminUserForm = () => {
         dateOfBirth: formData.dateOfBirth || undefined,
         gender: formData.gender || undefined,
         bloodGroup: formData.bloodGroup || undefined,
+        registeringAs: formData.registeringAs,
+        degree: formData.degree.trim(),
+        profession: formData.profession.trim(),
         address: formData.address,
         emergencyContact: formData.emergencyContact,
         isActive: true, // Default to active since field is removed
@@ -235,10 +245,10 @@ const AdminUserForm = () => {
 
       if (isEditMode) {
         await updateUser(id, payload)
-        toast.success('Patient updated successfully')
+        toast.success('Referring doctor updated successfully')
       } else {
         await createUser(payload)
-        toast.success('Patient created successfully')
+        toast.success('Referring doctor created successfully')
       }
       navigate('/admin/users')
     } catch (error) {
@@ -254,7 +264,7 @@ const AdminUserForm = () => {
       <div className="flex h-[60vh] items-center justify-center">
         <div className="text-center">
           <div className="h-10 w-10 animate-spin rounded-full border-4 border-primary border-r-transparent mx-auto mb-4"></div>
-          <p className="text-slate-600 font-medium">Loading patient data...</p>
+          <p className="text-slate-600 font-medium">Loading referring doctor data...</p>
         </div>
       </div>
     )
@@ -273,7 +283,7 @@ const AdminUserForm = () => {
           </button>
           <div>
             <h1 className="text-2xl font-bold text-slate-900">
-              {isEditMode ? 'Edit Patient' : 'Add New Patient'}
+              {isEditMode ? 'Edit Referring Doctor' : 'Add Referring Doctor'}
             </h1>
             <p className="text-sm text-slate-500">
               {isEditMode ? 'Update existing patient details' : 'Register a new patient in the system'}
@@ -324,6 +334,20 @@ const AdminUserForm = () => {
                     placeholder="Enter last name"
                   />
                 </div>
+              </div>
+              <div className="space-y-2">
+                <label className="text-sm font-bold text-slate-700">I am registering as</label>
+                <select value={formData.registeringAs} onChange={(e) => setFormData((p) => ({ ...p, registeringAs: e.target.value }))} className="w-full rounded-xl border border-slate-200 bg-slate-50/50 px-4 py-3 text-sm text-slate-900 focus:border-primary focus:bg-white focus:outline-none">
+                  {REFERRER_TYPE_OPTIONS.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
+                </select>
+              </div>
+              <div className="space-y-2">
+                <label className="text-sm font-bold text-slate-700">Degree</label>
+                <input value={formData.degree} onChange={(e) => setFormData((p) => ({ ...p, degree: e.target.value }))} maxLength={100} className="w-full rounded-xl border border-slate-200 bg-slate-50/50 px-4 py-3 text-sm text-slate-900 focus:border-primary focus:bg-white focus:outline-none" />
+              </div>
+              <div className="space-y-2">
+                <label className="text-sm font-bold text-slate-700">Profession</label>
+                <input value={formData.profession} onChange={(e) => setFormData((p) => ({ ...p, profession: e.target.value }))} maxLength={100} className="w-full rounded-xl border border-slate-200 bg-slate-50/50 px-4 py-3 text-sm text-slate-900 focus:border-primary focus:bg-white focus:outline-none" />
               </div>
               <div className="space-y-2">
                 <label className="text-sm font-bold text-slate-700">Email Address <span className="text-red-500">*</span></label>
@@ -561,7 +585,7 @@ const AdminUserForm = () => {
             ) : (
               <>
                 <IoSaveOutline className="h-5 w-5" />
-                {isEditMode ? 'Update Patient' : 'Register Patient'}
+                {isEditMode ? 'Update Referring Doctor' : 'Register Referring Doctor'}
               </>
             )}
           </button>

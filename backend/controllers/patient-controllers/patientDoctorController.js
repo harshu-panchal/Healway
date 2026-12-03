@@ -1,5 +1,6 @@
 const asyncHandler = require('../../middleware/asyncHandler');
 const Doctor = require('../../models/Doctor');
+const { isInPersonService } = require('../../utils/inPersonServices');
 const Specialty = require('../../models/Specialty');
 const City = require('../../models/City');
 const State = require('../../models/State');
@@ -68,6 +69,10 @@ const transformDoctorFees = (doctor) => {
     doctorObj.consultationModes = Array.from(new Set(doctorObj.consultationModes));
   }
 
+  if (Array.isArray(doctorObj.services)) {
+    doctorObj.services = doctorObj.services.filter(isInPersonService);
+  }
+
   // Ensure experienceYears is a number
   doctorObj.experienceYears = doctorObj.experienceYears ?? 0;
 
@@ -101,6 +106,9 @@ const buildSearchFilter = (search, fields = []) => {
     }),
   };
 };
+
+// The query must select providerType, status, isActive, accessMode and subscription
+const withReferState = (doctor) => ({ ...transformDoctorFees(doctor), canRefer: !getReferralBlockReason(doctor) });
 
 // GET /api/patients/doctors
 exports.getDoctors = asyncHandler(async (req, res) => {
@@ -146,6 +154,10 @@ exports.getDoctors = asyncHandler(async (req, res) => {
       'specialization',
       'services',
       'clinicDetails.name',
+      'clinicDetails.address.line1',
+      'clinicDetails.address.line2',
+      'clinicDetails.address.city',
+      'clinicDetails.address.state',
     ])
     : {};
 
@@ -165,7 +177,8 @@ exports.getDoctors = asyncHandler(async (req, res) => {
 
   const [doctors, total] = await Promise.all([
     Doctor.find(finalFilter)
-      .select('firstName lastName providerType subscription specialization services profileImage consultationFee original_fees discount_amount fees clinicDetails bio experienceYears consultationModes sortOrder accessMode')
+      // status, isActive, accessMode and subscription are all needed by getReferralBlockReason
+      .select('firstName lastName providerType status isActive subscription specialization services profileImage consultationFee original_fees discount_amount fees clinicDetails bio experienceYears consultationModes sortOrder accessMode')
       .sort({ sortOrder: 1, createdAt: -1 })
       .skip(skip)
       .limit(limit)
@@ -177,9 +190,8 @@ exports.getDoctors = asyncHandler(async (req, res) => {
     success: true,
     data: {
       items: doctors.map((d) => ({
-        ...transformDoctorFees(d),
+        ...withReferState(d),
         providerType: d.providerType || 'consultant_doctor',
-        canRefer: !getReferralBlockReason(d),
       })),
       pagination: {
         page,
@@ -272,7 +284,7 @@ exports.getDoctorSearchSuggestions = asyncHandler(async (req, res) => {
       doctor.services.forEach((service) => {
         const serviceName = String(service || '').trim();
         const serviceRank = rankText(serviceName);
-        if (!serviceName || serviceRank <= 0) return;
+        if (!serviceName || serviceRank <= 0 || !isInPersonService(serviceName)) return;
         const key = serviceName.toLowerCase();
         if (!serviceMap.has(key)) {
           serviceMap.set(key, {
@@ -323,13 +335,13 @@ exports.getFeaturedDoctors = asyncHandler(async (req, res) => {
       isActive: true,
       isFeatured: true,
     })
-      .select('firstName lastName specialization profileImage consultationFee original_fees discount_amount fees clinicDetails bio experienceYears consultationModes isFeatured accessMode')
+      .select('firstName lastName specialization profileImage consultationFee original_fees discount_amount fees clinicDetails bio experienceYears consultationModes isFeatured accessMode providerType status isActive subscription')
       .sort({ sortOrder: 1, updatedAt: -1 })
       .limit(10)
       .lean(); // Use lean() for better performance and to get plain objects
 
     // Transform doctors to ensure fees structure is correct
-    return doctorsList.map(transformDoctorFees);
+    return doctorsList.map(withReferState);
   })();
 
   return res.status(200).json({
@@ -424,7 +436,7 @@ exports.getSpecialtyDoctors = asyncHandler(async (req, res) => {
       status: APPROVAL_STATUS.APPROVED,
       isActive: true,
     })
-      .select('firstName lastName specialization profileImage consultationFee original_fees discount_amount fees clinicDetails experienceYears experience sortOrder accessMode')
+      .select('firstName lastName specialization profileImage consultationFee original_fees discount_amount fees clinicDetails experienceYears experience sortOrder accessMode providerType status isActive subscription')
       .sort({ sortOrder: 1, createdAt: -1 })
       .skip(skip)
       .limit(limit)
@@ -439,7 +451,7 @@ exports.getSpecialtyDoctors = asyncHandler(async (req, res) => {
   return res.status(200).json({
     success: true,
     data: {
-      items: doctors.map(transformDoctorFees),
+      items: doctors.map(withReferState),
       pagination: {
         page,
         limit,

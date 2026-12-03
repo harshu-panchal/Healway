@@ -11,6 +11,8 @@ const {
   getLocations,
 } = require('../../controllers/patient-controllers/patientDoctorController');
 
+const { getFollowStatus, toggleFollow } = require('../../controllers/patient-controllers/patientFollowController');
+
 // Public routes (no auth required for discovery)
 // IMPORTANT: Specific routes must come BEFORE parameterized routes
 
@@ -26,6 +28,8 @@ router.get('/featured', getFeaturedDoctors);
 router.get('/suggestions', getDoctorSearchSuggestions);
 
 // Parameterized routes (must come after specific routes)
+router.get('/:id/follow', protect('patient'), getFollowStatus);
+router.post('/:id/follow', protect('patient'), toggleFollow);
 router.get('/:id', getDoctorById);
 router.get('/', getDoctors);
 

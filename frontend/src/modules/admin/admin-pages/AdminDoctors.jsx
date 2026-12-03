@@ -1,33 +1,10 @@
+import { confirmDialog } from '../../../utils/dialog'
 import ReferralStatusBadge from '../../../components/ReferralStatusBadge'
 import { PROVIDER_TYPE_OPTIONS } from '../../../utils/providerTypes'
 import { useState, useEffect } from 'react'
 import { useNavigate, Link } from 'react-router-dom'
-import {
-  IoSearchOutline,
-  IoMedicalOutline,
-  IoMailOutline,
-  IoCallOutline,
-  IoLocationOutline,
-  IoCheckmarkCircleOutline,
-  IoTimeOutline,
-  IoCloseCircleOutline,
-  IoAddOutline,
-  IoCloseOutline,
-  IoEyeOutline,
-  IoStarOutline,
-  IoStar,
-  IoMenuOutline,
-  IoPeopleOutline,
-  IoCalendarOutline,
-  IoStatsChartOutline,
-  IoChevronDownOutline,
-  IoChevronUpOutline,
-  IoPencilOutline,
-  IoTrashOutline,
-  IoToggleOutline,
-  IoToggle,
-  IoPersonOutline,
-} from 'react-icons/io5'
+import { IoSearchOutline, IoMedicalOutline, IoMailOutline, IoCallOutline, IoLocationOutline, IoCheckmarkCircleOutline, IoTimeOutline, IoCloseCircleOutline, IoAddOutline, IoCloseOutline, IoEyeOutline, IoStarOutline, IoStar, IoMenuOutline, IoPeopleOutline, IoCalendarOutline, IoStatsChartOutline, IoChevronDownOutline, IoChevronUpOutline, IoPencilOutline, IoTrashOutline, IoToggleOutline, IoToggle, IoPersonOutline } from 'react-icons/io5'
+import StatCard from '../admin-components/StatCard'
 import { TbStethoscope } from 'react-icons/tb'
 import { Reorder, useDragControls } from 'framer-motion'
 import { useToast } from '../../../contexts/ToastContext'
@@ -44,6 +21,17 @@ import {
   updateDoctorCounts,
 } from '../admin-services/adminService'
 import Pagination from '../../../components/Pagination'
+
+const PlanBadge = ({ subscription }) => {
+  const expires = subscription?.expiresAt ? new Date(subscription.expiresAt) : null
+  const active = expires && expires > new Date()
+  const date = expires?.toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })
+  return (
+    <span className={`rounded-full px-2.5 py-0.5 font-semibold ${active ? 'bg-primary/10 text-primary-dark' : 'bg-amber-100 text-amber-700'}`}>
+      {active ? `${subscription.planCode} plan · till ${date}` : expires ? `Plan expired ${date}` : 'No plan'}
+    </span>
+  )
+}
 
 const AdminDoctors = () => {
   const toast = useToast()
@@ -125,6 +113,7 @@ const AdminDoctors = () => {
           referenceName: doctor.referenceName || '',
           followersCount: doctor.followerCount || 0,
           profileViews: doctor.viewCount || 0,
+          subscription: doctor.subscription,
         }))
         setAllDoctors(allTransformed)
       }
@@ -181,6 +170,7 @@ const AdminDoctors = () => {
           referenceName: doctor.referenceName || '',
           followersCount: doctor.followerCount || 0,
           profileViews: doctor.viewCount || 0,
+          subscription: doctor.subscription,
         }))
         setDoctors(transformedDoctors)
         setTotalPages(pagination.totalPages || 1)
@@ -248,7 +238,7 @@ const AdminDoctors = () => {
   }
 
   const handleDeleteDoctor = async (doctorId) => {
-    if (!window.confirm('Are you sure you want to delete this doctor? This action cannot be undone.')) {
+    if (!(await confirmDialog({ title: 'Delete doctor', message: 'Are you sure you want to delete this doctor? This action cannot be undone.', confirmText: 'Delete', danger: true }))) {
       return
     }
 
@@ -501,8 +491,8 @@ const AdminDoctors = () => {
       {/* Header */}
       <header className="flex flex-col gap-1.5 sm:flex-row sm:items-center sm:justify-between border-b border-slate-200 pb-2.5">
         <div>
-          <h1 className="text-2xl font-bold text-slate-900">Doctors Management</h1>
-          <p className="mt-0.5 text-sm text-slate-600">Manage all registered doctors</p>
+          <h1 className="text-2xl font-bold text-slate-900">Consultant Doctors</h1>
+          <p className="mt-0.5 text-sm text-slate-600">Manage all registered consultant doctors</p>
         </div>
         <button
           type="button"
@@ -510,7 +500,7 @@ const AdminDoctors = () => {
           className="inline-flex items-center justify-center gap-2 rounded-xl bg-primary px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-primary-dark active:scale-[0.98]"
         >
           <IoAddOutline className="h-4 w-4" />
-          Add Doctor
+          Add Consultant Doctor
         </button>
       </header>
 
@@ -521,7 +511,7 @@ const AdminDoctors = () => {
         </div>
         <input
           type="text"
-          placeholder="Search doctors..."
+          placeholder="Search consultant doctors..."
           value={searchTerm}
           onChange={(e) => setSearchTerm(e.target.value.trimStart())}
           className="block w-full rounded-lg border border-slate-300 bg-white pl-10 pr-3 py-2.5 text-sm placeholder-slate-400 focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary"
@@ -541,60 +531,22 @@ const AdminDoctors = () => {
       </select>
 
       {/* Stats Summary - Clickable Filters */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
-        <button
-          onClick={() => setStatusFilter('all')}
-          className={`rounded-xl border border-slate-200 bg-white p-3 sm:p-4 text-left shadow-sm transition-all hover:shadow-md ${
-            statusFilter === 'all' ? 'border-primary ring-2 ring-primary/10 bg-primary/5' : ''
-          }`}
-        >
-          <p className="text-[10px] sm:text-xs font-semibold uppercase tracking-wide text-slate-500">Total</p>
-          <p className="mt-1 text-xl sm:text-2xl font-bold text-slate-900">{allDoctors.length}</p>
-        </button>
-        <button
-          onClick={() => setStatusFilter('verified')}
-          className={`rounded-xl border border-slate-200 bg-white p-3 sm:p-4 text-left shadow-sm transition-all hover:shadow-md ${
-            statusFilter === 'verified' ? 'border-emerald-500 ring-2 ring-emerald-500/10 bg-emerald-50' : ''
-          }`}
-        >
-          <p className="text-[10px] sm:text-xs font-semibold uppercase tracking-wide text-slate-500">Verified</p>
-          <p className="mt-1 text-xl sm:text-2xl font-bold text-emerald-600">
-            {allDoctors.filter((d) => d.status === 'verified').length}
-          </p>
-        </button>
-        <button
-          onClick={() => setStatusFilter('pending')}
-          className={`rounded-xl border border-slate-200 bg-white p-3 sm:p-4 text-left shadow-sm transition-all hover:shadow-md ${
-            statusFilter === 'pending' ? 'border-blue-500 ring-2 ring-blue-500/10 bg-blue-50' : ''
-          }`}
-        >
-          <p className="text-[10px] sm:text-xs font-semibold uppercase tracking-wide text-slate-500">Pending</p>
-          <p className="mt-1 text-xl sm:text-2xl font-bold text-blue-600">
-            {allDoctors.filter((d) => d.status === 'pending').length}
-          </p>
-        </button>
-        <button
-          onClick={() => setStatusFilter('rejected')}
-          className={`rounded-xl border border-slate-200 bg-white p-3 sm:p-4 text-left shadow-sm transition-all hover:shadow-md ${
-            statusFilter === 'rejected' ? 'border-red-500 ring-2 ring-red-500/10 bg-red-50' : ''
-          }`}
-        >
-          <p className="text-[10px] sm:text-xs font-semibold uppercase tracking-wide text-slate-500">Rejected</p>
-          <p className="mt-1 text-xl sm:text-2xl font-bold text-red-600">
-            {allDoctors.filter((d) => d.status === 'rejected').length}
-          </p>
-        </button>
+      <div className="grid gap-x-5 gap-y-9 pt-5 sm:grid-cols-2 xl:grid-cols-4">
+        <StatCard label="Total" value={allDoctors.length} icon={IoPeopleOutline} hint="All consultant doctors" hintIcon={IoStatsChartOutline} tone="navy" selected={statusFilter === 'all'} onClick={() => setStatusFilter('all')} />
+        <StatCard label="Verified" value={allDoctors.filter((d) => d.status === 'verified').length} icon={IoCheckmarkCircleOutline} hint="Approved profiles" hintIcon={IoCheckmarkCircleOutline} tone="green" selected={statusFilter === 'verified'} onClick={() => setStatusFilter('verified')} />
+        <StatCard label="Pending" value={allDoctors.filter((d) => d.status === 'pending').length} icon={IoTimeOutline} hint="Waiting for review" hintIcon={IoTimeOutline} tone="orange" selected={statusFilter === 'pending'} onClick={() => setStatusFilter('pending')} />
+        <StatCard label="Rejected" value={allDoctors.filter((d) => d.status === 'rejected').length} icon={IoCloseCircleOutline} hint="Not approved" hintIcon={IoCloseCircleOutline} tone="red" selected={statusFilter === 'rejected'} onClick={() => setStatusFilter('rejected')} />
       </div>
 
       {/* Doctors List */}
       <div className="space-y-2">
         {loading ? (
           <div className="rounded-xl border border-slate-200 bg-white p-12 text-center">
-            <p className="text-slate-600">Loading doctors...</p>
+            <p className="text-slate-600">Loading consultant doctors...</p>
           </div>
         ) : doctors.length === 0 ? (
           <div className="rounded-xl border border-slate-200 bg-white p-12 text-center">
-            <p className="text-slate-600">No doctors found</p>
+            <p className="text-slate-600">No consultant doctors found</p>
           </div>
         ) : (
           <Reorder.Group axis="y" values={doctors} onReorder={handleReorder} className="space-y-2">
@@ -802,7 +754,7 @@ const AdminDoctors = () => {
                 className="w-full rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-left hover:bg-emerald-100 disabled:opacity-60"
               >
                 <p className="text-sm font-semibold text-emerald-800">Active</p>
-                <p className="text-xs text-emerald-700 mt-1">Doctor can log in, patients can view the profile, and booking remains enabled.</p>
+                <p className="text-xs text-emerald-700 mt-1">Doctor can log in, referring doctors can view the profile, and booking remains enabled.</p>
               </button>
 
               <button
@@ -811,8 +763,8 @@ const AdminDoctors = () => {
                 disabled={processingId === statusModalDoctor.id}
                 className="w-full rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-left hover:bg-slate-100 disabled:opacity-60"
               >
-                <p className="text-sm font-semibold text-slate-800">Hide From Patients</p>
-                <p className="text-xs text-slate-600 mt-1">Doctor cannot log in, and the profile will be hidden from patients.</p>
+                <p className="text-sm font-semibold text-slate-800">Hide From Referring Doctors</p>
+                <p className="text-xs text-slate-600 mt-1">Doctor cannot log in, and the profile will be hidden from referring doctors.</p>
               </button>
 
               <button
@@ -1052,7 +1004,7 @@ const AdminDoctors = () => {
                 <div className="space-y-4">
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div className="bg-gradient-to-br from-blue-50 to-blue-100/50 p-5 rounded-xl border border-blue-200/50 shadow-sm">
-                      <p className="text-sm font-medium text-blue-700 mb-1">Referring GPs</p>
+                      <p className="text-sm font-medium text-blue-700 mb-1">Referring Doctors</p>
                       <p className="text-3xl font-black text-blue-900">{doctorStats.stats.totalReferrers}</p>
                       <p className="text-xs text-blue-600 mt-2">{statsFilter === 'today' ? 'Today' : 'All time'}</p>
                     </div>
@@ -1084,7 +1036,7 @@ const AdminDoctors = () => {
                     <div className="bg-white p-5 rounded-xl border border-slate-200">
                       <h3 className="text-sm font-bold text-slate-900 mb-4 flex items-center gap-2">
                         <IoPeopleOutline className="h-4 w-4 text-slate-600" />
-                        Referring GPs ({doctorStats.referrers.length})
+                        Referring Doctors ({doctorStats.referrers.length})
                       </h3>
                       <div className="space-y-3 max-h-96 overflow-y-auto">
                         {doctorStats.referrers.map((gp, index) => (
@@ -1335,10 +1287,6 @@ const DoctorItem = ({
           </div>
           <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs font-medium">
             <span className="flex items-center gap-1 text-slate-500">
-              <IoCalendarOutline className="h-3 w-3" />
-              Consultations: <span className="text-slate-900">{doctor.totalConsultations}</span>
-            </span>
-            <span className="flex items-center gap-1 text-slate-500">
               <IoPeopleOutline className="h-3 w-3" />
               Followers: <span className="text-primary font-bold">{doctor.followersCount}</span>
             </span>
@@ -1346,6 +1294,7 @@ const DoctorItem = ({
               <IoEyeOutline className="h-3 w-3" />
               Views: <span className="text-blue-600 font-bold">{doctor.profileViews}</span>
             </span>
+            <PlanBadge subscription={doctor.subscription} />
             <span className="ml-auto text-slate-400">Registered: {formatDate(doctor.registeredAt)}</span>
           </div>
         </div>

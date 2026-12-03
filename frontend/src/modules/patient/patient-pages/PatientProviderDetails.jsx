@@ -1,17 +1,26 @@
 import { useEffect, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
-import { IoArrowBackOutline, IoLocationOutline, IoMedicalOutline, IoShieldCheckmarkOutline, IoTimeOutline } from 'react-icons/io5'
-import { getDoctorById } from '../patient-services/patientService'
+import { IoArrowBackOutline, IoHeart, IoHeartOutline, IoLocationOutline, IoMedicalOutline, IoShieldCheckmarkOutline, IoTimeOutline } from 'react-icons/io5'
+import { getDoctorById, getFollowStatus, toggleFollowDoctor } from '../patient-services/patientService'
 import { getProviderTypeLabel } from '../../../utils/providerTypes'
 import { Avatar } from '../../../components/shell/AppShell'
 import { Card } from '../../../components/ui'
+import { canBookDoctor } from '../patient-utils/doctorAccess'
 import PageLoader from '../../../components/PageLoader'
 import { useToast } from '../../../contexts/ToastContext'
+import { buildSchedule } from '../../../utils/opdSchedule'
 
 const buildAddress = (clinic) => {
   const a = clinic?.address || {}
   return [clinic?.name, a.line1, a.line2, a.city, a.state, a.postalCode].filter(Boolean).join(', ')
 }
+
+const ScheduleRow = ({ label, value }) => (
+  <div className="flex items-start justify-between gap-4 text-sm">
+    <span className="text-slate-500">{label}</span>
+    <span className="text-right font-bold text-slate-900">{value}</span>
+  </div>
+)
 
 const PatientProviderDetails = () => {
   const { id } = useParams()
@@ -19,6 +28,8 @@ const PatientProviderDetails = () => {
   const toast = useToast()
   const [provider, setProvider] = useState(null)
   const [loading, setLoading] = useState(true)
+  const [isFollowing, setIsFollowing] = useState(false)
+  const [followBusy, setFollowBusy] = useState(false)
 
   useEffect(() => {
     let active = true
@@ -28,6 +39,27 @@ const PatientProviderDetails = () => {
       .finally(() => active && setLoading(false))
     return () => { active = false }
   }, [id, toast])
+
+  useEffect(() => {
+    let active = true
+    getFollowStatus(id)
+      .then((data) => active && setIsFollowing(data.isFollowing))
+      .catch((error) => console.warn('Could not load follow status:', error))
+    return () => { active = false }
+  }, [id])
+
+  const handleFollow = async () => {
+    setFollowBusy(true)
+    try {
+      const data = await toggleFollowDoctor(id)
+      setIsFollowing(data.isFollowing)
+      setProvider((prev) => ({ ...prev, followerCount: data.followerCount }))
+    } catch (error) {
+      toast.error(error.message || 'Could not update follow')
+    } finally {
+      setFollowBusy(false)
+    }
+  }
 
   if (loading) return <PageLoader />
   if (!provider) {
@@ -45,8 +77,9 @@ const PatientProviderDetails = () => {
   const subtitle = isConsultant ? provider.specialization : getProviderTypeLabel(provider.providerType)
   const address = buildAddress(provider.clinicDetails)
   const fees = provider.fees || {}
+  const schedule = isConsultant ? buildSchedule(provider.availabilitySlots) : []
   const feeRows = isConsultant
-    ? [['OPD consultation', fees.inPerson ?? provider.consultationFee], ['Follow-up', fees.followUp ?? fees.followup]]
+    ? [['OPD consultation', fees.inPerson?.final ?? provider.consultationFee], ['Follow-up', fees.followUp ?? fees.followup]]
         .filter(([, v]) => v !== undefined && v !== null && v !== '' && Number(v) > 0)
     : []
 
@@ -61,13 +94,38 @@ const PatientProviderDetails = () => {
           <Card className="overflow-hidden">
             <div className="h-24 bg-gradient-to-r from-secondary-dark via-secondary to-primary sm:h-28" />
             <div className="px-5 pb-6 sm:px-7">
-              <div className="-mt-12 flex flex-col gap-4 sm:flex-row sm:items-end">
-                <Avatar name={fullName} src={provider.profileImage} size="h-24 w-24 sm:h-28 sm:w-28" text="text-3xl" />
-                <div className="min-w-0 pb-1">
-                  <h1 className="truncate text-2xl font-bold tracking-tight text-secondary">{name}</h1>
+              <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:gap-4">
+                <div className="relative -mt-12 w-fit shrink-0 rounded-full bg-white p-1">
+                  <Avatar name={fullName} src={provider.profileImage} size="h-24 w-24 sm:h-28 sm:w-28" text="text-3xl" />
+                </div>
+                <div className="min-w-0 sm:pt-3">
+                  <h1 className="break-words text-2xl font-bold tracking-tight text-secondary">{name}</h1>
                   <p className="text-sm font-medium text-slate-600">{subtitle}</p>
                   <p className="mt-1 flex items-center gap-1.5 text-xs font-semibold text-primary-dark"><IoShieldCheckmarkOutline /> Verified provider{provider.experienceYears ? ` · ${provider.experienceYears} years experience` : ''}</p>
                 </div>
+              </div>
+
+              <div className="mt-5 flex items-stretch gap-2 sm:gap-3">
+                <div className="min-w-0 rounded-2xl border border-slate-200 bg-slate-50 px-3 py-2 text-center sm:px-5">
+                  <p className="text-[10px] font-bold uppercase tracking-wide text-slate-400">Followers</p>
+                  <p className="text-lg font-extrabold text-slate-900">{provider.followerCount || 0}</p>
+                </div>
+                {isConsultant && (
+                  <div className="min-w-0 rounded-2xl border border-pink-100 bg-pink-50 px-3 py-2 text-center sm:px-5">
+                    <p className="text-[10px] font-bold uppercase tracking-wide text-pink-400">Searches</p>
+                    <p className="text-lg font-extrabold text-pink-600">{provider.specializationSearchCount || 0}</p>
+                  </div>
+                )}
+                <button
+                  type="button"
+                  onClick={handleFollow}
+                  disabled={followBusy}
+                  aria-pressed={isFollowing}
+                  className={`flex flex-1 items-center justify-center gap-2 rounded-2xl px-4 text-sm font-semibold shadow-md transition disabled:opacity-60 sm:flex-none sm:px-8 ${isFollowing ? 'border border-secondary bg-white text-secondary' : 'bg-secondary text-white hover:bg-secondary-dark'}`}
+                >
+                  {isFollowing ? <IoHeart className="h-5 w-5 text-pink-500" /> : <IoHeartOutline className="h-5 w-5" />}
+                  {isFollowing ? 'Following' : 'Follow'}
+                </button>
               </div>
             </div>
           </Card>
@@ -85,6 +143,27 @@ const PatientProviderDetails = () => {
               <div className="flex flex-wrap gap-2">
                 {provider.services.map((s) => <span key={s} className="rounded-full bg-slate-100 px-3 py-1.5 text-xs font-medium text-slate-700">{s}</span>)}
               </div>
+            </Card>
+          )}
+
+          {isConsultant && (
+            <Card className="p-5 sm:p-6">
+              <h2 className="mb-3 flex items-center gap-2 text-base font-bold text-secondary"><IoTimeOutline className="text-primary" /> OPD Schedule</h2>
+              {schedule.length === 0 ? (
+                <p className="text-sm text-slate-500">The doctor has not added clinic timings yet.</p>
+              ) : (
+                <>
+                  <div className="divide-y divide-slate-100">
+                    {schedule.map((row) => (
+                      <div key={row.from} className="space-y-2 py-3">
+                        <ScheduleRow label={row.from === row.to ? row.from : `${row.from} – ${row.to}`} value={row.morning || row.evening || 'Closed'} />
+                        {row.morning && row.evening && <ScheduleRow label="Evening OPD" value={row.evening} />}
+                      </div>
+                    ))}
+                  </div>
+                  <p className="mt-1 text-xs text-slate-400">Availability subject to confirmation.</p>
+                </>
+              )}
             </Card>
           )}
 
@@ -115,12 +194,12 @@ const PatientProviderDetails = () => {
 
             <button
               onClick={() => navigate(`/patient/refer/${provider._id}`)}
-              disabled={!provider.canRefer}
+              disabled={!canBookDoctor(provider)}
               className="h-12 w-full rounded-xl bg-primary text-base font-semibold text-white shadow-sm transition hover:bg-primary-dark disabled:cursor-not-allowed disabled:opacity-50"
             >
               Refer now
             </button>
-            {!provider.canRefer && provider.referBlockReason && <p className="mt-2 text-xs text-amber-700">{provider.referBlockReason}</p>}
+            {!canBookDoctor(provider) && provider.referBlockReason && <p className="mt-2 text-xs text-amber-700">{provider.referBlockReason}</p>}
           </Card>
         </aside>
       </div>

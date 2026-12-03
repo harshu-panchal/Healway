@@ -5,6 +5,7 @@ import { getDiscoveryDoctors, getSpecialties } from '../patient-services/patient
 import { getCategory } from '../../../utils/providerCategories'
 import { Avatar } from '../../../components/shell/AppShell'
 import { Card, EmptyState, PageHeader, fieldClass } from '../../../components/ui'
+import { canBookDoctor } from '../patient-utils/doctorAccess'
 import PageLoader from '../../../components/PageLoader'
 import { useToast } from '../../../contexts/ToastContext'
 
@@ -86,7 +87,7 @@ const PatientProviderList = () => {
         <input
           value={searchInput}
           onChange={(e) => setSearchInput(e.target.value)}
-          placeholder={isConsultant ? 'Search by name or specialization' : 'Search by centre name'}
+          placeholder={isConsultant ? 'Name, hospital, area or city' : 'Centre name, area or city'}
           className={`${fieldClass} !rounded-2xl !py-3 pl-12 shadow-sm`}
           aria-label="Search"
         />
@@ -139,13 +140,13 @@ const PatientProviderList = () => {
                   <div className="mt-3 flex flex-wrap gap-2 text-xs">
                     {p.experienceYears ? <span className="rounded-full bg-slate-100 px-2.5 py-1 font-medium text-slate-600">{p.experienceYears} yrs experience</span> : null}
                     {isConsultant && Number(fee) > 0 ? <span className="rounded-full bg-slate-100 px-2.5 py-1 font-medium text-slate-600">OPD ₹{fee}</span> : null}
-                    {!p.canRefer && <span className="rounded-full bg-amber-50 px-2.5 py-1 font-medium text-amber-700">Not accepting referrals</span>}
+                    {!canBookDoctor(p) && <span className="rounded-full bg-amber-50 px-2.5 py-1 font-medium text-amber-700">Not accepting referrals</span>}
                   </div>
                   <div className="mt-auto flex gap-2 pt-4">
                     <button onClick={() => navigate(`/patient/doctors/${p._id}`)} className="flex-1 rounded-xl border border-slate-200 py-2.5 text-sm font-semibold text-slate-700 transition hover:border-primary hover:text-primary">View profile</button>
                     <button
                       onClick={() => navigate(`/patient/refer/${p._id}`)}
-                      disabled={!p.canRefer}
+                      disabled={!canBookDoctor(p)}
                       className="flex-1 rounded-xl bg-primary py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-primary-dark disabled:cursor-not-allowed disabled:opacity-50"
                     >
                       Refer now

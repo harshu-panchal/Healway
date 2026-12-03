@@ -18,11 +18,12 @@ import {
   IoLanguageOutline,
   IoTimeOutline,
   IoDocumentTextOutline,
-  IoVideocamOutline,
   IoCloseOutline,
   IoAddOutline,
   IoSearchOutline,
 } from 'react-icons/io5'
+import { DOCUMENT_ACCEPT, isDocumentFile, shrinkImage } from '../../../utils/imagePicker'
+import ImagePicker from '../../../components/ImagePicker'
 import { FaStethoscope, FaUserMd } from 'react-icons/fa'
 import { useToast } from '../../../contexts/ToastContext'
 import { getAuthToken } from '../../../utils/apiClient'
@@ -41,7 +42,7 @@ import {
   storePatientTokensFromDoctor,
 } from '../doctor-services/doctorService'
 import { registerFCMToken } from '../../../services/pushNotificationService'
-import { PROVIDER_TYPE_OPTIONS, PROVIDER_TYPES, isCentreType } from '../../../utils/providerTypes'
+import { REFERRER_TYPE_OPTIONS, PROVIDER_TYPES } from '../../../utils/providerTypes'
 
 // Helper to get initial login state based on role and saved "remember me" values
 const getInitialLoginStateForRole = (role) => {
@@ -150,7 +151,7 @@ const DoctorLogin = ({ embedded = false, initialMode, initialRole = 'patient' })
     consultationFee: '',
     languages: [],
     services: [],
-    consultationModes: [],
+    consultationModes: ['in_person'],
     education: [{ institution: '', degree: '', year: '' }],
     clinicDetails: {
       name: '',
@@ -172,7 +173,9 @@ const DoctorLogin = ({ embedded = false, initialMode, initialRole = 'patient' })
   }
   const [doctorSignupData, setDoctorSignupData] = useState(() => {
     const saved = localStorage.getItem('doctorSignupData')
-    return saved ? { ...initialDoctorSignupState, ...JSON.parse(saved) } : initialDoctorSignupState
+    const data = saved ? { ...initialDoctorSignupState, ...JSON.parse(saved) } : initialDoctorSignupState
+    // Sign up here is for consultant doctors only, whatever an older saved draft says
+    return { ...data, providerType: PROVIDER_TYPES.CONSULTANT_DOCTOR }
   })
   const isConsultantDoctorType = doctorSignupData.providerType === PROVIDER_TYPES.CONSULTANT_DOCTOR
 
@@ -185,6 +188,7 @@ const DoctorLogin = ({ embedded = false, initialMode, initialRole = 'patient' })
     referenceName: '',
     degree: '',
     profession: '',
+    registeringAs: 'doctor',
     termsAccepted: false,
   }
   const [patientSignupData, setPatientSignupData] = useState(() => {
@@ -217,7 +221,7 @@ const DoctorLogin = ({ embedded = false, initialMode, initialRole = 'patient' })
   }
 
   const isLogin = mode === 'login'
-  const roleLabel = userRole === 'patient' ? 'General Practitioner' : 'Consultant'
+  const roleLabel = userRole === 'patient' ? 'Referring Doctor' : 'Consultant Doctor'
 
   useEffect(() => {
     const restoreAuthView = location.state?.restoreAuthView
@@ -233,6 +237,18 @@ const DoctorLogin = ({ embedded = false, initialMode, initialRole = 'patient' })
         ...getInitialLoginStateForRole(restoreAuthView.userRole),
         ...(location.state?.switchPhone ? { phone: location.state.switchPhone } : {}),
       })
+    }
+
+    // Second account on the same number: carry over the details of the account the user switched from
+    const prefill = location.state?.prefill
+    if (prefill) {
+      const details = Object.fromEntries(
+        ['firstName', 'lastName', 'email', 'phone']
+          .filter((key) => prefill[key])
+          .map((key) => [key, prefill[key]])
+      )
+      const applyDetails = restoreAuthView.userRole === 'doctor' ? setDoctorSignupData : setPatientSignupData
+      applyDetails((prev) => ({ ...prev, ...details }))
     }
 
     if (typeof restoreAuthView.signupStep === 'number' && restoreAuthView.signupStep >= 1 && restoreAuthView.signupStep <= totalSignupSteps) {
@@ -470,6 +486,15 @@ const DoctorLogin = ({ embedded = false, initialMode, initialRole = 'patient' })
     }
   }
 
+  // No account of the selected type for this number: open its signup with the number filled in.
+  // GP and Consultant are separate accounts, so one number can have one of each.
+  const offerSignup = (phone) => {
+    const setSignupData = userRole === 'doctor' ? setDoctorSignupData : setPatientSignupData
+    setSignupData((prev) => ({ ...prev, phone }))
+    handleModeChange('signup')
+    toast.error(`No ${roleLabel} account for this number yet. Create it below.`)
+  }
+
   // Send OTP function
   const handleSendOtp = async () => {
     const loginData = getCurrentLoginData()
@@ -503,7 +528,11 @@ const DoctorLogin = ({ embedded = false, initialMode, initialRole = 'patient' })
     } catch (error) {
       console.error('Send OTP error:', error)
       const errorMessage = error.response?.data?.message || error.message || 'An error occurred. Please try again.'
-      toast.error(errorMessage)
+      if (errorMessage.includes('account not found')) {
+        offerSignup(cleanPhone)
+      } else {
+        toast.error(errorMessage)
+      }
     } finally {
       setIsSendingOtp(false)
     }
@@ -660,7 +689,7 @@ const DoctorLogin = ({ embedded = false, initialMode, initialRole = 'patient' })
       return
     }
 
-    if (!patientSignupData.firstName || !patientSignupData.email || !patientSignupData.phone || !patientSignupData.degree.trim() || !patientSignupData.profession.trim()) {
+    if (!patientSignupData.firstName || !patientSignupData.email || !patientSignupData.phone || (patientSignupData.registeringAs === 'doctor' && (!patientSignupData.degree.trim() || !patientSignupData.profession.trim()))) {
       toast.error('Please fill in all required fields.')
       return
     }
@@ -690,6 +719,7 @@ const DoctorLogin = ({ embedded = false, initialMode, initialRole = 'patient' })
         email: patientSignupData.email,
         phone: patientSignupData.phone,
         referenceName: patientSignupData.referenceName || '',
+        registeringAs: patientSignupData.registeringAs,
         degree: patientSignupData.degree.trim(),
         profession: patientSignupData.profession.trim(),
       }
@@ -774,19 +804,6 @@ const DoctorLogin = ({ embedded = false, initialMode, initialRole = 'patient' })
           ...prev,
           education: newEducation,
         }
-      })
-      return
-    }
-
-    if (name === 'consultationModes') {
-      setDoctorSignupData((prev) => {
-        const modes = prev.consultationModes || []
-        if (checked && !modes.includes(value)) {
-          return { ...prev, consultationModes: [...modes, value] }
-        } else if (!checked && modes.includes(value)) {
-          return { ...prev, consultationModes: modes.filter((m) => m !== value) }
-        }
-        return prev
       })
       return
     }
@@ -963,16 +980,14 @@ const DoctorLogin = ({ embedded = false, initialMode, initialRole = 'patient' })
     const maxFiles = 10
 
     for (const file of files) {
-      // Check file type
-      if (file.type !== 'application/pdf') {
-        toast.error(`${file.name} is not a PDF file. Only PDF files are allowed.`)
-        continue
+      if (!isDocumentFile(file)) {
+        toast.error(`${file.name} is not supported. Upload a PDF, JPG, PNG or WEBP file.`)
+        return
       }
-
-      // Check file size
-      if (file.size > maxSize) {
+      // large images are compressed below, so the limit only applies to PDFs
+      if (file.type === 'application/pdf' && file.size > maxSize) {
         toast.error(`${file.name} is too large. Maximum file size is 5MB.`)
-        continue
+        return
       }
     }
 
@@ -988,7 +1003,9 @@ const DoctorLogin = ({ embedded = false, initialMode, initialRole = 'patient' })
 
     // Convert files to base64
     try {
-      const base64Files = await Promise.all(files.map(convertFileToBase64))
+      const base64Files = await Promise.all(
+        files.map(async (file) => convertFileToBase64(await shrinkImage(file, 1024 * 1024)))
+      )
 
       if (userType === 'doctor') {
         setDoctorSignupData((prev) => ({
@@ -1174,6 +1191,8 @@ const DoctorLogin = ({ embedded = false, initialMode, initialRole = 'patient' })
         setDoctorSignupData(initialDoctorSignupState)
         setSignupStep(1)
         setMode('login')
+        // Pre-fill phone for convenience
+        setDoctorLoginData(prev => ({ ...prev, phone: payload.phone }))
       } else {
         toast.error(response.message || 'Signup failed. Please try again.')
       }
@@ -1284,7 +1303,7 @@ const DoctorLogin = ({ embedded = false, initialMode, initialRole = 'patient' })
                 transition={{ type: 'spring', stiffness: 400, damping: 17 }}
               >
                 <FaStethoscope className="h-4 w-4 shrink-0" aria-hidden="true" />
-                <span>General Practitioner</span>
+                <span>Referring Doctor</span>
               </motion.button>
               <motion.button
                 type="button"
@@ -1295,7 +1314,7 @@ const DoctorLogin = ({ embedded = false, initialMode, initialRole = 'patient' })
                 transition={{ type: 'spring', stiffness: 400, damping: 17 }}
               >
                 <FaUserMd className="h-4 w-4 shrink-0" aria-hidden="true" />
-                <span>Consultant</span>
+                <span>Consultant Doctor</span>
               </motion.button>
             </div>
           </div>
@@ -1455,8 +1474,25 @@ const DoctorLogin = ({ embedded = false, initialMode, initialRole = 'patient' })
                 onSubmit={handlePatientSignupSubmit}
               >
                 <div className="mb-4 pb-4 border-b border-slate-200">
-                  <h3 className="text-xl font-bold text-slate-900 mb-1">General Practitioner Registration</h3>
+                  <h3 className="text-xl font-bold text-slate-900 mb-1">Referring Doctor Registration</h3>
                   <p className="text-xs text-slate-500">Create your account to refer patients to consultants and diagnostic centres</p>
+                </div>
+
+                <div className="flex flex-col gap-1.5">
+                  <label htmlFor="patient-registeringAs" className="text-sm font-semibold text-slate-700">
+                    I am registering as <span className="text-red-500">*</span>
+                  </label>
+                  <select
+                    id="patient-registeringAs"
+                    name="registeringAs"
+                    value={patientSignupData.registeringAs}
+                    onChange={handlePatientSignupChange}
+                    className="w-full rounded-xl border border-slate-200 bg-white px-4 py-3.5 text-sm text-slate-900 shadow-sm outline-none transition focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
+                  >
+                    {REFERRER_TYPE_OPTIONS.map((o) => (
+                      <option key={o.value} value={o.value}>{o.label}</option>
+                    ))}
+                  </select>
                 </div>
 
                 <section className="grid gap-3 sm:gap-4 sm:grid-cols-2">
@@ -1572,7 +1608,7 @@ const DoctorLogin = ({ embedded = false, initialMode, initialRole = 'patient' })
 
                 <div className="flex flex-col gap-1.5">
                   <label htmlFor="patient-degree" className="text-sm font-semibold text-slate-700">
-                    Degree <span className="text-red-500">*</span>
+                    Degree {patientSignupData.registeringAs === 'doctor' && <span className="text-red-500">*</span>}
                   </label>
                   <input
                     id="patient-degree"
@@ -1580,7 +1616,7 @@ const DoctorLogin = ({ embedded = false, initialMode, initialRole = 'patient' })
                     type="text"
                     value={patientSignupData.degree}
                     onChange={handlePatientSignupChange}
-                    required
+                    required={patientSignupData.registeringAs === 'doctor'}
                     maxLength={100}
                     placeholder="e.g., MBBS, BAMS"
                     className="w-full rounded-xl border border-slate-200 bg-white px-4 py-3.5 text-sm text-slate-900 shadow-sm outline-none transition focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
@@ -1589,7 +1625,7 @@ const DoctorLogin = ({ embedded = false, initialMode, initialRole = 'patient' })
 
                 <div className="flex flex-col gap-1.5">
                   <label htmlFor="patient-profession" className="text-sm font-semibold text-slate-700">
-                    Profession <span className="text-red-500">*</span>
+                    Profession {patientSignupData.registeringAs === 'doctor' && <span className="text-red-500">*</span>}
                   </label>
                   <input
                     id="patient-profession"
@@ -1597,7 +1633,7 @@ const DoctorLogin = ({ embedded = false, initialMode, initialRole = 'patient' })
                     type="text"
                     value={patientSignupData.profession}
                     onChange={handlePatientSignupChange}
-                    required
+                    required={patientSignupData.registeringAs === 'doctor'}
                     maxLength={100}
                     placeholder="e.g., General Practitioner"
                     className="w-full rounded-xl border border-slate-200 bg-white px-4 py-3.5 text-sm text-slate-900 shadow-sm outline-none transition focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
@@ -1649,7 +1685,7 @@ const DoctorLogin = ({ embedded = false, initialMode, initialRole = 'patient' })
                 >
                   {isSubmitting ? 'Creating Account...' : (
                     <>
-                      Create GP Account
+                      Create Account
                       <IoArrowForwardOutline className="h-5 w-5" aria-hidden="true" />
                     </>
                   )}
@@ -1688,30 +1724,6 @@ const DoctorLogin = ({ embedded = false, initialMode, initialRole = 'patient' })
                         <h3 className="text-xl font-bold text-slate-900 mb-1">Basic Information</h3>
                         <p className="text-xs text-slate-500">Let's start with your essential details</p>
                       </div>
-                      {/* Provider type (fixed list) */}
-                      <section className="flex flex-col gap-1.5">
-                        <label htmlFor="providerType" className="text-sm font-semibold text-slate-700">
-                          I am registering as <span className="text-red-500">*</span>
-                        </label>
-                        <select
-                          id="providerType"
-                          name="providerType"
-                          value={doctorSignupData.providerType}
-                          onChange={handleDoctorSignupChange}
-                          className="w-full rounded-xl border border-slate-200 bg-white px-4 py-3.5 text-sm text-slate-900 shadow-sm outline-none transition focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
-                        >
-                          {PROVIDER_TYPE_OPTIONS.map((o) => (
-                            <option key={o.value} value={o.value}>{o.label}</option>
-                          ))}
-                        </select>
-                        <p className="text-xs text-slate-500">
-                          {isCentreType(doctorSignupData.providerType)
-                            ? 'Enter your centre name in the first name field.'
-                            : doctorSignupData.providerType === PROVIDER_TYPES.CONSULTANT_DOCTOR
-                              ? 'Receive referrals from general practitioners.'
-                              : 'This account type has view-only access.'}
-                        </p>
-                      </section>
                       {/* Basic Information */}
                       <section className="grid gap-3 sm:gap-4 sm:grid-cols-2">
                         <div className="flex flex-col gap-1.5">
@@ -2241,53 +2253,6 @@ const DoctorLogin = ({ embedded = false, initialMode, initialRole = 'patient' })
                         )}
                       </section>
 
-                      {/* Consultation Modes */}
-                      {doctorSignupData.isDoctor && (
-                        <section>
-                          <label className="text-sm font-semibold text-slate-700 mb-2 block">
-                            Consultation Modes
-                          </label>
-                          <div className="grid gap-2 sm:grid-cols-2">
-                            <label className="flex items-center gap-2 rounded-xl bg-slate-50 px-4 py-3 cursor-pointer hover:bg-slate-100 transition">
-                              <input
-                                type="checkbox"
-                                name="consultationModes"
-                                value="in_person"
-                                checked={doctorSignupData.consultationModes.includes('in_person')}
-                                onChange={handleDoctorSignupChange}
-                                className="h-4 w-4 rounded border-slate-300 text-primary focus:ring-primary"
-                              />
-                              <IoPersonOutline className="h-5 w-5 text-slate-600" />
-                              <span className="text-sm text-slate-700 capitalize">In Person</span>
-                            </label>
-                            <label className="flex items-center gap-2 rounded-xl bg-slate-50 px-4 py-3 cursor-pointer hover:bg-slate-100 transition">
-                              <input
-                                type="checkbox"
-                                name="consultationModes"
-                                value="voice_call"
-                                checked={doctorSignupData.consultationModes.includes('voice_call')}
-                                onChange={handleDoctorSignupChange}
-                                className="h-4 w-4 rounded border-slate-300 text-primary focus:ring-primary"
-                              />
-                              <IoCallOutline className="h-5 w-5 text-slate-600" />
-                              <span className="text-sm text-slate-700 capitalize">Voice Call</span>
-                            </label>
-                            <label className="flex items-center gap-2 rounded-xl bg-slate-50 px-4 py-3 cursor-pointer hover:bg-slate-100 transition">
-                              <input
-                                type="checkbox"
-                                name="consultationModes"
-                                value="video_call"
-                                checked={doctorSignupData.consultationModes.includes('video_call')}
-                                onChange={handleDoctorSignupChange}
-                                className="h-4 w-4 rounded border-slate-300 text-primary focus:ring-primary"
-                              />
-                              <IoVideocamOutline className="h-5 w-5 text-slate-600" />
-                              <span className="text-sm text-slate-700 capitalize">Video Call</span>
-                            </label>
-                          </div>
-                        </section>
-                      )}
-
                       {/* Languages */}
                       <section>
                         <label htmlFor="languages" className="text-sm font-semibold text-slate-700 mb-2 block">
@@ -2562,7 +2527,7 @@ const DoctorLogin = ({ embedded = false, initialMode, initialRole = 'patient' })
                         <div className="mb-3">
                           <h3 className="text-sm font-semibold text-slate-700 mb-2 flex items-center gap-2">
                             <IoDocumentTextOutline className="h-5 w-5 text-primary" />
-                            Upload Documents (PDF)
+                            Upload Documents (PDF or Image)
                           </h3>
                           <p className="text-xs text-slate-500 mb-3">
                             Upload your professional documents for verification (License, Certificates, etc.)
@@ -2572,14 +2537,15 @@ const DoctorLogin = ({ embedded = false, initialMode, initialRole = 'patient' })
                           <div className="flex flex-col gap-1.5">
                             <input
                               type="file"
-                              accept=".pdf"
+                              accept={DOCUMENT_ACCEPT}
                               multiple
                               onChange={(e) => handleDocumentUpload(e, 'doctor')}
                               className="w-full rounded-xl border border-slate-200 bg-white px-4 py-3.5 text-sm text-slate-900 shadow-sm outline-none transition focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20 file:mr-4 file:py-2 file:px-4 file:rounded-lg file:border-0 file:text-sm file:font-semibold file:bg-primary file:text-white hover:file:bg-primary-dark"
                             />
                             <p className="text-xs text-slate-500">
-                              Accepted format: PDF only. Maximum file size: 5MB per file. Maximum 10 files.
+                              PDF (max 5MB), JPG, PNG or WEBP. Maximum 10 files.
                             </p>
+                            <ImagePicker onChange={(e) => handleDocumentUpload(e, 'doctor')} multiple maxBytes={1024 * 1024} />
                           </div>
                           {doctorSignupData.documents.length > 0 && (
                             <div className="space-y-2">
@@ -2625,13 +2591,7 @@ const DoctorLogin = ({ embedded = false, initialMode, initialRole = 'patient' })
                         </div>
                         <div className="space-y-3">
                           <div className="flex flex-col gap-1.5">
-                            <input
-                              type="file"
-                              accept="image/*"
-                              multiple
-                              onChange={handleClinicImagesUpload}
-                              className="w-full rounded-xl border border-slate-200 bg-white px-4 py-3.5 text-sm text-slate-900 shadow-sm outline-none transition focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20 file:mr-4 file:py-2 file:px-4 file:rounded-lg file:border-0 file:text-sm file:font-semibold file:bg-primary file:text-white hover:file:bg-primary-dark"
-                            />
+                            <ImagePicker onChange={handleClinicImagesUpload} multiple maxBytes={1024 * 1024} />
                             <p className="text-xs text-slate-500">
                               Accepted formats: JPG, PNG. Maximum file size: 5MB per image. Maximum 5 images.
                             </p>

@@ -17,6 +17,14 @@ export const PROVIDER_TYPE_OPTIONS = [
   { value: PROVIDER_TYPES.MARKETING_PERSON, label: 'Marketing Person', hint: 'View-only access' },
 ]
 
+// "I am registering as" choices for a Referring Doctor account
+export const REFERRER_TYPE_OPTIONS = [
+  { value: 'doctor', label: 'Doctor' },
+  { value: 'marketing_person', label: 'Marketing Person' },
+  { value: 'insurance_agent', label: 'Insurance Agent' },
+  { value: 'other', label: 'Other' },
+]
+
 export const isCentreType = (type) =>
   [PROVIDER_TYPES.SONOGRAPHY_CENTRE, PROVIDER_TYPES.XRAY_CENTRE, PROVIDER_TYPES.MRI_CENTRE].includes(type)
 

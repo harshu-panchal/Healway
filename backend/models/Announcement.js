@@ -30,7 +30,7 @@ const announcementSchema = new mongoose.Schema(
     targetPatients: [
       {
         type: mongoose.Schema.Types.ObjectId,
-        ref: 'Patient',
+        ref: 'GeneralPractitioner',
       },
     ],
     priority: {

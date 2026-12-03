@@ -1,3 +1,6 @@
+import AccountActions from "../../../components/AccountActions";
+import { confirmDialog } from '../../../utils/dialog'
+import { openFileViewer } from "../../../utils/fileViewer";
 import { useState, useEffect, useRef } from "react";
 import { useLocation } from "react-router-dom";
 import {
@@ -7,10 +10,14 @@ import {
   getServices,
   uploadProfileImage,
   uploadSignature,
-  testPushNotification,
 } from "../doctor-services/doctorService";
 import { useToast } from "../../../contexts/ToastContext";
 import { getAuthToken, getFileUrl } from "../../../utils/apiClient";
+import { DOCUMENT_ACCEPT, isDocumentFile, shrinkImage } from '../../../utils/imagePicker'
+import ApprovalSubmission from '../doctor-components/ApprovalSubmission'
+import FollowStats from "../doctor-components/FollowStats";
+import ImagePicker from '../../../components/ImagePicker'
+import { isInPersonService } from '../../../utils/inPersonServices'
 
 import {
   IoPersonOutline,
@@ -18,7 +25,6 @@ import {
   IoMailOutline,
   IoCallOutline,
   IoLocationOutline,
-  IoCalendarOutline,
   IoMedicalOutline,
   IoEyeOutline ,
   IoDownloadOutline ,
@@ -40,9 +46,7 @@ import {
   IoHelpCircleOutline,
   IoImageOutline,
   IoPowerOutline,
-  IoVideocamOutline,
   IoCopyOutline,
-  IoNotificationsOutline,
 } from "react-icons/io5";
 
 // Mock data removed - using real backend data now
@@ -101,105 +105,240 @@ const convert12HourTo24Hour = (time12) => {
   return `${hours.toString().padStart(2, "0")}:${minutes}`;
 };
 
+// Sections shown in the desktop sidebar menu
+const PROFILE_SECTIONS = [
+  { id: "personal", label: "Personal Information", title: "Doctor Personal Information", description: "Your name, contact details and gender", icon: IoPersonOutline, editable: true },
+  { id: "professional", label: "Professional Details", title: "Professional Details", description: "Specialization, fees, education and services", icon: IoBriefcaseOutline, editable: true },
+  { id: "clinic", label: "Clinic Information", title: "Clinic Information", description: "Clinic name, address and photos", icon: IoLocationOutline, editable: true },
+  { id: "timings", label: "Sessions & Timings", title: "Sessions & Timings", description: "Availability days, time slots and consultation duration", icon: IoTimeOutline, editable: true },
+  { id: "kyc", label: "KYC & Verification", title: "KYC & Verification", description: "Your account verification status", icon: IoShieldCheckmarkOutline, editable: false },
+  { id: "signature", label: "Digital Signature", title: "Digital Signature", description: "The signature used on your documents", icon: IoCreateOutline, editable: true },
+  { id: "documents", label: "Documents", title: "Uploaded Documents", description: "Verification documents as PDF or images", icon: IoDocumentTextOutline, editable: true },
+  { id: "support", label: "Support History", title: "Support History", description: "Your support requests and admin replies", icon: IoHelpCircleOutline, editable: false },
+];
+
+const WEEK_DAYS = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
+
+const SLOT_PERIODS = [
+  { id: "morning", label: "Morning" },
+  { id: "afternoon", label: "Afternoon / Evening" },
+];
+
+// "period" is set while editing; saved slots are grouped by their start time
+const getSlotPeriod = (slot) =>
+  slot.period || (slot.startTime && slot.startTime >= "12:00" ? "afternoon" : "morning");
+
+// 15 minute steps between two times, as "HH:MM"
+const timeRange = (from, to) => {
+  const options = [];
+  for (let minutes = from * 60; minutes <= to * 60; minutes += 15) {
+    options.push(
+      `${String(Math.floor(minutes / 60)).padStart(2, "0")}:${String(minutes % 60).padStart(2, "0")}`,
+    );
+  }
+  return options;
+};
+
+const TIME_OPTIONS = {
+  morning: { startTime: timeRange(5, 11.75), endTime: timeRange(5.25, 15) },
+  afternoon: { startTime: timeRange(12, 23.5), endTime: timeRange(12.25, 23.75) },
+};
+
+// Clinic visit timings, split into morning and afternoon for each day
+const ClinicTimings = ({ isEditing, selectedDays, daySlots, onChange }) => {
+  const orderedDays = WEEK_DAYS.filter((day) => selectedDays.includes(day));
+  const slotsFor = (day) => daySlots.find((item) => item.day === day)?.slots || [];
+  const withDay = (list, day, slots) => [
+    ...list.filter((item) => item.day !== day),
+    { day, slots },
+  ];
+
+  const toggleDay = (day) =>
+    onChange(
+      selectedDays.includes(day)
+        ? selectedDays.filter((item) => item !== day)
+        : [...selectedDays, day],
+      daySlots,
+    );
+
+  const setTime = (day, period, field, value) => {
+    const slots = slotsFor(day).map((slot) => ({ ...slot, period: getSlotPeriod(slot) }));
+    const index = slots.findIndex((slot) => slot.period === period);
+    if (index === -1) {
+      slots.push({ startTime: "", endTime: "", isFree: false, period, [field]: value });
+    } else {
+      slots[index] = { ...slots[index], [field]: value };
+    }
+    onChange(selectedDays, withDay(daySlots, day, slots));
+  };
+
+  // Update a specific existing slot (days may have more than one per period)
+  const setSlotTime = (day, slotIndex, field, value) =>
+    onChange(
+      selectedDays,
+      withDay(
+        daySlots,
+        day,
+        slotsFor(day).map((slot, i) =>
+          i === slotIndex ? { ...slot, period: getSlotPeriod(slot), [field]: value } : slot,
+        ),
+      ),
+    );
+
+  const removeSlot = (day, slotIndex) =>
+    onChange(
+      selectedDays,
+      withDay(daySlots, day, slotsFor(day).filter((_, i) => i !== slotIndex)),
+    );
+
+  const copyToAll = (sourceDay) =>
+    onChange(
+      selectedDays,
+      selectedDays.reduce(
+        (list, day) => withDay(list, day, slotsFor(sourceDay).map((slot) => ({ ...slot }))),
+        daySlots,
+      ),
+    );
+
+  const inputClass =
+    "min-w-0 flex-1 rounded-lg border border-slate-200 bg-white px-3 py-2.5 text-base font-semibold text-slate-900 focus:outline-none focus:ring-2 focus:ring-primary/30";
+
+  return (
+    <div>
+      <h3 className="text-base font-bold text-slate-900">Clinic Visit Timings</h3>
+      <p className="mb-4 mt-1 text-sm text-slate-500">
+        {isEditing
+          ? "Select the days you see patients, then enter morning and afternoon timings."
+          : "These timings are shown on your profile to users."}
+      </p>
+
+      {isEditing && (
+        <div className="mb-4 flex flex-wrap gap-2">
+          {WEEK_DAYS.map((day) => (
+            <button
+              key={day}
+              type="button"
+              aria-pressed={selectedDays.includes(day)}
+              onClick={() => toggleDay(day)}
+              className={`rounded-lg border px-4 py-2 text-sm font-semibold transition ${selectedDays.includes(day)
+                ? "border-primary bg-primary text-white"
+                : "border-slate-200 bg-white text-slate-600 hover:border-primary/50"
+                }`}
+            >
+              {day.slice(0, 3)}
+            </button>
+          ))}
+        </div>
+      )}
+
+      {orderedDays.length === 0 && (
+        <p className="rounded-xl border-2 border-dashed border-slate-200 py-6 text-center text-sm text-slate-500">
+          {isEditing ? "Select at least one day to add timings" : "No timings set"}
+        </p>
+      )}
+
+      <div className="space-y-3">
+        {orderedDays.map((day, dayIndex) => (
+          <div key={day} className="rounded-xl border border-slate-200 bg-slate-50/80 p-4">
+            <div className="mb-3 flex items-center justify-between gap-2">
+              <h4 className="text-base font-bold text-slate-900">{day}</h4>
+              {isEditing && dayIndex === 0 && orderedDays.length > 1 && (
+                <button
+                  type="button"
+                  onClick={() => copyToAll(day)}
+                  className="flex items-center gap-1 text-sm font-semibold text-primary hover:underline"
+                >
+                  <IoCopyOutline className="h-4 w-4" />
+                  Copy to all days
+                </button>
+              )}
+            </div>
+            <div className="grid gap-3 xl:grid-cols-2">
+              {SLOT_PERIODS.map((period) => {
+                const entries = slotsFor(day)
+                  .map((slot, index) => ({ slot, index }))
+                  .filter(({ slot }) => getSlotPeriod(slot) === period.id);
+
+                return (
+                  <div key={period.id} className="rounded-lg border border-slate-200 bg-white p-3">
+                    <p className="mb-2 text-sm font-semibold text-slate-600">{period.label}</p>
+                    {isEditing ? (
+                      <div className="space-y-2">
+                        {(entries.length ? entries : [{ slot: {}, index: -1 }]).map(({ slot, index }, row) => (
+                          <div key={row} className="flex items-center gap-2">
+                            {["startTime", "endTime"].map((field) => (
+                              <select
+                                key={field}
+                                aria-label={`${day} ${period.label} ${field === "startTime" ? "start" : "end"} time`}
+                                value={slot[field] || ""}
+                                onChange={(e) =>
+                                  index === -1
+                                    ? setTime(day, period.id, field, e.target.value)
+                                    : setSlotTime(day, index, field, e.target.value)
+                                }
+                                className={inputClass}
+                              >
+                                <option value="">
+                                  {field === "startTime" ? "From" : "To"}
+                                </option>
+                                {/* keep a previously saved time that is not on the 15 minute grid */}
+                                {slot[field] && !TIME_OPTIONS[period.id][field].includes(slot[field]) && (
+                                  <option value={slot[field]}>{formatTimeTo12Hour(slot[field])}</option>
+                                )}
+                                {TIME_OPTIONS[period.id][field].map((time) => (
+                                  <option key={time} value={time}>
+                                    {formatTimeTo12Hour(time)}
+                                  </option>
+                                ))}
+                              </select>
+                            ))}
+                            <button
+                              type="button"
+                              aria-label={`Clear ${day} ${period.label} timing`}
+                              disabled={index === -1}
+                              onClick={() => removeSlot(day, index)}
+                              className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-slate-400 hover:bg-red-50 hover:text-red-600 disabled:invisible"
+                            >
+                              <IoTrashOutline className="h-4 w-4" />
+                            </button>
+                          </div>
+                        ))}
+                      </div>
+                    ) : entries.length ? (
+                      entries.map(({ slot, index }) => (
+                        <p key={index} className="text-base font-bold text-slate-900">
+                          {formatTimeTo12Hour(slot.startTime)} - {formatTimeTo12Hour(slot.endTime)}
+                        </p>
+                      ))
+                    ) : (
+                      <p className="text-sm text-slate-400">Not available</p>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+};
+
+const DESKTOP_QUERY = "(min-width: 1024px)";
+
 const DoctorProfile = () => {
   const location = useLocation();
   const toast = useToast();
 
-  const handleViewDocument = async (fileUrl, fileName) => {
-    try {
-      const normalizedUrl = normalizeImageUrl(fileUrl);
-      if (!normalizedUrl) {
-        return;
-      }
-
-      const getExtension = (path) => {
-        if (!path) return "";
-        const cleanPath = path.split("?")[0];
-        return cleanPath.split(".").pop()?.toLowerCase() || "";
-      };
-
-      const ext = getExtension(fileUrl) || getExtension(fileName);
-      let viewableMimeType = "";
-      if (ext === "pdf") {
-        viewableMimeType = "application/pdf";
-      } else if (["jpg", "jpeg", "png", "webp", "gif"].includes(ext)) {
-        viewableMimeType = `image/${ext === "jpg" ? "jpeg" : ext}`;
-      }
-
-      // Use the fetch strategy whenever possible for inline viewing
-      try {
-        // Cache bust to avoid browser cache returning non-CORS headers
-        const separator = normalizedUrl.includes("?") ? "&" : "?";
-        const fetchUrl = `${normalizedUrl}${separator}cb=${Date.now()}`;
-
-        const response = await fetch(fetchUrl, { mode: "cors" });
-        if (response.ok) {
-          const blob = await response.blob();
-          const contentType = response.headers.get("Content-Type") || "";
-          
-          // Use our detected viewable type to override generic octet-stream
-          const finalMimeType = viewableMimeType || contentType;
-          const isViewable =
-            finalMimeType.startsWith("image/") ||
-            finalMimeType === "application/pdf";
-
-          if (isViewable) {
-            const viewUrl = window.URL.createObjectURL(
-              new Blob([blob], { type: finalMimeType })
-            );
-            // Open in same tab (APK/webview-friendly)
-            window.location.assign(viewUrl);
-            return;
-          }
-        }
-      } catch (err) {
-        console.warn("Blob view failed (CORS), trying URL-based display", err);
-      }
-
-      // Fallback for Cloudinary inline display
-      let finalUrl = normalizedUrl;
-      if (
-        normalizedUrl.includes("res.cloudinary.com") &&
-        !normalizedUrl.includes("/raw/upload/")
-      ) {
-        finalUrl = normalizedUrl.replace(
-          "/upload/fl_attachment/",
-          "/upload/fl_inline/"
-        );
-        if (!finalUrl.includes("fl_inline")) {
-          finalUrl = finalUrl.replace("/upload/", "/upload/fl_inline/");
-        }
-      }
-
-      // If we are opening a raw upload that is NOT an image/pdf, or if the fetch failed, 
-      // check if finalUrl will force download. If it does, we close the new blank tab and download via main window.
-      if (finalUrl.includes("/raw/upload/")) {
-        window.location.href = finalUrl;
-      } else {
-        // Open in same tab
-        window.location.assign(finalUrl);
-      }
-    } catch (error) {
-      console.error("View error:", error);
-      toast.error("Failed to open document");
-    }
-  };
+  const handleViewDocument = (fileUrl, fileName) =>
+    openFileViewer(normalizeImageUrl(fileUrl), fileName);
 
   const handleDownload = async (fileUrl, fileName) => {
     try {
       const normalizedUrl = normalizeImageUrl(fileUrl);
       if (!normalizedUrl) return;
 
-      let downloadUrl = normalizedUrl;
-      if (
-        normalizedUrl.includes("res.cloudinary.com") &&
-        !normalizedUrl.includes("/raw/upload/")
-      ) {
-        downloadUrl = normalizedUrl.replace(
-          "/upload/",
-          "/upload/fl_attachment/"
-        );
-      }
+      const downloadUrl = normalizedUrl;
 
       try {
         const response = await fetch(downloadUrl, { mode: "cors" });
@@ -231,10 +370,22 @@ const DoctorProfile = () => {
     location.pathname === "/doctor/";
 
   const [isEditing, setIsEditing] = useState(false);
-  const [activeSection, setActiveSection] = useState(null);
+  const [selectedSection, setActiveSection] = useState(null);
+  const [isDesktop, setIsDesktop] = useState(
+    () => window.matchMedia(DESKTOP_QUERY).matches,
+  );
+  // Desktop always shows one section; mobile accordions can all be closed
+  const activeSection = selectedSection || (isDesktop ? "personal" : null);
+
+  useEffect(() => {
+    const media = window.matchMedia(DESKTOP_QUERY);
+    const handleChange = (event) => setIsDesktop(event.matches);
+    media.addEventListener("change", handleChange);
+    return () => media.removeEventListener("change", handleChange);
+  }, []);
   const [isLoading, setIsLoading] = useState(true);
   const [isSaving, setIsSaving] = useState(false);
-  const [isTestingPush, setIsTestingPush] = useState(false);
+  const [savedVersion, setSavedVersion] = useState(0);
   const languageInputRef = useRef(null);
   const servicesDropdownRef = useRef(null);
   const [availableServices, setAvailableServices] = useState([]);
@@ -306,14 +457,6 @@ const DoctorProfile = () => {
     status: "pending",
     isActive: true,
   });
-
-  const consultationModeMeta = {
-    in_person: { label: "In Person", icon: IoPersonOutline },
-    video_call: { label: "Video Call", icon: IoVideocamOutline },
-    voice_call: { label: "Voice Call", icon: IoCallOutline },
-    home_visit: { label: "Home Visit", icon: IoLocationOutline },
-    call: { label: "Voice Call", icon: IoCallOutline },
-  };
 
   // Function to normalize doctor data from backend to frontend format
   const normalizeDoctorData = (doctor) => {
@@ -426,7 +569,7 @@ const DoctorProfile = () => {
       consultationFee: doctor.consultationFee || 0,
       education: Array.isArray(doctor.education) ? doctor.education : [],
       languages: Array.isArray(doctor.languages) ? doctor.languages : [],
-      services: Array.isArray(doctor.services) ? doctor.services : [],
+      services: Array.isArray(doctor.services) ? doctor.services.filter(isInPersonService) : [],
       consultationModes: Array.isArray(doctor.consultationModes)
         ? doctor.consultationModes.map((mode) => {
           if (mode === "video" || mode === "call") return "video_call";
@@ -763,7 +906,7 @@ const DoctorProfile = () => {
               ? cachedProfile.languages
               : [],
             services: Array.isArray(cachedProfile.services)
-              ? cachedProfile.services
+              ? cachedProfile.services.filter(isInPersonService)
               : [],
             consultationModes: Array.isArray(cachedProfile.consultationModes)
               ? cachedProfile.consultationModes.map((mode) => {
@@ -1000,7 +1143,7 @@ const DoctorProfile = () => {
             consultationFee: doctor.consultationFee || 0,
             education: Array.isArray(doctor.education) ? doctor.education : [],
             languages: Array.isArray(doctor.languages) ? doctor.languages : [],
-            services: Array.isArray(doctor.services) ? doctor.services : [],
+            services: Array.isArray(doctor.services) ? doctor.services.filter(isInPersonService) : [],
             consultationModes: Array.isArray(doctor.consultationModes)
               ? doctor.consultationModes.map((mode) => {
                 if (mode === "video" || mode === "call") return "video_call";
@@ -1189,7 +1332,7 @@ const DoctorProfile = () => {
       try {
         const servicesRes = await getServices();
         if (Array.isArray(servicesRes)) {
-          setAvailableServices(servicesRes.map((service) => service.name).filter(Boolean));
+          setAvailableServices(servicesRes.map((service) => service.name).filter((name) => name && isInPersonService(name)));
         }
       } catch (error) {
         console.error("Error fetching services:", error);
@@ -1457,152 +1600,10 @@ const DoctorProfile = () => {
     });
   };
 
-  const addSlot = (type, day) => {
-    setFormData((prev) => {
-      const modeData = prev.availabilitySlots?.[type] || [];
-      const dayIndex = modeData.findIndex((d) => d.day === day);
-
-      let newModeData;
-      if (dayIndex === -1) {
-        newModeData = [
-          ...modeData,
-          { day, slots: [{ startTime: "09:00", endTime: "10:00", isFree: false }] },
-        ];
-      } else {
-        newModeData = modeData.map((d, idx) =>
-          idx === dayIndex
-            ? {
-              ...d,
-              slots: [
-                ...d.slots,
-                { startTime: "09:00", endTime: "10:00", isFree: false },
-              ],
-            }
-            : d,
-        );
-      }
-
-      // Automatically add day to selected days if not present
-      const selectedDaysKey = `${type}SelectedDays`;
-      const currentSelectedDays = Array.isArray(prev.availabilitySlots?.[selectedDaysKey])
-        ? prev.availabilitySlots[selectedDaysKey]
-        : [];
-      
-      const updatedSelectedDays = currentSelectedDays.includes(day)
-        ? currentSelectedDays
-        : [...currentSelectedDays, day];
-
-      return {
-        ...prev,
-        availabilitySlots: {
-          ...prev.availabilitySlots,
-          [type]: newModeData,
-          [selectedDaysKey]: updatedSelectedDays,
-          // Sync with global selectedDays for backward compatibility
-          selectedDays: prev.availabilitySlots?.selectedDays?.includes(day)
-            ? prev.availabilitySlots.selectedDays
-            : [...(prev.availabilitySlots?.selectedDays || []), day]
-        },
-      };
-    });
-  };
-
-  const updateSlot = (type, day, index, field, value) => {
-    setFormData((prev) => {
-      const modeData = prev.availabilitySlots?.[type] || [];
-      const dayIndex = modeData.findIndex((d) => d.day === day);
-
-      if (dayIndex === -1) return prev;
-
-      const newModeData = modeData.map((d, idx) => {
-        if (idx === dayIndex) {
-          const updatedSlots = d.slots.map((slot, sIdx) =>
-            sIdx === index ? { ...slot, [field]: value } : slot,
-          );
-          return { ...d, slots: updatedSlots };
-        }
-        return d;
-      });
-
-      return {
-        ...prev,
-        availabilitySlots: {
-          ...prev.availabilitySlots,
-          [type]: newModeData,
-        },
-      };
-    });
-  };
-
-  const removeSlot = (type, day, index) => {
-    setFormData((prev) => {
-      const modeData = prev.availabilitySlots?.[type] || [];
-      const dayIndex = modeData.findIndex((d) => d.day === day);
-
-      if (dayIndex === -1) return prev;
-
-      const newModeData = modeData.map((d, idx) => {
-        if (idx === dayIndex) {
-          return {
-            ...d,
-            slots: d.slots.filter((_, sIdx) => sIdx !== index),
-          };
-        }
-        return d;
-      });
-
-      return {
-        ...prev,
-        availabilitySlots: {
-          ...prev.availabilitySlots,
-          [type]: newModeData,
-        },
-      };
-    });
-  };
-
-  const copySlotsToAllDays = (type, sourceDay) => {
-    setFormData((prev) => {
-      const modeData = prev.availabilitySlots?.[type] || [];
-      const sourceConfig = modeData.find((d) => d.day === sourceDay);
-      if (!sourceConfig) return prev;
-
-      const selectedDays =
-        prev.availabilitySlots?.[`${type}SelectedDays`] || [];
-
-      const newModeData = modeData.map((d) => {
-        if (selectedDays.includes(d.day) && d.day !== sourceDay) {
-          return {
-            ...d,
-            slots: sourceConfig.slots.map((s) => ({ ...s })),
-          };
-        }
-        return d;
-      });
-
-      // Also ensure all selected days that weren't in modeData are added
-      const existingDays = modeData.map((d) => d.day);
-      const daysToAdd = selectedDays.filter(
-        (day) => !existingDays.includes(day),
-      );
-
-      const addedModeData = [
-        ...newModeData,
-        ...daysToAdd.map((day) => ({
-          day,
-          slots: sourceConfig.slots.map((s) => ({ ...s })),
-        })),
-      ];
-
-      return {
-        ...prev,
-        availabilitySlots: {
-          ...prev.availabilitySlots,
-          [type]: addedModeData,
-        },
-      };
-    });
-    toast.success(`Slots from ${sourceDay} copied to all selected days`);
+  // Save an uploaded file to the profile immediately, so it is not lost
+  const persistUpload = async (changes) => {
+    await updateDoctorProfile(changes);
+    setSavedVersion((version) => version + 1);
   };
 
   const handleProfileImageChange = async (event) => {
@@ -1627,6 +1628,7 @@ const DoctorProfile = () => {
 
       if (response && response.url) {
         const imageUrl = normalizeImageUrl(response.url);
+        await persistUpload({ profileImage: imageUrl });
         setFormData((prev) => ({
           ...prev,
           profileImage: imageUrl,
@@ -1681,6 +1683,7 @@ const DoctorProfile = () => {
         }));
 
       if (newImages.length > 0) {
+        await persistUpload({ clinicDetails: { images: [...currentImages, ...newImages] } });
         setFormData((prev) => ({
           ...prev,
           clinicDetails: {
@@ -1723,6 +1726,7 @@ const DoctorProfile = () => {
 
       if (response && response.url) {
         const imageUrl = normalizeImageUrl(response.url);
+        await persistUpload({ digitalSignature: { imageUrl, uploadedAt: new Date() } });
         setFormData((prev) => ({
           ...prev,
           digitalSignature: {
@@ -1756,11 +1760,12 @@ const DoctorProfile = () => {
     }
 
     for (const file of files) {
-      if (file.type !== "application/pdf") {
-        toast.error(`${file.name} is not a PDF file. Only PDF files are allowed.`);
+      if (!isDocumentFile(file)) {
+        toast.error(`${file.name} is not supported. Upload a PDF, JPG, PNG or WEBP file.`);
         return;
       }
-      if (file.size > maxSize) {
+      // large images are compressed below, so the limit only applies to PDFs
+      if (file.type === "application/pdf" && file.size > maxSize) {
         toast.error(`${file.name} is too large. Maximum file size is 5MB.`);
         return;
       }
@@ -1781,18 +1786,21 @@ const DoctorProfile = () => {
         });
       };
 
-      const base64Files = await Promise.all(files.map(convertFileToBase64));
+      const base64Files = await Promise.all(
+        files.map(async (file) => convertFileToBase64(await shrinkImage(file, 1024 * 1024))),
+      );
       
       const response = await updateDoctorProfile({ 
         documents: [...(formData.documents || []), ...base64Files] 
       });
       
-      if (response && (response.success || response.doctor)) {
+      if (response) {
          const savedDoctor = response.data || response.doctor || response;
          setFormData((prev) => ({
            ...prev,
            documents: savedDoctor.documents || []
          }));
+         setSavedVersion((version) => version + 1);
          toast.success("Document uploaded successfully!");
       }
 
@@ -1858,46 +1866,35 @@ const DoctorProfile = () => {
         return hours * 60 + minutes;
     };
 
-    // Validate ALL availability slots for overlaps
-    const allSlotsByDay = {}; // { Monday: [ { start, end, type } ] }
-    
-    const modes = ['inPerson', 'videoCall', 'voiceCall'];
-    for (const mode of modes) {
-        const modeData = formData.availabilitySlots?.[mode] || [];
-        const selectedDays = formData.availabilitySlots?.[`${mode}SelectedDays`] || [];
-        
-        modeData.forEach(dayConfig => {
-            if (!selectedDays.includes(dayConfig.day)) return;
-            
-            if (!allSlotsByDay[dayConfig.day]) allSlotsByDay[dayConfig.day] = [];
-            
-            dayConfig.slots.forEach(slot => {
-                const start = timeToMinutes(slot.startTime);
-                const end = timeToMinutes(slot.endTime);
-                
-                if (start >= end) {
-                    toast.error(`Invalid slot: ${slot.startTime}-${slot.endTime} on ${dayConfig.day}. End time must be after start time.`);
-                    throw new Error('validation_failed');
-                }
-                
-                // Check against other slots on the SAME day
-                for (const existing of allSlotsByDay[dayConfig.day]) {
-                    // Overlap condition: S1 < E2 and S2 < E1
-                    if (start < existing.end && existing.start < end) {
-                        const typeLabels = { inPerson: 'In-Person', videoCall: 'Video Call', voiceCall: 'Voice Call', homeVisit: 'Home Visit' };
-                        toast.error(`Overlap detected on ${dayConfig.day}: ${slot.startTime}-${slot.endTime} (${typeLabels[mode]}) conflicts with ${existing.startTime}-${existing.endTime} (${typeLabels[existing.type]}).`);
-                        throw new Error('validation_failed');
-                    }
-                }
-                
-                allSlotsByDay[dayConfig.day].push({
-                    start, end, 
-                    startTime: slot.startTime, 
-                    endTime: slot.endTime, 
-                    type: mode
-                });
-            });
-        });
+    // Keep only filled slots on checked days
+    const chosenDays = formData.availabilitySlots?.inPersonSelectedDays || [];
+    const clinicSlots = [];
+    for (const { day, slots = [] } of formData.availabilitySlots?.inPerson || []) {
+      if (!chosenDays.includes(day)) continue;
+      const filled = slots.filter((slot) => slot.startTime || slot.endTime);
+      const ranges = [];
+      for (const slot of filled) {
+        if (!slot.startTime || !slot.endTime) {
+          toast.error(`Enter both start and end time on ${day}.`);
+          return;
+        }
+        const start = timeToMinutes(slot.startTime);
+        const end = timeToMinutes(slot.endTime);
+        if (start >= end) {
+          toast.error(`End time must be after start time on ${day}.`);
+          return;
+        }
+        if (slot.period && slot.period !== getSlotPeriod({ startTime: slot.startTime })) {
+          toast.error(`${day}: morning timings must start before 12 PM and afternoon timings from 12 PM.`);
+          return;
+        }
+        if (ranges.some((other) => start < other.end && other.start < end)) {
+          toast.error(`Timings overlap on ${day}.`);
+          return;
+        }
+        ranges.push({ start, end });
+      }
+      if (filled.length) clinicSlots.push({ day, slots: filled });
     }
 
     try {
@@ -1906,18 +1903,14 @@ const DoctorProfile = () => {
       // Prepare availabilitySlots for backend (convert to 12-hour format)
       const availabilitySlotsForBackend = formData.availabilitySlots
         ? {
-          inPerson: Array.isArray(formData.availabilitySlots.inPerson)
-            ? formData.availabilitySlots.inPerson.map(dayConfig => ({
+          inPerson: clinicSlots.map(dayConfig => ({
               day: dayConfig.day,
-              slots: Array.isArray(dayConfig.slots) 
-                ? dayConfig.slots.map(slot => ({
-                    startTime: convertTo12HourForStorage(slot.startTime),
-                    endTime: convertTo12HourForStorage(slot.endTime),
-                    isFree: !!slot.isFree,
-                  }))
-                : []
-            }))
-            : [],
+              slots: dayConfig.slots.map(slot => ({
+                startTime: convertTo12HourForStorage(slot.startTime),
+                endTime: convertTo12HourForStorage(slot.endTime),
+                isFree: !!slot.isFree,
+              })),
+            })),
           videoCall: Array.isArray(formData.availabilitySlots.videoCall)
             ? formData.availabilitySlots.videoCall.map(dayConfig => ({
               day: dayConfig.day,
@@ -1996,39 +1989,6 @@ const DoctorProfile = () => {
           }));
         }
 
-        // Find Video slots for this day
-        const vcDay = availabilitySlotsForBackend?.videoCall?.find(d => d.day === day);
-        if (vcDay && Array.isArray(vcDay.slots)) {
-          vcDay.slots.forEach(s => slotsForDay.push({
-            consultationType: "video_call",
-            startTime: s.startTime,
-            endTime: s.endTime,
-            isFree: !!s.isFree
-          }));
-        }
-
-        // Find Voice slots for this day
-        const voiceDay = availabilitySlotsForBackend?.voiceCall?.find(d => d.day === day);
-        if (voiceDay && Array.isArray(voiceDay.slots)) {
-          voiceDay.slots.forEach(s => slotsForDay.push({
-            consultationType: "voice_call",
-            startTime: s.startTime,
-            endTime: s.endTime,
-            isFree: !!s.isFree
-          }));
-        }
-
-        // Find Home Visit slots for this day
-        const homeVisitDay = availabilitySlotsForBackend?.homeVisit?.find(d => d.day === day);
-        if (homeVisitDay && Array.isArray(homeVisitDay.slots)) {
-          homeVisitDay.slots.forEach(s => slotsForDay.push({
-            consultationType: "home_visit",
-            startTime: s.startTime,
-            endTime: s.endTime,
-            isFree: !!s.isFree
-          }));
-        }
-
         if (slotsForDay.length > 0) {
           availabilityForBackend.push({
             day: day,
@@ -2059,7 +2019,7 @@ const DoctorProfile = () => {
         education: formData.education,
         languages: formData.languages,
         services: formData.services,
-        consultationModes: formData.consultationModes,
+        consultationModes: ["in_person"],
         clinicDetails: formData.clinicDetails,
         availabilitySlots: availabilitySlotsForBackend,
         availability: availabilityForBackend, // For backward compatibility
@@ -2098,18 +2058,16 @@ const DoctorProfile = () => {
           );
         }
 
+        setSavedVersion((version) => version + 1);
         toast.success("Profile updated successfully!");
         setIsEditing(false);
-        setActiveSection(null);
+        if (!isDesktop) setActiveSection(null);
         setShowServicesDropdown(false);
         setServiceSearchTerm("");
       } else {
         toast.error(response.message || "Failed to update profile");
       }
     } catch (error) {
-      if (error.message === 'validation_failed') {
-          return;
-      }
       console.error("Error saving profile:", error);
       toast.error(
         error.message || "Failed to update profile. Please try again.",
@@ -2167,203 +2125,7 @@ const DoctorProfile = () => {
       const response = await getDoctorProfile();
       if (response) {
         const doctor = response.doctor || response;
-        const transformedData = {
-          firstName: doctor.firstName || "",
-          lastName: doctor.lastName || "",
-          email: doctor.email || "",
-          phone: doctor.phone || "",
-          gender: doctor.gender || "",
-          profileImage:
-            doctor.profileImage || doctor.documents?.profileImage || "",
-          specialization: doctor.specialization || "",
-          licenseNumber: doctor.licenseNumber || "",
-          experienceYears: doctor.experienceYears || 0,
-          qualification: doctor.qualification || "",
-          bio: doctor.bio || "",
-          original_fees: doctor.original_fees || 0,
-          discount_amount: doctor.discount_amount || 0,
-          consultationFee: doctor.consultationFee || 0,
-          fees: doctor.fees
-            ? {
-              inPerson: {
-                original:
-                  doctor.fees.inPerson?.original || doctor.original_fees || 0,
-                discount:
-                  doctor.fees.inPerson?.discount ||
-                  doctor.discount_amount ||
-                  0,
-                final:
-                  doctor.fees.inPerson?.final || doctor.consultationFee || 0,
-                codEnabled: !!doctor.fees.inPerson?.codEnabled,
-                confirmSlotPercentage:
-                  doctor.fees.inPerson?.confirmSlotPercentage || 0,
-                confirmSlotAmount:
-                  doctor.fees.inPerson?.confirmSlotAmount || 0,
-                selectedDays: Array.isArray(
-                  doctor.fees.inPerson?.selectedDays,
-                )
-                  ? doctor.fees.inPerson.selectedDays
-                  : [],
-              },
-              videoCall: {
-                original: doctor.fees.videoCall?.original || 0,
-                discount: doctor.fees.videoCall?.discount || 0,
-                final: doctor.fees.videoCall?.final || 0,
-                selectedDays: Array.isArray(
-                  doctor.fees.videoCall?.selectedDays,
-                )
-                  ? doctor.fees.videoCall.selectedDays
-                  : [],
-              },
-              voiceCall: {
-                original: doctor.fees.voiceCall?.original || 0,
-                discount: doctor.fees.voiceCall?.discount || 0,
-                final: doctor.fees.voiceCall?.final || 0,
-                selectedDays: Array.isArray(
-                  doctor.fees.voiceCall?.selectedDays,
-                )
-                  ? doctor.fees.voiceCall.selectedDays
-                  : [],
-              },
-            }
-            : {
-              inPerson: {
-                original: doctor.original_fees || 0,
-                discount: doctor.discount_amount || 0,
-                final: doctor.consultationFee || 0,
-                codEnabled: false,
-                confirmSlotPercentage: 0,
-                confirmSlotAmount: 0,
-                selectedDays: [],
-              },
-              videoCall: {
-                original: 0,
-                discount: 0,
-                final: 0,
-                selectedDays: [],
-              },
-              voiceCall: {
-                original: 0,
-                discount: 0,
-                final: 0,
-                selectedDays: [],
-              },
-            },
-          education: Array.isArray(doctor.education) ? doctor.education : [],
-          languages: Array.isArray(doctor.languages) ? doctor.languages : [],
-          services: Array.isArray(doctor.services) ? doctor.services : [],
-          consultationModes: Array.isArray(doctor.consultationModes)
-            ? doctor.consultationModes
-            : [],
-          clinicDetails: doctor.clinicDetails || {
-            name: "",
-            address: {
-              line1: "",
-              line2: "",
-              city: "",
-              state: "",
-              postalCode: "",
-              country: "",
-            },
-          },
-          availability: Array.isArray(doctor.availability)
-            ? doctor.availability
-            : [],
-          availabilitySlots: doctor.availabilitySlots
-            ? {
-              inPerson: Array.isArray(doctor.availabilitySlots.inPerson)
-                ? doctor.availabilitySlots.inPerson.map(slot => ({
-                  startTime: convert12HourTo24Hour(slot.startTime) || "",
-                  endTime: convert12HourTo24Hour(slot.endTime) || "",
-                  isFree: !!slot.isFree
-                }))
-                : [],
-              videoCall: Array.isArray(doctor.availabilitySlots.videoCall)
-                ? doctor.availabilitySlots.videoCall.map(slot => ({
-                  startTime: convert12HourTo24Hour(slot.startTime) || "",
-                  endTime: convert12HourTo24Hour(slot.endTime) || "",
-                  isFree: !!slot.isFree
-                }))
-                : [],
-              voiceCall: Array.isArray(doctor.availabilitySlots.voiceCall)
-                ? doctor.availabilitySlots.voiceCall.map(slot => ({
-                  startTime: convert12HourTo24Hour(slot.startTime) || "",
-                  endTime: convert12HourTo24Hour(slot.endTime) || "",
-                  isFree: !!slot.isFree
-                }))
-                : [],
-              callVideo: {
-                startTime:
-                  convert12HourTo24Hour(
-                    doctor.availabilitySlots.callVideo?.startTime,
-                  ) || "",
-                endTime:
-                  convert12HourTo24Hour(
-                    doctor.availabilitySlots.callVideo?.endTime,
-                  ) || "",
-              },
-              selectedDays: Array.isArray(
-                doctor.availabilitySlots.selectedDays,
-              )
-                ? doctor.availabilitySlots.selectedDays
-                : [],
-            }
-            : (() => {
-              // Convert old availability format to new format
-              if (
-                Array.isArray(doctor.availability) &&
-                doctor.availability.length > 0
-              ) {
-                const firstAvail = doctor.availability[0];
-                const inPersonSlot =
-                  firstAvail.slots?.find(
-                    (s) => s.consultationType === "in_person",
-                  ) ||
-                  (firstAvail.startTime
-                    ? {
-                      startTime: firstAvail.startTime,
-                      endTime: firstAvail.endTime,
-                    }
-                    : null);
-                const callVideoSlot = firstAvail.slots?.find(
-                  (s) => s.consultationType === "call_video",
-                );
-                const selectedDays = doctor.availability
-                  .map((a) => a.day)
-                  .filter(Boolean);
-
-                return {
-                  inPerson: {
-                    startTime:
-                      convert12HourTo24Hour(inPersonSlot?.startTime) || "",
-                    endTime:
-                      convert12HourTo24Hour(inPersonSlot?.endTime) || "",
-                  },
-                  callVideo: {
-                    startTime:
-                      convert12HourTo24Hour(callVideoSlot?.startTime) || "",
-                    endTime:
-                      convert12HourTo24Hour(callVideoSlot?.endTime) || "",
-                  },
-                  selectedDays: selectedDays,
-                };
-              }
-              return {
-                inPerson: { startTime: "", endTime: "" },
-                callVideo: { startTime: "", endTime: "" },
-                selectedDays: [],
-              };
-            })(),
-          averageConsultationMinutes: doctor.averageConsultationMinutes || 20,
-          documents: Array.isArray(doctor.documents) ? doctor.documents : [],
-          digitalSignature: doctor.digitalSignature || {
-            imageUrl: "",
-            uploadedAt: null,
-          },
-          status: doctor.status || "pending",
-          isActive: doctor.isActive !== undefined ? doctor.isActive : true,
-        };
-        setFormData(transformedData);
+        setFormData(normalizeDoctorData(doctor));
         // Update stable value when profile is reloaded
         setStableAverageConsultationMinutes(
           doctor.averageConsultationMinutes || 20,
@@ -2374,10 +2136,37 @@ const DoctorProfile = () => {
       toast.error("Failed to reload profile data");
     }
     setIsEditing(false);
-    setActiveSection(null);
+    if (!isDesktop) setActiveSection(null);
     setShowServicesDropdown(false);
     setServiceSearchTerm("");
   };
+
+  const handleSignOut = async () => {
+    if (!(await confirmDialog({ title: "Sign out", message: "Do you want to log out?", confirmText: "Yes, log out", danger: true }))) return;
+    try {
+      const { logoutDoctor } = await import("../doctor-services/doctorService");
+      await logoutDoctor();
+      toast.success("Logged out successfully");
+    } catch (error) {
+      console.error("Error during logout:", error);
+      // Clear tokens manually if API call fails
+      const { clearDoctorTokens } = await import("../doctor-services/doctorService");
+      clearDoctorTokens();
+      toast.success("Logged out successfully");
+    }
+    // Force navigation to login page - full page reload to clear all state
+    setTimeout(() => {
+      window.location.href = "/doctor/login";
+    }, 500);
+  };
+
+  const currentSection =
+    PROFILE_SECTIONS.find((item) => item.id === activeSection) ||
+    PROFILE_SECTIONS[0];
+  const CurrentSectionIcon = currentSection.icon;
+  const fullName =
+    `${formData.firstName || ""} ${formData.lastName || ""}`.trim() || "Doctor";
+  const avatarFallback = `https://ui-avatars.com/api/?name=${encodeURIComponent(fullName)}&background=ffffff&color=11496c&size=128&bold=true`;
 
   // Show loading state
   if (isLoading) {
@@ -2402,55 +2191,23 @@ const DoctorProfile = () => {
       <section
         className={`flex flex-col gap-4 pb-24 lg:pb-8`}
       >
-        {/* Desktop Layout: Two Column Grid */}
-        <div className="lg:grid lg:grid-cols-3 lg:gap-4 lg:max-w-5xl lg:mx-auto lg:px-4">
-          {/* Left Column - Profile Header Card (Desktop) */}
-          <div className="lg:col-span-1">
-            {/* Profile Header - Desktop Enhanced */}
-            <div className="hidden lg:block relative overflow-hidden rounded-2xl border border-slate-200/80 bg-gradient-to-br from-[#1B9A2F] via-[var(--color-primary-dark)] to-[#1B9A2F] p-5 shadow-xl">
-              {/* Background Pattern */}
-              <div
-                className="absolute inset-0 opacity-10"
-                style={{
-                  backgroundImage:
-                    "radial-gradient(circle, rgba(255,255,255,0.3) 1px, transparent 1px)",
-                  backgroundSize: "20px 20px",
-                }}
-              />
-
-              {/* Active Status - Top Right Corner */}
-              <div className="absolute top-4 right-4 flex flex-col items-end gap-1.5 z-10">
-                <button
-                  type="button"
-                  onClick={handleToggleActive}
-                  className={`flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-semibold transition-all active:scale-95 shadow-lg ${formData.isActive
-                    ? "bg-emerald-500/95 backdrop-blur-sm text-white border border-emerald-400/50 hover:bg-emerald-500"
-                    : "bg-slate-500/95 backdrop-blur-sm text-white border border-slate-400/50 hover:bg-slate-500"
-                    }`}
-                >
-                  {formData.isActive ? (
-                    <>
-                      <IoCheckmarkCircleOutline className="h-3.5 w-3.5" />
-                      <span>Active</span>
-                    </>
-                  ) : (
-                    <>
-                      <IoPowerOutline className="h-3.5 w-3.5" />
-                      <span>Inactive</span>
-                    </>
-                  )}
-                </button>
-                <p className="text-[10px] text-white/80 text-right whitespace-nowrap drop-shadow-md">
-                  {formData.isActive
-                    ? "Visible to patients"
-                    : "Hidden from patients"}
-                </p>
-              </div>
-
-              <div className="relative flex flex-col items-center gap-4">
-                {/* Profile Picture */}
-                <div className="relative">
-                  <div className="relative h-24 w-24">
+        {/* Desktop Layout: Sidebar + Content */}
+        <div className="lg:grid lg:grid-cols-[280px_minmax(0,1fr)] lg:items-start lg:gap-6 lg:w-full lg:max-w-6xl lg:mx-auto lg:px-4">
+          {/* Left Column - Profile Header (Mobile) / Sidebar (Desktop) */}
+          <div className="lg:sticky lg:top-24 lg:max-h-[calc(100vh-7rem)] lg:overflow-y-auto lg:rounded-2xl">
+            <aside className="hidden lg:block overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-lg shadow-slate-200/60">
+              {/* Profile Summary */}
+              <div className="relative bg-gradient-to-br from-[#1B9A2F] via-[var(--color-primary-dark)] to-[#1B9A2F] px-4 py-5">
+                <div
+                  className="absolute inset-0 opacity-10"
+                  style={{
+                    backgroundImage:
+                      "radial-gradient(circle, rgba(255,255,255,0.3) 1px, transparent 1px)",
+                    backgroundSize: "20px 20px",
+                  }}
+                />
+                <div className="relative flex flex-col items-center text-center">
+                  <div className="relative h-20 w-20">
                     <input
                       type="file"
                       accept="image/*"
@@ -2459,136 +2216,94 @@ const DoctorProfile = () => {
                       id="doctor-profile-image-input"
                     />
                     <img
-                      src={
-                        formData.profileImage ||
-                        `https://ui-avatars.com/api/?name=${encodeURIComponent((formData.firstName + " " + formData.lastName).trim() || "Doctor")}&background=ffffff&color=11496c&size=128&bold=true`
-                      }
-                      alt={`${formData.firstName} ${formData.lastName}`}
-                      className="h-full w-full rounded-full object-cover ring-4 ring-white/50 shadow-2xl bg-slate-100"
+                      src={formData.profileImage || avatarFallback}
+                      alt={fullName}
+                      className="h-full w-full rounded-full object-cover ring-4 ring-white/40 shadow-xl bg-slate-100"
                       onError={(e) => {
                         e.target.onerror = null;
-                        e.target.src = `https://ui-avatars.com/api/?name=${encodeURIComponent((formData.firstName + " " + formData.lastName).trim() || "Doctor")}&background=ffffff&color=11496c&size=128&bold=true`;
+                        e.target.src = avatarFallback;
                       }}
                     />
                     {isEditing && (
                       <label
                         htmlFor="doctor-profile-image-input"
-                        className="absolute -bottom-2 -right-2 flex h-10 w-10 items-center justify-center rounded-full bg-white text-primary shadow-xl transition hover:bg-slate-50 hover:scale-110 cursor-pointer"
+                        className="absolute -bottom-1 -right-1 flex h-8 w-8 items-center justify-center rounded-full bg-white text-primary shadow-lg transition hover:scale-110 cursor-pointer"
                       >
-                        <IoCameraOutline className="h-5 w-5" />
+                        <IoCameraOutline className="h-4 w-4" />
                       </label>
                     )}
                   </div>
-                </div>
-
-                {/* Name */}
-                <div className="text-center">
-                  <h1 className="text-xl font-bold text-white mb-1.5">
-                    {formData.firstName || formData.lastName
-                      ? `${formData.firstName || ""} ${formData.lastName || ""}`.trim()
-                      : "Doctor"}
+                  <h1 className="mt-3 text-lg font-bold text-white break-words max-w-full">
+                    {fullName}
                   </h1>
-                  <p className="text-sm text-white/90 mb-3">{formData.email}</p>
-
-                  {/* Specialization & Rating */}
-                  <div className="flex flex-col items-center gap-2 mb-3">
-                    {formData.specialization && (
-                      <div className="inline-flex items-center gap-1.5 rounded-full bg-white/20 backdrop-blur-sm px-3 py-1.5 text-xs font-semibold text-white border border-white/30">
-                        <IoMedicalOutline className="h-3.5 w-3.5" />
-                        {formData.specialization}
-                      </div>
-                    )}
-                    <div className="flex items-center gap-2">
-                      {formData.gender && (
-                        <span className="inline-flex items-center gap-1 rounded-lg bg-white/20 backdrop-blur-sm px-2.5 py-1 text-xs font-semibold text-white border border-white/30">
-                          <IoPersonOutline className="h-3 w-3" />
-                          {formData.gender.charAt(0).toUpperCase() +
-                            formData.gender.slice(1)}
-                        </span>
-                      )}
-                    </div>
-                  </div>
-                </div>
-
-                {/* Action Buttons */}
-                <div className="w-full flex flex-col gap-2 mt-1">
-                  {isEditing ? (
-                    <>
-                      <button
-                        type="button"
-                        onClick={handleSave}
-                        disabled={isSaving}
-                        className="w-full flex items-center justify-center gap-1.5 rounded-xl bg-white/20 backdrop-blur-sm px-3 py-2 text-xs font-semibold text-white border border-white/30 transition-all hover:bg-white/30 hover:scale-105 shadow-lg disabled:opacity-50 disabled:cursor-not-allowed"
-                      >
-                        {isSaving ? (
-                          <>
-                            <div className="h-4 w-4 animate-spin rounded-full border-2 border-white border-r-transparent"></div>
-                            Saving...
-                          </>
-                        ) : (
-                          <>
-                            <IoCheckmarkCircleOutline className="h-4 w-4" />
-                            Save Changes
-                          </>
-                        )}
-                      </button>
-                      <button
-                        type="button"
-                        onClick={handleCancel}
-                        className="w-full flex items-center justify-center gap-1.5 rounded-xl bg-white/10 backdrop-blur-sm px-3 py-2 text-xs font-semibold text-white/90 border border-white/20 transition-all hover:bg-white/20 hover:scale-105"
-                      >
-                        <IoCloseOutline className="h-4 w-4" />
-                        Cancel
-                      </button>
-                    </>
-                  ) : (
-                    <>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setIsEditing(true);
-                          setActiveSection("personal");
-                        }}
-                        className="w-full flex items-center justify-center gap-1.5 rounded-lg bg-white/20 backdrop-blur-sm px-3 py-2 text-xs font-semibold text-white border border-white/30 transition-all hover:bg-white/30 active:scale-95"
-                      >
-                        <IoCreateOutline className="h-3.5 w-3.5" />
-                        Edit Profile
-                      </button>
-                      <button
-                        type="button"
-                        onClick={async () => {
-                          if (
-                            window.confirm("Are you sure you want to sign out?")
-                          ) {
-                            try {
-                              const { logoutDoctor } =
-                                await import("../doctor-services/doctorService");
-                              await logoutDoctor();
-                              toast.success("Logged out successfully");
-                            } catch (error) {
-                              console.error("Error during logout:", error);
-                              // Clear tokens manually if API call fails
-                              const { clearDoctorTokens } =
-                                await import("../doctor-services/doctorService");
-                              clearDoctorTokens();
-                              toast.success("Logged out successfully");
-                            }
-                            // Force navigation to login page - full page reload to clear all state
-                            setTimeout(() => {
-                              window.location.href = "/doctor/login";
-                            }, 500);
-                          }
-                        }}
-                        className="w-full flex items-center justify-center gap-1.5 rounded-lg bg-white/10 backdrop-blur-sm px-3 py-2 text-xs font-semibold text-white/90 border border-white/20 transition-all hover:bg-white/20 active:scale-95"
-                      >
-                        <IoLogOutOutline className="h-3.5 w-3.5" />
-                        Sign Out
-                      </button>
-                    </>
+                  <p className="text-xs text-white/85 truncate max-w-full">
+                    {formData.email}
+                  </p>
+                  {formData.specialization && (
+                    <span className="mt-2 inline-flex items-center gap-1.5 rounded-full border border-white/30 bg-white/20 px-3 py-1 text-xs font-semibold text-white">
+                      <IoMedicalOutline className="h-3.5 w-3.5" />
+                      {formData.specialization}
+                    </span>
                   )}
                 </div>
               </div>
-            </div>
+
+              {/* Visibility Toggle */}
+              <div className="flex items-center justify-between gap-2 border-b border-slate-100 px-4 py-3">
+                <div>
+                  <p className="text-xs font-bold text-slate-900">
+                    {formData.isActive ? "Active" : "Inactive"}
+                  </p>
+                  <p className="text-[11px] text-slate-500">
+                    {formData.isActive ? "Visible to patients" : "Hidden from patients"}
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  role="switch"
+                  aria-checked={formData.isActive}
+                  aria-label="Profile visibility"
+                  onClick={handleToggleActive}
+                  className={`relative inline-flex h-6 w-11 shrink-0 items-center rounded-full transition-colors ${formData.isActive ? "bg-emerald-500" : "bg-slate-300"}`}
+                >
+                  <span
+                    className={`inline-block h-5 w-5 rounded-full bg-white shadow transition-transform ${formData.isActive ? "translate-x-5" : "translate-x-0.5"}`}
+                  />
+                </button>
+              </div>
+
+              {/* Section Menu */}
+              <nav className="space-y-1 p-2">
+                {PROFILE_SECTIONS.map(({ id, label, icon: Icon }) => {
+                  const isCurrent = activeSection === id;
+                  return (
+                    <button
+                      key={id}
+                      type="button"
+                      onClick={() => setActiveSection(id)}
+                      aria-current={isCurrent ? "page" : undefined}
+                      className={`flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left text-sm font-semibold transition-colors ${isCurrent
+                        ? "bg-primary text-white shadow-md"
+                        : "text-slate-600 hover:bg-slate-100 hover:text-slate-900"
+                        }`}
+                    >
+                      <Icon className="h-4 w-4 shrink-0" />
+                      <span className="truncate">{label}</span>
+                    </button>
+                  );
+                })}
+                <div className="border-t border-slate-100 pt-1">
+                  <button
+                    type="button"
+                    onClick={handleSignOut}
+                    className="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left text-sm font-semibold text-red-600 transition-colors hover:bg-red-50"
+                  >
+                    <IoLogOutOutline className="h-4 w-4 shrink-0" />
+                    Sign Out
+                  </button>
+                </div>
+              </nav>
+            </aside>
 
             {/* Profile Header - Mobile (Unchanged) */}
             <div className="relative overflow-hidden rounded-xl sm:rounded-2xl border border-slate-200/80 bg-gradient-to-br from-[#1B9A2F] via-[var(--color-primary-dark)] to-[#1B9A2F] p-6 sm:p-8 shadow-lg lg:hidden">
@@ -2635,13 +2350,6 @@ const DoctorProfile = () => {
                 {/* Profile Picture - Centered */}
                 <div className="relative">
                   <div className="relative h-24 w-24 sm:h-28 sm:w-28">
-                    <input
-                      type="file"
-                      accept="image/*"
-                      onChange={handleProfileImageChange}
-                      className="hidden"
-                      id="doctor-profile-image-input-mobile"
-                    />
                     <img
                       src={
                         formData.profileImage ||
@@ -2654,16 +2362,12 @@ const DoctorProfile = () => {
                         e.target.src = `https://ui-avatars.com/api/?name=${encodeURIComponent((formData.firstName + " " + formData.lastName).trim() || "Doctor")}&background=ffffff&color=11496c&size=128&bold=true`;
                       }}
                     />
-                    {isEditing && (
-                      <label
-                        htmlFor="doctor-profile-image-input-mobile"
-                        className="absolute -bottom-1 -right-1 flex h-7 w-7 sm:h-8 sm:w-8 items-center justify-center rounded-full bg-white text-primary shadow-lg transition hover:bg-slate-50 cursor-pointer"
-                      >
-                        <IoCameraOutline className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
-                      </label>
-                    )}
-                  </div>
+                                      </div>
                 </div>
+
+                {isEditing && (
+                  <ImagePicker onChange={handleProfileImageChange} className="w-full" />
+                )}
 
                 {/* Name - Centered */}
                 <h1 className="text-xl sm:text-2xl font-bold text-white text-center">
@@ -2688,91 +2392,92 @@ const DoctorProfile = () => {
                   </span>
                 </div>
 
-                {/* Action Buttons - Full Width, Stacked */}
-                <div className="w-full flex flex-col gap-2.5 sm:gap-3 mt-2">
-                  {isEditing ? (
-                    <>
-                      <button
-                        type="button"
-                        onClick={handleSave}
-                        disabled={isSaving}
-                        className="w-full flex items-center justify-center gap-2 rounded-lg bg-white/20 backdrop-blur-sm px-4 py-3 text-sm font-semibold text-white border border-white/30 transition-all hover:bg-white/30 active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed"
-                      >
-                        {isSaving ? (
-                          <>
-                            <div className="h-4 w-4 animate-spin rounded-full border-2 border-white border-r-transparent"></div>
-                            Saving...
-                          </>
-                        ) : (
-                          <>
-                            <IoCheckmarkCircleOutline className="h-4 w-4" />
-                            Save
-                          </>
-                        )}
-                      </button>
-                      <button
-                        type="button"
-                        onClick={handleCancel}
-                        className="w-full flex items-center justify-center gap-2 rounded-lg bg-white/10 backdrop-blur-sm px-4 py-3 text-sm font-semibold text-white/90 border border-white/20 transition-all hover:bg-white/20 active:scale-95"
-                      >
-                        <IoCloseOutline className="h-4 w-4" />
-                        Cancel
-                      </button>
-                    </>
-                  ) : (
-                    <>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setIsEditing(true);
-                          setActiveSection("personal");
-                        }}
-                        className="w-full flex items-center justify-center gap-2 rounded-lg bg-white/20 backdrop-blur-sm px-4 py-3 text-sm font-semibold text-white border border-white/30 transition-all hover:bg-white/30 active:scale-95"
-                      >
-                        <IoCreateOutline className="h-4 w-4" />
-                        Edit Profile
-                      </button>
-                      <button
-                        type="button"
-                        onClick={async () => {
-                          if (
-                            window.confirm("Are you sure you want to sign out?")
-                          ) {
-                            try {
-                              const { logoutDoctor } =
-                                await import("../doctor-services/doctorService");
-                              await logoutDoctor();
-                              toast.success("Logged out successfully");
-                            } catch (error) {
-                              console.error("Error during logout:", error);
-                              // Clear tokens manually if API call fails
-                              const { clearDoctorTokens } =
-                                await import("../doctor-services/doctorService");
-                              clearDoctorTokens();
-                              toast.success("Logged out successfully");
-                            }
-                            // Force navigation to login page - full page reload to clear all state
-                            setTimeout(() => {
-                              window.location.href = "/doctor/login";
-                            }, 500);
-                          }
-                        }}
-                        className="w-full flex items-center justify-center gap-2 rounded-lg bg-white/10 backdrop-blur-sm px-4 py-3 text-sm font-semibold text-white/90 border border-white/20 transition-all hover:bg-white/20 active:scale-95"
-                      >
-                        <IoLogOutOutline className="h-4 w-4" />
-                        Sign Out
-                      </button>
-                    </>
-                  )}
-                </div>
+                {!isEditing && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setIsEditing(true);
+                      setActiveSection("personal");
+                    }}
+                    className="mt-2 w-full flex items-center justify-center gap-2 rounded-lg bg-white/20 backdrop-blur-sm px-4 py-3 text-sm font-semibold text-white border border-white/30 transition-all hover:bg-white/30 active:scale-95"
+                  >
+                    <IoCreateOutline className="h-4 w-4" />
+                    Edit Profile
+                  </button>
+                )}
               </div>
             </div>
           </div>
 
-          {/* Right Column - Information Sections (Desktop) */}
-          <div className="lg:col-span-2 lg:space-y-4">
+          {/* Right Column - Information Sections */}
+          <div className="min-w-0">
+            <FollowStats className="mb-4" />
+            <ApprovalSubmission
+              refreshKey={savedVersion}
+              isEditing={isEditing}
+              onOpenSection={setActiveSection}
+            />
+
+            {/* Desktop Section Header */}
+            <div className="hidden lg:flex items-center justify-between gap-4 mb-4 rounded-2xl border border-slate-200/80 bg-white px-5 py-4 shadow-lg shadow-slate-200/60">
+              <div className="flex items-center gap-3 min-w-0">
+                <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary">
+                  <CurrentSectionIcon className="h-5 w-5" />
+                </span>
+                <div className="min-w-0">
+                  <h2 className="text-lg font-bold text-slate-900">
+                    {currentSection.title}
+                  </h2>
+                  <p className="text-xs text-slate-500">
+                    {currentSection.description}
+                  </p>
+                </div>
+              </div>
+              <div className="flex shrink-0 items-center gap-2">
+                {isEditing ? (
+                  <>
+                    <button
+                      type="button"
+                      onClick={handleCancel}
+                      className="flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-4 py-2 text-sm font-semibold text-slate-600 transition hover:bg-slate-50"
+                    >
+                      <IoCloseOutline className="h-4 w-4" />
+                      Cancel
+                    </button>
+                    <button
+                      type="button"
+                      onClick={handleSave}
+                      disabled={isSaving}
+                      className="flex items-center gap-1.5 rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-white shadow-md transition hover:bg-[var(--color-primary-dark)] disabled:opacity-50 disabled:cursor-not-allowed"
+                    >
+                      {isSaving ? (
+                        <div className="h-4 w-4 animate-spin rounded-full border-2 border-white border-r-transparent"></div>
+                      ) : (
+                        <IoCheckmarkCircleOutline className="h-4 w-4" />
+                      )}
+                      {isSaving ? "Saving..." : "Save Changes"}
+                    </button>
+                  </>
+                ) : (
+                  currentSection.editable && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setActiveSection(currentSection.id);
+                        setIsEditing(true);
+                      }}
+                      className="flex items-center gap-1.5 rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-white shadow-md transition hover:bg-[var(--color-primary-dark)]"
+                    >
+                      <IoCreateOutline className="h-4 w-4" />
+                      Edit Profile
+                    </button>
+                  )
+                )}
+              </div>
+            </div>
+
             {/* Doctor Personal Information */}
-            <div className="rounded-xl sm:rounded-2xl lg:rounded-2xl border border-slate-200/80 bg-white shadow-md shadow-slate-200/50 overflow-hidden hover:shadow-lg hover:shadow-slate-200/60 transition-shadow duration-200 lg:shadow-xl lg:hover:shadow-2xl">
+            <div className={`rounded-xl sm:rounded-2xl border border-slate-200/80 bg-white shadow-md shadow-slate-200/50 overflow-hidden ${activeSection === "personal" ? "lg:shadow-lg" : "lg:hidden"}`}>
               <button
                 type="button"
                 onClick={() =>
@@ -2780,7 +2485,7 @@ const DoctorProfile = () => {
                     activeSection === "personal" ? null : "personal",
                   )
                 }
-                className="w-full flex items-center justify-between px-3 sm:px-5 lg:px-4 py-3 sm:py-4 lg:py-3 hover:bg-slate-50/50 transition-colors"
+                className="lg:hidden w-full flex items-center justify-between px-3 sm:px-5 lg:px-4 py-3 sm:py-4 lg:py-3 hover:bg-slate-50/50 transition-colors"
               >
                 <h2 className="text-sm sm:text-base lg:text-base font-bold text-slate-900">
                   Doctor Personal Information
@@ -2793,7 +2498,7 @@ const DoctorProfile = () => {
               </button>
 
               {(activeSection === "personal" || isEditing) && (
-                <div className="px-3 sm:px-5 pb-4 sm:pb-5 border-t border-slate-100">
+                <div className="px-3 sm:px-5 pb-4 sm:pb-5 border-t border-slate-100 lg:border-t-0 lg:p-6">
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4 pt-3 sm:pt-4">
                     <div>
                       <label className="mb-1 block text-[10px] font-semibold uppercase tracking-wide text-slate-500">
@@ -2914,7 +2619,7 @@ const DoctorProfile = () => {
             </div>
 
             {/* Professional Details */}
-            <div className="rounded-xl sm:rounded-2xl lg:rounded-2xl border border-slate-200/80 bg-white shadow-md shadow-slate-200/50 overflow-hidden hover:shadow-lg hover:shadow-slate-200/60 transition-shadow duration-200 lg:shadow-xl lg:hover:shadow-2xl">
+            <div className={`rounded-xl sm:rounded-2xl border border-slate-200/80 bg-white shadow-md shadow-slate-200/50 ${activeSection === "professional" ? "lg:shadow-lg" : "lg:hidden"}`}>
               <button
                 type="button"
                 onClick={() =>
@@ -2922,7 +2627,7 @@ const DoctorProfile = () => {
                     activeSection === "professional" ? null : "professional",
                   )
                 }
-                className="w-full flex items-center justify-between px-3 sm:px-5 lg:px-4 py-3 sm:py-4 lg:py-3 hover:bg-slate-50/50 transition-colors"
+                className="lg:hidden w-full flex items-center justify-between px-3 sm:px-5 lg:px-4 py-3 sm:py-4 lg:py-3 hover:bg-slate-50/50 transition-colors"
               >
                 <h2 className="text-sm sm:text-base lg:text-base font-bold text-slate-900">
                   Professional Details
@@ -2935,7 +2640,7 @@ const DoctorProfile = () => {
               </button>
 
               {(activeSection === "professional" || isEditing) && (
-                <div className="px-3 sm:px-5 pb-4 sm:pb-5 border-t border-slate-100 space-y-4 sm:space-y-5 pt-4 sm:pt-5">
+                <div className="px-3 sm:px-5 pb-4 sm:pb-5 border-t border-slate-100 lg:border-t-0 lg:p-6 space-y-4 sm:space-y-5 pt-4 sm:pt-5">
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
                     <div>
                       <label className="mb-1 block text-[10px] font-semibold uppercase tracking-wide text-slate-500">
@@ -2987,7 +2692,8 @@ const DoctorProfile = () => {
                         <input
                           type="number"
                           min="0"
-                          value={formData.experienceYears}
+                          value={formData.experienceYears || ""}
+                          placeholder="0"
                           onChange={(e) =>
                             handleInputChange(
                               "experienceYears",
@@ -3004,21 +2710,21 @@ const DoctorProfile = () => {
                     </div>
 
                     <div className="sm:col-span-2 space-y-4">
-                      <h3 className="text-xs font-bold text-slate-900 flex items-center gap-2 px-1">
+                      <h3 className="text-base font-bold text-slate-900 flex items-center gap-2 px-1">
                         <IoBriefcaseOutline className="h-4 w-4 text-primary" />
                         Fee Management Structures
                       </h3>
 
-                      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                      <div className="grid grid-cols-1 max-w-xl gap-4">
                         {/* In-Person Fee */}
-                        <div className="bg-slate-50/80 p-4 rounded-xl border border-slate-200">
-                          <h4 className="text-[11px] font-bold text-[#1B9A2F] mb-3 flex items-center gap-1.5 uppercase tracking-wider">
+                        <div className="bg-slate-50/80 p-5 rounded-xl border border-slate-200">
+                          <h4 className="text-base font-bold text-[#1B9A2F] mb-3 flex items-center gap-1.5 uppercase tracking-wider">
                             <IoPersonOutline className="h-3.5 w-3.5" />
                             In-Person
                           </h4>
                           <div className="space-y-3">
                               <div>
-                                <label className="mb-1 block text-[10px] font-bold uppercase tracking-wide text-slate-500">
+                                <label className="mb-1 block text-sm font-bold uppercase tracking-wide text-slate-500">
                                   Base Fee (₹)
                                 </label>
                                 {isEditing ? (
@@ -3032,16 +2738,16 @@ const DoctorProfile = () => {
                                         e.target.value,
                                       )
                                     }
-                                    className="w-full rounded-md border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-900 transition focus:ring-2 focus:ring-primary/20"
+                                    className="w-full rounded-md border border-slate-200 bg-white px-3 py-2.5 text-base font-medium text-slate-900 transition focus:ring-2 focus:ring-primary/20"
                                   />
                                 ) : (
-                                  <p className="text-sm font-bold text-slate-900">
+                                  <p className="text-lg font-bold text-slate-900">
                                     ₹{formData.fees.inPerson.original || 0}
                                   </p>
                                 )}
                               </div>
                               <div>
-                                <label className="mb-1 block text-[10px] font-bold uppercase tracking-wide text-slate-500">
+                                <label className="mb-1 block text-sm font-bold uppercase tracking-wide text-slate-500">
                                   Discount (₹)
                                 </label>
                                 {isEditing ? (
@@ -3055,25 +2761,25 @@ const DoctorProfile = () => {
                                         e.target.value,
                                       )
                                     }
-                                    className="w-full rounded-md border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-900 transition focus:ring-2 focus:ring-primary/20"
+                                    className="w-full rounded-md border border-slate-200 bg-white px-3 py-2.5 text-base font-medium text-slate-900 transition focus:ring-2 focus:ring-primary/20"
                                   />
                                 ) : (
-                                  <p className="text-sm font-bold text-emerald-600">
+                                  <p className="text-lg font-bold text-emerald-600">
                                     ₹{formData.fees.inPerson.discount || 0}
                                   </p>
                                 )}
                               </div>
                               <div className="pt-2 border-t border-slate-200 flex items-center justify-between">
-                                <span className="text-[10px] font-bold text-slate-500 uppercase">
+                                <span className="text-sm font-bold text-slate-500 uppercase">
                                   Final
                                 </span>
-                                <span className="text-sm font-black text-primary">
+                                <span className="text-xl font-black text-primary">
                                   ₹{formData.fees.inPerson.final}
                                 </span>
                               </div>
                               {isEditing && (
                                 <div className="pt-2 border-t border-slate-200">
-                                  <label className="mb-1 block text-[10px] font-bold uppercase tracking-wide text-slate-500">
+                                  <label className="mb-1 block text-sm font-bold uppercase tracking-wide text-slate-500">
                                     Confirm Slot %
                                   </label>
                                   <input
@@ -3087,11 +2793,11 @@ const DoctorProfile = () => {
                                         e.target.value,
                                       )
                                     }
-                                    className="w-full rounded-md border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-900 transition focus:ring-2 focus:ring-primary/20"
+                                    className="w-full rounded-md border border-slate-200 bg-white px-3 py-2.5 text-base font-medium text-slate-900 transition focus:ring-2 focus:ring-primary/20"
                                   />
                                 {formData.fees.inPerson.confirmSlotPercentage >
                                   0 && (
-                                    <p className="mt-1 text-[9px] text-slate-600">
+                                    <p className="mt-1 text-sm text-slate-600">
                                       Confirm Slot Amount: ₹
                                       {Math.round(
                                         (formData.fees.inPerson.final *
@@ -3108,7 +2814,7 @@ const DoctorProfile = () => {
                               0 && (
                                 <div className="pt-2 border-t border-slate-200">
                                   <div className="flex items-center justify-between">
-                                    <span className="text-[10px] font-bold text-slate-500 uppercase">
+                                    <span className="text-sm font-bold text-slate-500 uppercase">
                                       Confirm Slot
                                     </span>
                                     <span className="text-sm font-bold text-amber-600">
@@ -3133,7 +2839,7 @@ const DoctorProfile = () => {
                               )}
                             {/* COD Toggle */}
                             <div className="pt-2 border-t border-slate-200 flex items-center justify-between">
-                              <span className="text-[10px] font-bold text-slate-500 uppercase">
+                              <span className="text-sm font-bold text-slate-500 uppercase">
                                 COD (Pay at Clinic)
                               </span>
 
@@ -3156,7 +2862,7 @@ const DoctorProfile = () => {
                                 </button>
                               ) : (
                                 <span
-                                  className={`text-[10px] font-bold px-2 py-0.5 rounded
+                                  className={`text-sm font-bold px-2 py-0.5 rounded
         ${formData.fees.inPerson.codEnabled
                                       ? "text-emerald-700 bg-emerald-50"
                                       : "text-slate-600 bg-slate-100"
@@ -3171,10 +2877,10 @@ const DoctorProfile = () => {
 
                             {isEditing && (
                               <div className="pt-2 border-t border-slate-200">
-                                <label className="mb-2 block text-[10px] font-bold uppercase tracking-wide text-slate-500">
+                                <label className="mb-2 block text-sm font-bold uppercase tracking-wide text-slate-500">
                                   Select Days
                                 </label>
-                                <div className="grid grid-cols-2 gap-1.5">
+                                <div className="grid grid-cols-3 sm:grid-cols-4 gap-3">
                                   {[
                                     "Monday",
                                     "Tuesday",
@@ -3209,9 +2915,9 @@ const DoctorProfile = () => {
                                             newDays,
                                           );
                                         }}
-                                        className="h-3 w-3 rounded border-slate-300 text-primary focus:ring-1 focus:ring-primary"
+                                        className="h-4 w-4 rounded border-slate-300 text-primary focus:ring-1 focus:ring-primary"
                                       />
-                                      <span className="text-[9px] text-slate-700">
+                                      <span className="text-sm text-slate-700">
                                         {day.substring(0, 3)}
                                       </span>
                                     </label>
@@ -3224,10 +2930,10 @@ const DoctorProfile = () => {
                               formData.fees.inPerson.selectedDays.length >
                               0 && (
                                 <div className="pt-2 border-t border-slate-200">
-                                  <p className="text-[9px] text-slate-500 mb-1">
+                                  <p className="text-sm text-slate-500 mb-1">
                                     Selected Days:
                                   </p>
-                                  <p className="text-[10px] text-slate-700">
+                                  <p className="text-sm text-slate-700">
                                     {formData.fees.inPerson.selectedDays.join(
                                       ", ",
                                     )}
@@ -3237,398 +2943,12 @@ const DoctorProfile = () => {
                           </div>
                         </div>
 
-                        {/* Video Call Fee */}
-                        <div className="bg-slate-50/80 p-4 rounded-xl border border-slate-200 border-l-4 border-l-blue-400">
-                          <h4 className="text-[11px] font-bold text-blue-600 mb-3 flex items-center gap-1.5 uppercase tracking-wider">
-                            <IoVideocamOutline className="h-3.5 w-3.5" />
-                            Video Call
-                          </h4>
-                          <div className="space-y-3">
-                            <div>
-                              <label className="mb-1 block text-[10px] font-bold uppercase tracking-wide text-slate-500">
-                                Base Fee (₹)
-                              </label>
-                              {isEditing ? (
-                                  <input
-                                    type="number"
-                                    min="0"
-                                    value={formData.fees.videoCall.original || ""}
-                                    onChange={(e) =>
-                                      handleInputChange(
-                                        "fees.videoCall.original",
-                                        e.target.value,
-                                      )
-                                    }
-                                    className="w-full rounded-md border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-900 transition focus:ring-2 focus:ring-blue-500/20"
-                                  />
-                                ) : (
-                                  <p className="text-sm font-bold text-slate-900">
-                                    ₹{formData.fees.videoCall.original || 0}
-                                  </p>
-                                )}
-                              </div>
-                              <div>
-                                <label className="mb-1 block text-[10px] font-bold uppercase tracking-wide text-slate-500">
-                                  Discount (₹)
-                                </label>
-                                {isEditing ? (
-                                  <input
-                                    type="number"
-                                    min="0"
-                                    value={formData.fees.videoCall.discount || ""}
-                                    onChange={(e) =>
-                                      handleInputChange(
-                                        "fees.videoCall.discount",
-                                        e.target.value,
-                                      )
-                                    }
-                                    className="w-full rounded-md border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-900 transition focus:ring-2 focus:ring-blue-500/20"
-                                  />
-                              ) : (
-                                <p className="text-sm font-bold text-emerald-600">
-                                  ₹{formData.fees.videoCall.discount || 0}
-                                </p>
-                              )}
-                            </div>
-                            <div className="pt-2 border-t border-slate-200 flex items-center justify-between">
-                              <span className="text-[10px] font-bold text-slate-500 uppercase">
-                                Final
-                              </span>
-                              <span className="text-sm font-black text-blue-600">
-                                ₹{formData.fees.videoCall.final}
-                              </span>
-                            </div>
-                            {isEditing && (
-                              <div className="pt-2 border-t border-slate-200">
-                                <label className="mb-2 block text-[10px] font-bold uppercase tracking-wide text-slate-500">
-                                  Select Days
-                                </label>
-                                <div className="grid grid-cols-2 gap-1.5">
-                                  {[
-                                    "Monday",
-                                    "Tuesday",
-                                    "Wednesday",
-                                    "Thursday",
-                                    "Friday",
-                                    "Saturday",
-                                    "Sunday",
-                                  ].map((day) => (
-                                    <label
-                                      key={day}
-                                      className="flex items-center gap-1.5 cursor-pointer"
-                                    >
-                                      <input
-                                        type="checkbox"
-                                        checked={
-                                          formData.fees.videoCall.selectedDays?.includes(
-                                            day,
-                                          ) || false
-                                        }
-                                        onChange={(e) => {
-                                          const currentDays =
-                                            formData.fees.videoCall
-                                              .selectedDays || [];
-                                          const newDays = e.target.checked
-                                            ? [...currentDays, day]
-                                            : currentDays.filter(
-                                              (d) => d !== day,
-                                            );
-                                          handleInputChange(
-                                            "fees.videoCall.selectedDays",
-                                            newDays,
-                                          );
-                                        }}
-                                        className="h-3 w-3 rounded border-slate-300 text-blue-600 focus:ring-1 focus:ring-blue-500"
-                                      />
-                                      <span className="text-[9px] text-slate-700">
-                                        {day.substring(0, 3)}
-                                      </span>
-                                    </label>
-                                  ))}
-                                </div>
-                              </div>
-                            )}
-                            {!isEditing &&
-                              formData.fees.videoCall.selectedDays &&
-                              formData.fees.videoCall.selectedDays.length >
-                              0 && (
-                                <div className="pt-2 border-t border-slate-200">
-                                  <p className="text-[9px] text-slate-500 mb-1">
-                                    Selected Days:
-                                  </p>
-                                  <p className="text-[10px] text-slate-700">
-                                    {formData.fees.videoCall.selectedDays.join(
-                                      ", ",
-                                    )}
-                                  </p>
-                                </div>
-                              )}
-                          </div>
-                        </div>
-
-                        {/* Voice Call Fee */}
-                        <div className="bg-slate-50/80 p-4 rounded-xl border border-slate-200 border-l-4 border-l-indigo-400">
-                          <h4 className="text-[11px] font-bold text-indigo-600 mb-3 flex items-center gap-1.5 uppercase tracking-wider">
-                            <IoCallOutline className="h-3.5 w-3.5" />
-                            Voice Call
-                          </h4>
-                          <div className="space-y-3">
-                            <div>
-                              <label className="mb-1 block text-[10px] font-bold uppercase tracking-wide text-slate-500">
-                                Base Fee (₹)
-                              </label>
-                              {isEditing ? (
-                                  <input
-                                    type="number"
-                                    min="0"
-                                    value={formData.fees.voiceCall.original || ""}
-                                    onChange={(e) =>
-                                      handleInputChange(
-                                        "fees.voiceCall.original",
-                                        e.target.value,
-                                      )
-                                    }
-                                    className="w-full rounded-md border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-900 transition focus:ring-2 focus:ring-indigo-500/20"
-                                  />
-                                ) : (
-                                  <p className="text-sm font-bold text-slate-900">
-                                    ₹{formData.fees.voiceCall.original || 0}
-                                  </p>
-                                )}
-                              </div>
-                              <div>
-                                <label className="mb-1 block text-[10px] font-bold uppercase tracking-wide text-slate-500">
-                                  Discount (₹)
-                                </label>
-                                {isEditing ? (
-                                  <input
-                                    type="number"
-                                    min="0"
-                                    value={formData.fees.voiceCall.discount || ""}
-                                    onChange={(e) =>
-                                      handleInputChange(
-                                        "fees.voiceCall.discount",
-                                        e.target.value,
-                                      )
-                                    }
-                                    className="w-full rounded-md border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-900 transition focus:ring-2 focus:ring-indigo-500/20"
-                                  />
-                              ) : (
-                                <p className="text-sm font-bold text-emerald-600">
-                                  ₹{formData.fees.voiceCall.discount || 0}
-                                </p>
-                              )}
-                            </div>
-                            <div className="pt-2 border-t border-slate-200 flex items-center justify-between">
-                              <span className="text-[10px] font-bold text-slate-500 uppercase">
-                                Final
-                              </span>
-                              <span className="text-sm font-black text-indigo-600">
-                                ₹{formData.fees.voiceCall.final}
-                              </span>
-                            </div>
-                            {isEditing && (
-                              <div className="pt-2 border-t border-slate-200">
-                                <label className="mb-2 block text-[10px] font-bold uppercase tracking-wide text-slate-500">
-                                  Select Days
-                                </label>
-                                <div className="grid grid-cols-2 gap-1.5">
-                                  {[
-                                    "Monday",
-                                    "Tuesday",
-                                    "Wednesday",
-                                    "Thursday",
-                                    "Friday",
-                                    "Saturday",
-                                    "Sunday",
-                                  ].map((day) => (
-                                    <label
-                                      key={day}
-                                      className="flex items-center gap-1.5 cursor-pointer"
-                                    >
-                                      <input
-                                        type="checkbox"
-                                        checked={
-                                          formData.fees.voiceCall.selectedDays?.includes(
-                                            day,
-                                          ) || false
-                                        }
-                                        onChange={(e) => {
-                                          const currentDays =
-                                            formData.fees.voiceCall
-                                              .selectedDays || [];
-                                          const newDays = e.target.checked
-                                            ? [...currentDays, day]
-                                            : currentDays.filter(
-                                              (d) => d !== day,
-                                            );
-                                          handleInputChange(
-                                            "fees.voiceCall.selectedDays",
-                                            newDays,
-                                          );
-                                        }}
-                                        className="h-3 w-3 rounded border-slate-300 text-indigo-600 focus:ring-1 focus:ring-indigo-500"
-                                      />
-                                      <span className="text-[9px] text-slate-700">
-                                        {day.substring(0, 3)}
-                                      </span>
-                                    </label>
-                                  ))}
-                                </div>
-                              </div>
-                            )}
-                            {!isEditing &&
-                              formData.fees.voiceCall.selectedDays &&
-                              formData.fees.voiceCall.selectedDays.length >
-                              0 && (
-                                <div className="pt-2 border-t border-slate-200">
-                                  <p className="text-[9px] text-slate-500 mb-1">
-                                    Selected Days:
-                                  </p>
-                                  <p className="text-[10px] text-slate-700">
-                                    {formData.fees.voiceCall.selectedDays.join(
-                                      ", ",
-                                    )}
-                                  </p>
-                                </div>
-                              )}
-                          </div>
-                        </div>
-
-                        {/* Home Visit Fee */}
-                        <div className="bg-slate-50/80 p-4 rounded-xl border border-slate-200 border-l-4 border-l-emerald-400">
-                          <h4 className="text-[11px] font-bold text-emerald-600 mb-3 flex items-center gap-1.5 uppercase tracking-wider">
-                            <IoLocationOutline className="h-3.5 w-3.5" />
-                            Home Visit
-                          </h4>
-                          <div className="space-y-3">
-                            <div>
-                              <label className="mb-1 block text-[10px] font-bold uppercase tracking-wide text-slate-500">
-                                Base Fee (₹)
-                              </label>
-                              {isEditing ? (
-                                <input
-                                  type="number"
-                                  min="0"
-                                  value={formData.fees.homeVisit.original || ""}
-                                  onChange={(e) =>
-                                    handleInputChange(
-                                      "fees.homeVisit.original",
-                                      e.target.value,
-                                    )
-                                  }
-                                  className="w-full rounded-md border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-900 transition focus:ring-2 focus:ring-emerald-500/20"
-                                />
-                              ) : (
-                                <p className="text-sm font-bold text-slate-900">
-                                  ₹{formData.fees.homeVisit.original || 0}
-                                </p>
-                              )}
-                            </div>
-                            <div>
-                              <label className="mb-1 block text-[10px] font-bold uppercase tracking-wide text-slate-500">
-                                Discount (₹)
-                              </label>
-                              {isEditing ? (
-                                <input
-                                  type="number"
-                                  min="0"
-                                  value={formData.fees.homeVisit.discount || ""}
-                                  onChange={(e) =>
-                                    handleInputChange(
-                                      "fees.homeVisit.discount",
-                                      e.target.value,
-                                    )
-                                  }
-                                  className="w-full rounded-md border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-900 transition focus:ring-2 focus:ring-emerald-500/20"
-                                />
-                              ) : (
-                                <p className="text-sm font-bold text-emerald-600">
-                                  ₹{formData.fees.homeVisit.discount || 0}
-                                </p>
-                              )}
-                            </div>
-                            <div className="pt-2 border-t border-slate-200 flex items-center justify-between">
-                              <span className="text-[10px] font-bold text-slate-500 uppercase">
-                                Final
-                              </span>
-                              <span className="text-sm font-black text-emerald-600">
-                                ₹{formData.fees.homeVisit.final}
-                              </span>
-                            </div>
-                            {isEditing && (
-                              <div className="pt-2 border-t border-slate-200">
-                                <label className="mb-2 block text-[10px] font-bold uppercase tracking-wide text-slate-500">
-                                  Select Days
-                                </label>
-                                <div className="grid grid-cols-2 gap-1.5">
-                                  {[
-                                    "Monday",
-                                    "Tuesday",
-                                    "Wednesday",
-                                    "Thursday",
-                                    "Friday",
-                                    "Saturday",
-                                    "Sunday",
-                                  ].map((day) => (
-                                    <label
-                                      key={day}
-                                      className="flex items-center gap-1.5 cursor-pointer"
-                                    >
-                                      <input
-                                        type="checkbox"
-                                        checked={
-                                          formData.fees.homeVisit.selectedDays?.includes(
-                                            day,
-                                          ) || false
-                                        }
-                                        onChange={(e) => {
-                                          const currentDays =
-                                            formData.fees.homeVisit
-                                              .selectedDays || [];
-                                          const newDays = e.target.checked
-                                            ? [...currentDays, day]
-                                            : currentDays.filter(
-                                              (d) => d !== day,
-                                            );
-                                          handleInputChange(
-                                            "fees.homeVisit.selectedDays",
-                                            newDays,
-                                          );
-                                        }}
-                                        className="h-3 w-3 rounded border-slate-300 text-emerald-600 focus:ring-1 focus:ring-emerald-500"
-                                      />
-                                      <span className="text-[9px] text-slate-700">
-                                        {day.substring(0, 3)}
-                                      </span>
-                                    </label>
-                                  ))}
-                                </div>
-                              </div>
-                            )}
-                            {!isEditing &&
-                              formData.fees.homeVisit.selectedDays &&
-                              formData.fees.homeVisit.selectedDays.length >
-                              0 && (
-                                <div className="pt-2 border-t border-slate-200">
-                                  <p className="text-[9px] text-slate-500 mb-1">
-                                    Selected Days:
-                                  </p>
-                                  <p className="text-[10px] text-slate-700">
-                                    {formData.fees.homeVisit.selectedDays.join(
-                                      ", ",
-                                    )}
-                                  </p>
-                                </div>
-                              )}
-                          </div>
-                        </div>
                       </div>
                     </div>
                   </div>
 
                   <div className="sm:col-span-2">
-                    <label className="mb-1 block text-[10px] font-semibold uppercase tracking-wide text-slate-500">
+                    <label className="mb-1 block text-sm font-semibold uppercase tracking-wide text-slate-500">
                       Qualification
                     </label>
                     {isEditing ? (
@@ -3952,41 +3272,12 @@ const DoctorProfile = () => {
 
                       <div>
                         <h3 className="mb-2 text-xs font-semibold text-slate-900">
-                          Consultation Modes
+                          Consultation Mode
                         </h3>
-                        <div className="flex flex-wrap gap-1.5">
-                          {formData.consultationModes &&
-                          formData.consultationModes.length > 0 ? (
-                            formData.consultationModes.map((mode, index) => {
-                              const modeMeta = consultationModeMeta[mode] || {
-                                label: mode.replace("_", " "),
-                                icon: null,
-                              };
-                              const Icon = modeMeta.icon;
-
-                              return (
-                                <span
-                                  key={index}
-                                  className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2.5 py-1 text-[10px] font-bold text-emerald-700 border border-emerald-100 shadow-sm"
-                                >
-                                  {Icon && (
-                                    <Icon className="h-3 w-3 shrink-0" />
-                                  )}
-                                  {modeMeta.label}
-                                </span>
-                              );
-                            })
-                          ) : (
-                            <p className="text-xs text-slate-500 italic">
-                              No consultation modes set
-                            </p>
-                          )}
-                        </div>
-                        {isEditing && (
-                          <p className="mt-2 text-[10px] text-slate-500">
-                            Consultation modes are managed by admin.
-                          </p>
-                        )}
+                        <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2.5 py-1 text-[10px] font-bold text-emerald-700 border border-emerald-100 shadow-sm">
+                          <IoPersonOutline className="h-3 w-3 shrink-0" />
+                          In Person
+                        </span>
                       </div>
                     </div>
                   </div>
@@ -3995,13 +3286,13 @@ const DoctorProfile = () => {
             </div>
 
             {/* Clinic Information */}
-            <div className="rounded-xl sm:rounded-2xl lg:rounded-2xl border border-slate-200/80 bg-white shadow-md shadow-slate-200/50 overflow-hidden hover:shadow-lg hover:shadow-slate-200/60 transition-shadow duration-200 lg:shadow-xl lg:hover:shadow-2xl">
+            <div className={`rounded-xl sm:rounded-2xl border border-slate-200/80 bg-white shadow-md shadow-slate-200/50 overflow-hidden ${activeSection === "clinic" ? "lg:shadow-lg" : "lg:hidden"}`}>
               <button
                 type="button"
                 onClick={() =>
                   setActiveSection(activeSection === "clinic" ? null : "clinic")
                 }
-                className="w-full flex items-center justify-between px-3 sm:px-5 lg:px-4 py-3 sm:py-4 lg:py-3 hover:bg-slate-50/50 transition-colors"
+                className="lg:hidden w-full flex items-center justify-between px-3 sm:px-5 lg:px-4 py-3 sm:py-4 lg:py-3 hover:bg-slate-50/50 transition-colors"
               >
                 <h2 className="text-sm sm:text-base lg:text-base font-bold text-slate-900">
                   Clinic Information
@@ -4014,7 +3305,7 @@ const DoctorProfile = () => {
               </button>
 
               {(activeSection === "clinic" || isEditing) && (
-                <div className="px-3 sm:px-5 pb-4 sm:pb-5 border-t border-slate-100 space-y-3 sm:space-y-4 pt-4 sm:pt-5">
+                <div className="px-3 sm:px-5 pb-4 sm:pb-5 border-t border-slate-100 lg:border-t-0 lg:p-6 space-y-3 sm:space-y-4 pt-4 sm:pt-5">
                   <div>
                     <label className="mb-1 block text-[10px] font-semibold uppercase tracking-wide text-slate-500">
                       Clinic Name
@@ -4147,6 +3438,8 @@ const DoctorProfile = () => {
                         {formData.clinicDetails.images.map((image, index) => (
                           <div key={index} className="relative group rounded-lg overflow-hidden border border-slate-200 bg-slate-50">
                             <img
+ onClick={() => openFileViewer(normalizeImageUrl(image.url || image), `Clinic ${index + 1}`)}
+ style={{ cursor: "zoom-in" }}
                               src={normalizeImageUrl(image.url || image)}
                               alt={`Clinic ${index + 1}`}
                               className="w-full h-24 sm:h-32 object-cover"
@@ -4171,21 +3464,7 @@ const DoctorProfile = () => {
                     {/* Upload new images */}
                     {isEditing && (
                       <div>
-                        <input
-                          type="file"
-                          id="clinicImages"
-                          accept="image/*"
-                          multiple
-                          onChange={handleClinicImagesChange}
-                          className="hidden"
-                        />
-                        <label
-                          htmlFor="clinicImages"
-                          className="flex items-center justify-center gap-2 rounded-md border border-dashed border-slate-300 bg-white px-3 py-2 text-xs font-semibold text-slate-600 transition hover:border-slate-400 hover:bg-slate-50 cursor-pointer"
-                        >
-                          <IoImageOutline className="h-4 w-4" />
-                          Upload Clinic Images
-                        </label>
+                        <ImagePicker onChange={handleClinicImagesChange} multiple />
                         <p className="mt-1 text-[9px] text-slate-500">
                           Upload multiple images of your clinic/hospital (Max 5 images)
                         </p>
@@ -4201,7 +3480,7 @@ const DoctorProfile = () => {
             </div>
 
             {/* Sessions & Timings */}
-            <div className="rounded-xl sm:rounded-2xl lg:rounded-2xl border border-slate-200/80 bg-white shadow-md shadow-slate-200/50 overflow-hidden hover:shadow-lg hover:shadow-slate-200/60 transition-shadow duration-200 lg:shadow-xl lg:hover:shadow-2xl">
+            <div className={`rounded-xl sm:rounded-2xl border border-slate-200/80 bg-white shadow-md shadow-slate-200/50 overflow-hidden ${activeSection === "timings" ? "lg:shadow-lg" : "lg:hidden"}`}>
               <button
                 type="button"
                 onClick={() =>
@@ -4209,7 +3488,7 @@ const DoctorProfile = () => {
                     activeSection === "timings" ? null : "timings",
                   )
                 }
-                className="w-full flex items-center justify-between px-3 sm:px-5 lg:px-4 py-3 sm:py-4 lg:py-3 hover:bg-slate-50/50 transition-colors"
+                className="lg:hidden w-full flex items-center justify-between px-3 sm:px-5 lg:px-4 py-3 sm:py-4 lg:py-3 hover:bg-slate-50/50 transition-colors"
               >
                 <h2 className="text-sm sm:text-base lg:text-base font-bold text-slate-900">
                   Sessions & Timings
@@ -4222,231 +3501,23 @@ const DoctorProfile = () => {
               </button>
 
               {(activeSection === "timings" || isEditing) && (
-                <div className="px-3 sm:px-5 pb-4 sm:pb-5 border-t border-slate-100 space-y-4 sm:space-y-5 pt-4 sm:pt-5">
-                  <div className="border-t border-slate-200 pt-4 sm:pt-5">
-                    <h3 className="mb-2 sm:mb-3 text-xs sm:text-sm font-semibold text-slate-900">
-                      Availability Days
-                    </h3>
-                    <p className="mb-3 text-[10px] sm:text-xs text-slate-500">
-                      Set your time slots and select which days to apply them to.
-                    </p>
-
-                    {isEditing ? (
-                      <div className="space-y-6">
-                        {/* Consultation Mode Sections */}
-                        {[
-                          { id: "inPerson", label: "In-Person Consultation", icon: IoPersonOutline, color: "primary" },
-                          { id: "videoCall", label: "Video Call Consultation", icon: IoVideocamOutline, color: "blue-600" },
-                          { id: "voiceCall", label: "Voice Call Consultation", icon: IoCallOutline, color: "indigo-600" },
-                          { id: "homeVisit", label: "Home Visit Consultation", icon: IoLocationOutline, color: "emerald-600" }
-                        ].map((mode) => {
-                          const Icon = mode.icon;
-                          const selectedDays = formData.availabilitySlots?.[`${mode.id}SelectedDays`] || [];
-                          const modeData = formData.availabilitySlots?.[mode.id] || [];
-
-                          return (
-                            <div key={mode.id} className="rounded-lg border border-slate-200 bg-slate-50/80 p-3 sm:p-4">
-                              <div className="flex items-center gap-2 mb-4">
-                                <Icon className={`h-4 w-4 text-${mode.color} shrink-0`} />
-                                <label className="block text-sm font-bold text-slate-900">
-                                  {mode.label}
-                                </label>
-                              </div>
-
-                              {/* Day Selection */}
-                              <div className="mb-4 bg-white rounded-lg p-3 border border-slate-200 shadow-sm">
-                                <label className="block text-[10px] font-bold uppercase tracking-wider text-slate-500 mb-2">
-                                  Select Availability Days
-                                </label>
-                                <div className="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-7 gap-2">
-                                  {["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"].map((day) => {
-                                    const isSelected = selectedDays.includes(day);
-                                    return (
-                                      <label key={day} className={`flex items-center gap-1.5 p-1.5 rounded-md cursor-pointer transition-colors ${isSelected ? 'bg-primary/5 border border-primary/20' : 'hover:bg-slate-50 border border-transparent'}`}>
-                                        <input
-                                          type="checkbox"
-                                          checked={isSelected}
-                                          onChange={(e) => {
-                                             const isChecked = e.target.checked;
-                                             const newDays = isChecked
-                                               ? selectedDays.includes(day) ? selectedDays : [...selectedDays, day]
-                                               : selectedDays.filter((d) => d !== day);
-
-                                             setFormData((prev) => {
-                                               const currentSlots = prev.availabilitySlots?.[mode.id] || [];
-                                               let updatedModeSlots = [...currentSlots];
-                                               
-                                               if (isChecked) {
-                                                 const existing = updatedModeSlots.find(d => d.day === day);
-                                                 if (!existing) {
-                                                   updatedModeSlots.push({ 
-                                                     day, 
-                                                     slots: [{ startTime: "", endTime: "", isFree: false }] 
-                                                   });
-                                                 }
-                                               }
-
-                                               return { 
-                                                 ...prev, 
-                                                 availabilitySlots: {
-                                                   ...prev.availabilitySlots,
-                                                   [`${mode.id}SelectedDays`]: newDays,
-                                                   [mode.id]: updatedModeSlots
-                                                 } 
-                                               };
-                                             });
-                                           }}
-                                          className={`h-3 w-3 rounded border-slate-300 text-${mode.color} focus:ring-${mode.color}`}
-                                        />
-                                        <span className={`text-[10px] font-semibold ${isSelected ? 'text-primary' : 'text-slate-600'}`}>{day.substring(0, 3)}</span>
-                                      </label>
-                                    );
-                                  })}
-                                </div>
-                              </div>
-
-                              {/* Day-wise Slot Editors */}
-                              <div className="space-y-4">
-                                {selectedDays.map((day) => {
-                                  const dayConfig = modeData.find(d => d.day === day) || { day, slots: [] };
-                                  return (
-                                    <div key={day} className="bg-white border border-slate-200 rounded-lg overflow-hidden shadow-sm">
-                                      <div className="bg-slate-50 px-3 py-2 border-b border-slate-200 flex items-center justify-between">
-                                        <span className="text-xs font-bold text-slate-800">{day}</span>
-                                        <button
-                                          type="button"
-                                          onClick={() => copySlotsToAllDays(mode.id, day)}
-                                          className="text-[9px] font-bold text-primary hover:text-primary/80 uppercase tracking-tight flex items-center gap-1"
-                                          title="Copy these slots to all other selected days"
-                                        >
-                                          <IoCopyOutline className="h-2.5 w-2.5" />
-                                          Apply to all
-                                        </button>
-                                      </div>
-
-                                      <div className="p-3 space-y-2">
-                                        {dayConfig.slots.length === 0 ? (
-                                          <p className="text-[10px] text-slate-400 italic py-1">No slots added for {day}</p>
-                                        ) : (
-                                          dayConfig.slots.map((slot, sIdx) => (
-                                            <div key={sIdx} className="flex items-center gap-2">
-                                              <input
-                                                type="time"
-                                                value={slot.startTime}
-                                                onChange={(e) => updateSlot(mode.id, day, sIdx, "startTime", e.target.value)}
-                                                className="flex-1 rounded-md border border-slate-200 bg-white px-2 py-1.5 text-xs font-medium text-slate-900 transition hover:border-slate-300 focus:outline-none focus:ring-1 focus:ring-primary"
-                                              />
-                                              <span className="text-[10px] text-slate-400 font-medium">to</span>
-                                              <input
-                                                type="time"
-                                                value={slot.endTime}
-                                                onChange={(e) => updateSlot(mode.id, day, sIdx, "endTime", e.target.value)}
-                                                className="flex-1 rounded-md border border-slate-200 bg-white px-2 py-1.5 text-xs font-medium text-slate-900 transition hover:border-slate-300 focus:outline-none focus:ring-1 focus:ring-primary"
-                                              />
-
-                                              <label className="flex items-center gap-1 cursor-pointer hover:bg-slate-50 px-1.5 py-1 rounded transition-colors">
-                                                <input
-                                                  type="checkbox"
-                                                  checked={slot.isFree || false}
-                                                  onChange={(e) => updateSlot(mode.id, day, sIdx, "isFree", e.target.checked)}
-                                                  className="h-3 w-3 rounded border-slate-300 text-emerald-500 focus:ring-emerald-500"
-                                                />
-                                                <span className={`text-[9px] font-bold uppercase ${slot.isFree ? 'text-emerald-600' : 'text-slate-400'}`}>Free</span>
-                                              </label>
-
-                                              <button
-                                                type="button"
-                                                onClick={() => removeSlot(mode.id, day, sIdx)}
-                                                className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-slate-400 transition hover:bg-red-50 hover:text-red-600"
-                                              >
-                                                <IoTrashOutline className="h-3.5 w-3.5" />
-                                              </button>
-                                            </div>
-                                          ))
-                                        )}
-
-                                        <button
-                                          type="button"
-                                          onClick={() => addSlot(mode.id, day)}
-                                          className="mt-1 flex w-full items-center justify-center gap-1.5 rounded-md border border-dashed border-slate-200 bg-slate-50/50 px-3 py-1.5 text-[10px] font-bold text-slate-500 transition hover:border-slate-300 hover:bg-slate-50 hover:text-slate-700"
-                                        >
-                                          <IoAddOutline className="h-3.5 w-3.5" />
-                                          Add Slot for {day}
-                                        </button>
-                                      </div>
-                                    </div>
-                                  );
-                                })}
-
-                                {selectedDays.length === 0 && (
-                                  <div className="text-center py-6 border-2 border-dashed border-slate-200 rounded-xl bg-white">
-                                    <IoCalendarOutline className="h-8 w-8 text-slate-300 mx-auto mb-2" />
-                                    <p className="text-xs font-medium text-slate-500">Please select at least one day to define slots</p>
-                                  </div>
-                                )}
-                              </div>
-                            </div>
-                          );
-                        })}
-                      </div>
-                    ) : (
-                      <div className="space-y-4">
-                        {/* Display Day-wise Slots */}
-                        {[
-                          { id: "inPerson", label: "In-Person Consultation", icon: IoPersonOutline, color: "primary" },
-                          { id: "videoCall", label: "Video Call Consultation", icon: IoVideocamOutline, color: "blue-600" },
-                          { id: "voiceCall", label: "Voice Call Consultation", icon: IoCallOutline, color: "indigo-600" },
-                          { id: "homeVisit", label: "Home Visit Consultation", icon: IoLocationOutline, color: "emerald-600" }
-                        ].map((mode) => {
-                          const Icon = mode.icon;
-                          const modeData = formData.availabilitySlots?.[mode.id] || [];
-                          const selectedDays = formData.availabilitySlots?.[`${mode.id}SelectedDays`] || [];
-
-                          const activeDaysWithSlots = modeData.filter(d => selectedDays.includes(d.day) && d.slots.length > 0);
-                          if (activeDaysWithSlots.length === 0) return null;
-
-                          return (
-                            <div key={mode.id} className="rounded-xl border border-slate-100 bg-white p-4 shadow-sm">
-                              <div className="flex items-center gap-2 mb-3 border-b border-slate-50 pb-2">
-                                <Icon className={`h-4 w-4 text-${mode.color}`} />
-                                <h4 className="text-xs font-bold text-slate-800">{mode.label}</h4>
-                              </div>
-
-                              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                                {activeDaysWithSlots.map((dayConfig) => (
-                                  <div key={dayConfig.day} className="bg-slate-50/50 rounded-lg p-2.5 border border-slate-100">
-                                    <div className="text-[10px] font-bold text-slate-900 mb-1.5 flex justify-between items-center">
-                                      <span>{dayConfig.day}</span>
-                                      <span className="text-[9px] text-slate-400 font-normal">{dayConfig.slots.length} slots</span>
-                                    </div>
-                                    <div className="flex flex-wrap gap-1.5">
-                                      {dayConfig.slots.map((slot, sIdx) => (
-                                        <div
-                                          key={sIdx}
-                                          className={`inline-flex items-center rounded-full px-2 py-0.5 text-[10px] font-medium border ${slot.isFree ? 'bg-emerald-50 text-emerald-700 border-emerald-100' : 'bg-white text-slate-700 border-slate-200'}`}
-                                        >
-                                          {formatTimeTo12Hour(slot.startTime)} - {formatTimeTo12Hour(slot.endTime)}
-                                          {slot.isFree && <span className="ml-1 text-[8px] font-bold uppercase">Free</span>}
-                                        </div>
-                                      ))}
-                                    </div>
-                                  </div>
-                                ))}
-                              </div>
-                            </div>
-                          );
-                        })}
-                        {(!formData.availabilitySlots?.inPerson || formData.availabilitySlots.inPerson.length === 0) &&
-                          (!formData.availabilitySlots?.videoCall || formData.availabilitySlots.videoCall.length === 0) &&
-                          (!formData.availabilitySlots?.voiceCall || formData.availabilitySlots.voiceCall.length === 0) &&
-                          (!formData.availabilitySlots?.homeVisit || formData.availabilitySlots.homeVisit.length === 0) && (
-                            <p className="text-xs text-slate-500">
-                              No availability set
-                            </p>
-                          )}
-                      </div>
-                    )}
-                  </div>
+                <div className="px-3 sm:px-5 pb-4 sm:pb-5 border-t border-slate-100 lg:border-t-0 lg:p-6 space-y-4 sm:space-y-5 pt-4 sm:pt-5">
+                  <ClinicTimings
+                    isEditing={isEditing}
+                    selectedDays={formData.availabilitySlots?.inPersonSelectedDays || []}
+                    daySlots={formData.availabilitySlots?.inPerson || []}
+                    onChange={(selectedDays, daySlots) =>
+                      setFormData((prev) => ({
+                        ...prev,
+                        availabilitySlots: {
+                          ...prev.availabilitySlots,
+                          inPerson: daySlots,
+                          inPersonSelectedDays: selectedDays,
+                          selectedDays,
+                        },
+                      }))
+                    }
+                  />
 
                   {/* Average Consultation Minutes */}
                   <div className="border-t border-slate-200 pt-4 sm:pt-5">
@@ -4544,13 +3615,13 @@ const DoctorProfile = () => {
             </div>
 
             {/* KYC & Verification */}
-            <div className="rounded-xl sm:rounded-2xl lg:rounded-2xl border border-slate-200/80 bg-white shadow-md shadow-slate-200/50 overflow-hidden hover:shadow-lg hover:shadow-slate-200/60 transition-shadow duration-200 lg:shadow-xl lg:hover:shadow-2xl">
+            <div className={`rounded-xl sm:rounded-2xl border border-slate-200/80 bg-white shadow-md shadow-slate-200/50 overflow-hidden ${activeSection === "kyc" ? "lg:shadow-lg" : "lg:hidden"}`}>
               <button
                 type="button"
                 onClick={() =>
                   setActiveSection(activeSection === "kyc" ? null : "kyc")
                 }
-                className="w-full flex items-center justify-between px-3 sm:px-5 lg:px-4 py-3 sm:py-4 lg:py-3 hover:bg-slate-50/50 transition-colors"
+                className="lg:hidden w-full flex items-center justify-between px-3 sm:px-5 lg:px-4 py-3 sm:py-4 lg:py-3 hover:bg-slate-50/50 transition-colors"
               >
                 <h2 className="text-sm sm:text-base lg:text-base font-bold text-slate-900">
                   KYC & Verification
@@ -4563,7 +3634,7 @@ const DoctorProfile = () => {
               </button>
 
               {activeSection === "kyc" && (
-                <div className="px-3 sm:px-5 pb-4 sm:pb-5 border-t border-slate-100 space-y-3 sm:space-y-4 pt-4 sm:pt-5">
+                <div className="px-3 sm:px-5 pb-4 sm:pb-5 border-t border-slate-100 lg:border-t-0 lg:p-6 space-y-3 sm:space-y-4 pt-4 sm:pt-5">
                   <div className="rounded-lg border border-slate-200 bg-gradient-to-br from-slate-50 to-slate-100/50 p-4 shadow-sm">
                     <div className="flex items-center gap-2 mb-2">
                       <IoShieldCheckmarkOutline className="h-4 w-4 text-primary shrink-0" />
@@ -4590,7 +3661,7 @@ const DoctorProfile = () => {
             </div>
 
             {/* Digital Signature */}
-            <div className="rounded-xl sm:rounded-2xl lg:rounded-2xl border border-slate-200/80 bg-white shadow-md shadow-slate-200/50 overflow-hidden hover:shadow-lg hover:shadow-slate-200/60 transition-shadow duration-200 lg:shadow-xl lg:hover:shadow-2xl">
+            <div className={`rounded-xl sm:rounded-2xl border border-slate-200/80 bg-white shadow-md shadow-slate-200/50 overflow-hidden ${activeSection === "signature" ? "lg:shadow-lg" : "lg:hidden"}`}>
               <button
                 type="button"
                 onClick={() =>
@@ -4598,7 +3669,7 @@ const DoctorProfile = () => {
                     activeSection === "signature" ? null : "signature",
                   )
                 }
-                className="w-full flex items-center justify-between px-3 sm:px-5 lg:px-4 py-3 sm:py-4 lg:py-3 hover:bg-slate-50/50 transition-colors"
+                className="lg:hidden w-full flex items-center justify-between px-3 sm:px-5 lg:px-4 py-3 sm:py-4 lg:py-3 hover:bg-slate-50/50 transition-colors"
               >
                 <h2 className="text-sm sm:text-base lg:text-base font-bold text-slate-900">
                   Digital Signature
@@ -4611,7 +3682,7 @@ const DoctorProfile = () => {
               </button>
 
               {(activeSection === "signature" || isEditing) && (
-                <div className="px-3 sm:px-5 pb-4 sm:pb-5 border-t border-slate-100 space-y-3 sm:space-y-4 pt-4 sm:pt-5">
+                <div className="px-3 sm:px-5 pb-4 sm:pb-5 border-t border-slate-100 lg:border-t-0 lg:p-6 space-y-3 sm:space-y-4 pt-4 sm:pt-5">
                   {formData.digitalSignature?.imageUrl ? (
                     <div className="space-y-3 sm:space-y-4">
                       {/* Signature Preview */}
@@ -4619,10 +3690,11 @@ const DoctorProfile = () => {
                         <div className="flex flex-col items-center justify-center">
                           <div className="relative mb-3">
                             <img
+                              onClick={() => openFileViewer(formData.digitalSignature.imageUrl, "Digital Signature")}
                               src={formData.digitalSignature.imageUrl}
                               alt="Digital Signature"
                               className="max-w-full h-auto max-h-48 sm:max-h-64 rounded-lg shadow-md bg-white p-2 border border-slate-200"
-                              style={{ imageRendering: "crisp-edges" }}
+                              style={{ imageRendering: "crisp-edges", cursor: "zoom-in" }}
                             />
                           </div>
                           {formData.digitalSignature.uploadedAt && (
@@ -4640,20 +3712,7 @@ const DoctorProfile = () => {
                           <p className="text-[10px] sm:text-xs font-semibold uppercase tracking-wide text-slate-500">
                             Update Signature
                           </p>
-                          <label
-                            htmlFor="gallery-input-signature-update"
-                            className="w-full flex items-center justify-center gap-1.5 sm:gap-2 rounded-lg border border-slate-300 bg-white px-2 sm:px-3 py-2 text-xs sm:text-sm font-semibold text-slate-700 transition hover:border-primary hover:bg-slate-50 hover:text-primary cursor-pointer shadow-sm"
-                          >
-                            <IoImageOutline className="h-4 w-4 sm:h-5 sm:w-5 shrink-0" />
-                            Upload from Gallery
-                            <input
-                              type="file"
-                              accept="image/*"
-                              onChange={handleSignatureUpload}
-                              className="hidden"
-                              id="gallery-input-signature-update"
-                            />
-                          </label>
+                          <ImagePicker onChange={handleSignatureUpload} maxBytes={450 * 1024} />
                           <button
                             type="button"
                             onClick={handleRemoveSignature}
@@ -4684,22 +3743,7 @@ const DoctorProfile = () => {
                           <p className="text-[10px] sm:text-xs font-semibold uppercase tracking-wide text-slate-500">
                             Choose Upload Method
                           </p>
-                          <label
-                            htmlFor="gallery-input-signature-empty"
-                            className="w-full flex items-center justify-center gap-1.5 sm:gap-2 rounded-lg border border-slate-300 bg-white px-2 sm:px-3 py-2 text-center transition hover:border-primary hover:bg-slate-50 cursor-pointer shadow-sm"
-                          >
-                            <IoImageOutline className="h-4 w-4 sm:h-5 sm:w-5 text-slate-600 shrink-0" />
-                            <span className="text-xs sm:text-sm font-semibold text-slate-700">
-                              Upload from Gallery
-                            </span>
-                            <input
-                              type="file"
-                              accept="image/*"
-                              onChange={handleSignatureUpload}
-                              className="hidden"
-                              id="gallery-input-signature-empty"
-                            />
-                          </label>
+                          <ImagePicker onChange={handleSignatureUpload} maxBytes={450 * 1024} />
                         </div>
                       )}
                     </div>
@@ -4717,7 +3761,7 @@ const DoctorProfile = () => {
             </div>
 
             {/* Uploaded Documents */}
-            <div className="rounded-xl sm:rounded-2xl lg:rounded-2xl border border-slate-200/80 bg-white shadow-md shadow-slate-200/50 overflow-hidden hover:shadow-lg hover:shadow-slate-200/60 transition-shadow duration-200 lg:shadow-xl lg:hover:shadow-2xl">
+            <div className={`rounded-xl sm:rounded-2xl border border-slate-200/80 bg-white shadow-md shadow-slate-200/50 overflow-hidden ${activeSection === "documents" ? "lg:shadow-lg" : "lg:hidden"}`}>
               <button
                 type="button"
                 onClick={() =>
@@ -4725,7 +3769,7 @@ const DoctorProfile = () => {
                     activeSection === "documents" ? null : "documents",
                   )
                 }
-                className="w-full flex items-center justify-between px-3 sm:px-5 lg:px-4 py-3 sm:py-4 lg:py-3 hover:bg-slate-50/50 transition-colors"
+                className="lg:hidden w-full flex items-center justify-between px-3 sm:px-5 lg:px-4 py-3 sm:py-4 lg:py-3 hover:bg-slate-50/50 transition-colors"
               >
                 <h2 className="text-sm sm:text-base lg:text-base font-bold text-slate-900">
                   Uploaded Documents
@@ -4737,9 +3781,9 @@ const DoctorProfile = () => {
                 )}
               </button>
 
-              {activeSection === "documents" && (
-                <div className="px-3 sm:px-5 pb-4 sm:pb-5 border-t border-slate-100 space-y-3 sm:space-y-4 pt-4 sm:pt-5">
-                  <div className="flex justify-end">
+              {(activeSection === "documents" || isEditing) && (
+                <div className="px-3 sm:px-5 pb-4 sm:pb-5 border-t border-slate-100 lg:border-t-0 lg:p-6 space-y-3 sm:space-y-4 pt-4 sm:pt-5">
+                  <div className="flex justify-end lg:hidden">
                     <button
                       type="button"
                       onClick={() => window.history.back()}
@@ -4808,7 +3852,7 @@ const DoctorProfile = () => {
                         No documents uploaded
                       </p>
                       <p className="text-xs sm:text-sm text-slate-500">
-                        Upload verification documents (PDF only)
+                        Upload verification documents (PDF or image)
                       </p>
                     </div>
                   )}
@@ -4823,15 +3867,16 @@ const DoctorProfile = () => {
                         <span>Upload Document</span>
                         <input
                           type="file"
-                          accept="application/pdf"
+                          accept={DOCUMENT_ACCEPT}
                           onChange={handleDocumentUpload}
                           className="hidden"
                           id="document-upload-input"
                           multiple
                         />
                       </label>
+                      <ImagePicker onChange={handleDocumentUpload} multiple maxBytes={1024 * 1024} className="mt-2" />
                       <p className="text-[10px] sm:text-xs text-slate-500 text-center mt-2">
-                        Max file size: 5MB. PDF files only. Maximum 10 documents.
+                        PDF (max 5MB), JPG, PNG or WEBP. Maximum 10 documents.
                       </p>
                     </div>
                   )}
@@ -4840,7 +3885,7 @@ const DoctorProfile = () => {
             </div>
 
             {/* Support History */}
-            <div className="rounded-xl sm:rounded-2xl lg:rounded-2xl border border-slate-200/80 bg-white shadow-md shadow-slate-200/50 overflow-hidden hover:shadow-lg hover:shadow-slate-200/60 transition-shadow duration-200 lg:shadow-xl lg:hover:shadow-2xl">
+            <div className={`rounded-xl sm:rounded-2xl border border-slate-200/80 bg-white shadow-md shadow-slate-200/50 overflow-hidden ${activeSection === "support" ? "lg:shadow-lg" : "lg:hidden"}`}>
               <button
                 type="button"
                 onClick={() =>
@@ -4848,7 +3893,7 @@ const DoctorProfile = () => {
                     activeSection === "support" ? null : "support",
                   )
                 }
-                className="w-full flex items-center justify-between px-3 sm:px-5 lg:px-4 py-3 sm:py-4 lg:py-3 hover:bg-slate-50/50 transition-colors"
+                className="lg:hidden w-full flex items-center justify-between px-3 sm:px-5 lg:px-4 py-3 sm:py-4 lg:py-3 hover:bg-slate-50/50 transition-colors"
               >
                 <h2 className="text-sm sm:text-base lg:text-base font-bold text-slate-900">
                   Support History
@@ -4861,114 +3906,44 @@ const DoctorProfile = () => {
               </button>
 
               {activeSection === "support" && (
-                <div className="px-3 sm:px-5 pb-4 sm:pb-5 border-t border-slate-100 space-y-3 sm:space-y-4 pt-4 sm:pt-5">
+                <div className="px-3 sm:px-5 pb-4 sm:pb-5 border-t border-slate-100 lg:border-t-0 lg:p-6 space-y-3 sm:space-y-4 pt-4 sm:pt-5">
                   <SupportHistory role="doctor" />
                 </div>
               )}
             </div>
 
-            {/* Test Push Notifications */}
-            <div className="rounded-xl sm:rounded-2xl lg:rounded-2xl border border-slate-200/80 bg-white shadow-md shadow-slate-200/50 overflow-hidden hover:shadow-lg hover:shadow-slate-200/60 transition-shadow duration-200 lg:shadow-xl lg:hover:shadow-2xl">
-              <button
-                type="button"
-                onClick={() =>
-                  setActiveSection(
-                    activeSection === "push_test" ? null : "push_test",
-                  )
-                }
-                className="w-full flex items-center justify-between px-3 sm:px-5 lg:px-4 py-3 sm:py-4 lg:py-3 hover:bg-slate-50/50 transition-colors"
-              >
-                <h2 className="text-sm sm:text-base lg:text-base font-bold text-slate-900 flex items-center gap-2">
-                  <IoNotificationsOutline className="h-4 w-4 sm:h-5 sm:w-5 text-primary shrink-0" />
-                  Test Push Notifications
-                </h2>
-                {activeSection === "push_test" ? (
-                  <IoChevronUpOutline className="h-4 w-4 sm:h-5 sm:w-5 text-slate-500 shrink-0" />
-                ) : (
-                  <IoChevronDownOutline className="h-4 w-4 sm:h-5 sm:w-5 text-slate-500 shrink-0" />
-                )}
-              </button>
+            {!isEditing && (
+              <AccountActions
+                className="mt-12"
+                onSignOut={handleSignOut}
+                onDelete={async (reason) => {
+                  const { deleteDoctorAccount } = await import("../doctor-services/doctorService");
+                  await deleteDoctorAccount(reason);
+                }}
+              />
+            )}
 
-              {activeSection === "push_test" && (
-                <div className="px-3 sm:px-5 pb-4 sm:pb-5 border-t border-slate-100 space-y-4 pt-4 sm:pt-5">
-                  <div className="rounded-xl border border-slate-200 bg-slate-50/50 p-4 space-y-4">
-                    <p className="text-xs text-slate-600">
-                      Use this utility to test if push notifications are configured correctly on your device. Clicking the button will trigger a secure test notification from our Firebase servers.
-                    </p>
+            {/* Save bar - Mobile: stays above the tab bar while editing */}
+            {isEditing && (
+              <div className="fixed inset-x-0 bottom-[calc(3.8rem+var(--app-safe-bottom))] z-30 flex gap-3 border-t border-slate-200 bg-white/95 px-4 py-3 backdrop-blur md:bottom-0 lg:hidden">
+                <button
+                  type="button"
+                  onClick={handleCancel}
+                  className="flex-1 rounded-xl border border-slate-300 bg-white py-3 text-sm font-semibold text-slate-700"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="button"
+                  onClick={handleSave}
+                  disabled={isSaving}
+                  className="flex-1 rounded-xl bg-primary py-3 text-sm font-semibold text-white disabled:opacity-50"
+                >
+                  {isSaving ? "Saving..." : "Save Changes"}
+                </button>
+              </div>
+            )}
 
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                      {/* Permission Status */}
-                      <div className="bg-white p-3 rounded-lg border border-slate-200 flex flex-col justify-between shadow-sm">
-                        <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400">Permission Status</span>
-                        <div className="mt-1 flex items-center gap-2">
-                          <span className={`inline-flex items-center rounded-full px-2 py-0.5 text-xs font-semibold ${
-                            Notification.permission === 'granted'
-                              ? 'bg-emerald-50 text-emerald-700 border border-emerald-100'
-                              : Notification.permission === 'denied'
-                                ? 'bg-red-50 text-red-700 border border-red-100'
-                                : 'bg-amber-50 text-amber-700 border border-amber-100'
-                          }`}>
-                            {Notification.permission.charAt(0).toUpperCase() + Notification.permission.slice(1)}
-                          </span>
-                        </div>
-                      </div>
-
-                      {/* FCM Token Registration */}
-                      <div className="bg-white p-3 rounded-lg border border-slate-200 flex flex-col justify-between shadow-sm">
-                        <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400">Device Token Status</span>
-                        <div className="mt-1">
-                          {localStorage.getItem('fcm_token_doctor') ? (
-                            <span className="inline-flex items-center rounded-full bg-blue-50 text-blue-700 border border-blue-100 px-2 py-0.5 text-xs font-semibold">
-                              Token Registered
-                            </span>
-                          ) : (
-                            <span className="inline-flex items-center rounded-full bg-slate-100 text-slate-700 border border-slate-200 px-2 py-0.5 text-xs font-semibold">
-                              No Active Token
-                            </span>
-                          )}
-                        </div>
-                      </div>
-                    </div>
-
-                    <div className="pt-2">
-                      <button
-                        type="button"
-                        onClick={async () => {
-                          try {
-                            setIsTestingPush(true);
-                            const response = await testPushNotification();
-                            if (response.success) {
-                              toast.success(response.message || "Test notification triggered successfully!");
-                            } else {
-                              toast.error(response.message || "Failed to trigger test notification.");
-                            }
-                          } catch (err) {
-                            console.error("Test notification trigger error:", err);
-                            toast.error(err.message || "An unexpected error occurred while sending test notification.");
-                          } finally {
-                            setIsTestingPush(false);
-                          }
-                        }}
-                        disabled={isTestingPush}
-                        className="w-full flex items-center justify-center gap-2 rounded-lg border-0 bg-primary text-white px-4 py-2.5 text-xs sm:text-sm font-semibold hover:bg-primary/95 transition-all shadow-md active:scale-[0.98] disabled:opacity-50 disabled:cursor-not-allowed"
-                      >
-                        {isTestingPush ? (
-                          <>
-                            <div className="h-4 w-4 animate-spin rounded-full border-2 border-white border-t-transparent" />
-                            Sending Test Notification...
-                          </>
-                        ) : (
-                          <>
-                            <IoNotificationsOutline className="h-4 w-4" />
-                            Send Test Push Notification
-                          </>
-                        )}
-                      </button>
-                    </div>
-                  </div>
-                </div>
-              )}
-            </div>
           </div>
         </div>
       </section>

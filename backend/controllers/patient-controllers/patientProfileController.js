@@ -1,5 +1,5 @@
 const asyncHandler = require('../../middleware/asyncHandler');
-const Patient = require('../../models/Patient');
+const Patient = require('../../models/GeneralPractitioner');
 const { getProfileByRoleAndId, updateProfileByRoleAndId } = require('../../services/profileService');
 const { ROLES } = require('../../utils/constants');
 

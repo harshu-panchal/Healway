@@ -40,7 +40,7 @@ const formatAuthUser = (user, role) => {
 function getUserModel(role) {
     switch (role) {
         case 'patient':
-            return require('../models/Patient');
+            return require('../models/GeneralPractitioner');
         case 'doctor':
             return require('../models/Doctor');
         default:

@@ -1,5 +1,9 @@
+import Pagination from '../../../components/Pagination'
+import { usePagination } from '../../../utils/usePagination'
+import { confirmDialog } from '../../../utils/dialog'
 import React, { useState, useEffect } from 'react'
 import { IoMegaphoneOutline, IoPeopleOutline, IoStatsChartOutline, IoTimeOutline, IoAddOutline, IoImageOutline, IoMenuOutline, IoCloseOutline, IoPencilOutline, IoTrashOutline } from 'react-icons/io5'
+import StatCard from '../admin-components/StatCard'
 import { Reorder } from 'framer-motion'
 import { useToast } from '../../../contexts/ToastContext'
 import { getAllAnnouncements, getAnnouncementMetrics, createAdminAnnouncement, uploadAnnouncementImage, reorderAnnouncements, updateAdminAnnouncement, deleteAdminAnnouncement } from '../admin-services/adminService'
@@ -119,7 +123,7 @@ const AdminAnnouncements = () => {
   }
 
   const handleDeleteClick = async (id) => {
-    if (window.confirm('Are you sure you want to delete this announcement? This cannot be undone.')) {
+    if (await confirmDialog({ title: 'Delete announcement', message: 'Are you sure you want to delete this announcement? This cannot be undone.', confirmText: 'Delete', danger: true })) {
       try {
         await deleteAdminAnnouncement(id)
         toast.success('Announcement deleted successfully')
@@ -132,7 +136,7 @@ const AdminAnnouncements = () => {
 
   const handleReorder = async (newOrder) => {
     const updatedAnnouncements = [...announcements]
-    const indices = filteredAnnouncements.map(fa => announcements.findIndex(a => a._id === fa._id))
+    const indices = paged.items.map(fa => announcements.findIndex(a => a._id === fa._id))
     indices.sort((a, b) => a - b)
     
     indices.forEach((index, i) => {
@@ -162,6 +166,7 @@ const AdminAnnouncements = () => {
     if (filter === 'rejected') return ann.approvalStatus === 'rejected'
     return true
   })
+  const paged = usePagination(filteredAnnouncements, 10, filter)
 
   if (loading && announcements.length === 0) return <PageLoader />
 
@@ -182,43 +187,11 @@ const AdminAnnouncements = () => {
       </div>
 
       {/* Metrics Section */}
-      <div className="grid grid-cols-1 md:grid-cols-4 gap-4 mb-8">
-        <div className="bg-white p-5 rounded-2xl border border-slate-100 shadow-sm">
-          <div className="flex items-center gap-3 mb-2">
-            <div className="w-10 h-10 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center">
-              <IoMegaphoneOutline className="text-xl" />
-            </div>
-            <span className="text-sm font-medium text-slate-500">Total</span>
-          </div>
-          <p className="text-2xl font-bold text-slate-900">{metrics?.totalAnnouncements || 0}</p>
-        </div>
-        <div className="bg-white p-5 rounded-2xl border border-slate-100 shadow-sm">
-          <div className="flex items-center gap-3 mb-2">
-            <div className="w-10 h-10 rounded-xl bg-green-50 text-green-600 flex items-center justify-center">
-              <IoStatsChartOutline className="text-xl" />
-            </div>
-            <span className="text-sm font-medium text-slate-500">Active</span>
-          </div>
-          <p className="text-2xl font-bold text-slate-900">{metrics?.activeAnnouncements || 0}</p>
-        </div>
-        <div className="bg-white p-5 rounded-2xl border border-slate-100 shadow-sm">
-          <div className="flex items-center gap-3 mb-2">
-            <div className="w-10 h-10 rounded-xl bg-orange-50 text-orange-600 flex items-center justify-center">
-              <IoPeopleOutline className="text-xl" />
-            </div>
-            <span className="text-sm font-medium text-slate-500">By Doctors</span>
-          </div>
-          <p className="text-2xl font-bold text-slate-900">{metrics?.doctorAnnouncements || 0}</p>
-        </div>
-        <div className="bg-white p-5 rounded-2xl border border-slate-100 shadow-sm">
-          <div className="flex items-center gap-3 mb-2">
-            <div className="w-10 h-10 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center">
-              <IoTimeOutline className="text-xl" />
-            </div>
-            <span className="text-sm font-medium text-slate-500">Pending</span>
-          </div>
-          <p className="text-2xl font-bold text-slate-900">{metrics?.pendingAnnouncements || 0}</p>
-        </div>
+      <div className="grid gap-x-5 gap-y-9 pt-5 mb-8 sm:grid-cols-2 xl:grid-cols-4">
+        <StatCard label="Total" value={metrics?.totalAnnouncements || 0} icon={IoMegaphoneOutline} hint="All announcements" hintIcon={IoStatsChartOutline} tone="navy" />
+        <StatCard label="Active" value={metrics?.activeAnnouncements || 0} icon={IoStatsChartOutline} hint="Visible to users" hintIcon={IoStatsChartOutline} tone="green" />
+        <StatCard label="By Consultants" value={metrics?.doctorAnnouncements || 0} icon={IoPeopleOutline} hint="Posted by doctors" hintIcon={IoPeopleOutline} tone="orange" />
+        <StatCard label="Pending" value={metrics?.pendingAnnouncements || 0} icon={IoTimeOutline} hint="Waiting for approval" hintIcon={IoTimeOutline} tone="red" />
       </div>
 
       {/* Announcements Table/List */}
@@ -251,11 +224,11 @@ const AdminAnnouncements = () => {
             <Reorder.Group
               as="tbody"
               axis="y"
-              values={filteredAnnouncements}
+              values={paged.items}
               onReorder={handleReorder}
               className="divide-y divide-slate-100"
             >
-              {filteredAnnouncements.map((ann) => (
+              {paged.items.map((ann) => (
                 <Reorder.Item
                   as="tr"
                   key={ann._id}
@@ -344,6 +317,9 @@ const AdminAnnouncements = () => {
           {filteredAnnouncements.length === 0 && (
             <div className="py-12 text-center text-slate-500">No {filter !== 'all' ? filter : ''} announcements found.</div>
           )}
+        <div className="px-4 py-3 empty:hidden">
+          <Pagination {...paged.pager} />
+        </div>
         </div>
       </div>
 
@@ -453,8 +429,8 @@ const AdminAnnouncements = () => {
                     className="w-full px-4 py-2.5 rounded-xl border border-slate-200 focus:ring-2 focus:ring-indigo-600/20 focus:border-indigo-600 transition-all outline-none bg-white"
                   >
                     <option value="both">Both (All Users)</option>
-                    <option value="doctors">Doctors Only</option>
-                    <option value="patients">Patients Only</option>
+                    <option value="doctors">Consultant Doctors Only</option>
+                    <option value="patients">Referring Doctors Only</option>
                   </select>
                 </div>
                 <div>

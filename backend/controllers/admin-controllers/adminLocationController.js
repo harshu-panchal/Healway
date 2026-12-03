@@ -1,5 +1,6 @@
 const State = require('../../models/State');
 const City = require('../../models/City');
+const Doctor = require('../../models/Doctor');
 const asyncHandler = require('../../middleware/asyncHandler');
 
 // @desc    Add a new state
@@ -130,4 +131,56 @@ exports.deleteCity = asyncHandler(async (req, res) => {
     success: true,
     message: 'City deleted successfully.',
   });
+});
+
+const escapeRegex = (value) => value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+const exactly = (value) => new RegExp(`^${escapeRegex(value)}$`, 'i');
+
+// @desc    Rename a state
+// @route   PATCH /api/location/state/:id
+// @access  Private (Admin)
+exports.updateState = asyncHandler(async (req, res) => {
+  const name = String(req.body.name || '').trim();
+  if (!name) return res.status(400).json({ success: false, message: 'State name is required.' });
+
+  const state = await State.findById(req.params.id);
+  if (!state) return res.status(404).json({ success: false, message: 'State not found.' });
+  if (await State.exists({ _id: { $ne: state._id }, name: exactly(name) })) {
+    return res.status(400).json({ success: false, message: 'State already exists.' });
+  }
+
+  const oldName = state.name;
+  state.name = name;
+  await state.save();
+  // Profiles store the name as text, so carry the new spelling over
+  await Doctor.updateMany({ 'clinicDetails.address.state': oldName }, { $set: { 'clinicDetails.address.state': name } });
+
+  res.status(200).json({ success: true, message: 'State updated successfully.', data: state });
+});
+
+// @desc    Rename a city
+// @route   PATCH /api/location/city/:id
+// @access  Private (Admin)
+exports.updateCity = asyncHandler(async (req, res) => {
+  const name = String(req.body.name || '').trim();
+  if (!name) return res.status(400).json({ success: false, message: 'City name is required.' });
+
+  const city = await City.findById(req.params.id).populate('stateId', 'name');
+  if (!city) return res.status(404).json({ success: false, message: 'City not found.' });
+  if (await City.exists({ _id: { $ne: city._id }, stateId: city.stateId?._id, name: exactly(name) })) {
+    return res.status(400).json({ success: false, message: 'City already exists in this state.' });
+  }
+
+  const oldName = city.name;
+  const stateName = city.stateId?.name;
+  city.name = name;
+  await city.save();
+  if (stateName) {
+    await Doctor.updateMany(
+      { 'clinicDetails.address.state': stateName, 'clinicDetails.address.city': oldName },
+      { $set: { 'clinicDetails.address.city': name } }
+    );
+  }
+
+  res.status(200).json({ success: true, message: 'City updated successfully.' });
 });

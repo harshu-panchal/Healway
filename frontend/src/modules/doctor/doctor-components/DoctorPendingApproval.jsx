@@ -1,86 +1,74 @@
-import React from 'react';
-import { motion } from 'framer-motion';
-import { IoTimeOutline, IoShieldCheckmarkOutline, IoDocumentTextOutline, IoCallOutline } from 'react-icons/io5';
+import { Link } from 'react-router-dom'
+import { IoCheckmarkCircle, IoChevronForwardOutline, IoTimeOutline } from 'react-icons/io5'
+import BrandLogo from '../../../components/BrandLogo'
+import { PROVIDER_TYPES } from '../../../utils/providerTypes'
 
-const DoctorPendingApproval = ({ doctorName }) => {
+const DoctorPendingApproval = ({ doctor }) => {
+  const type = doctor?.providerType || PROVIDER_TYPES.CONSULTANT_DOCTOR
+  const isConsultant = type === PROVIDER_TYPES.CONSULTANT_DOCTOR
+  const name = [doctor?.firstName, doctor?.lastName].filter(Boolean).join(' ')
+  const expiresAt = doctor?.subscription?.expiresAt
+  const steps = [
+    {
+      to: '/doctor/profile',
+      title: 'Complete your profile',
+      text: 'Add your details, save, then press Submit for Approval.',
+      done: Boolean(doctor?.submittedForApprovalAt),
+    },
+    {
+      to: '/doctor/subscription',
+      title: 'Choose a plan',
+      text: 'Needed to receive referrals. Without it, general practitioners can only view your profile.',
+      done: Boolean(expiresAt && new Date(expiresAt) > new Date()),
+    },
+  ]
+
   return (
-    <div className="min-h-[80vh] flex items-center justify-center p-4">
-      <motion.div
-        initial={{ opacity: 0, y: 20 }}
-        animate={{ opacity: 1, y: 0 }}
-        className="w-full max-w-2xl bg-white rounded-3xl shadow-xl border border-slate-100 overflow-hidden"
-      >
-        <div className="bg-gradient-to-br from-primary to-primary-dark p-8 text-white relative overflow-hidden">
-          {/* Decorative Circles */}
-          <div className="absolute -top-10 -right-10 w-40 h-40 bg-white/10 rounded-full blur-3xl" />
-          <div className="absolute -bottom-10 -left-10 w-40 h-40 bg-black/10 rounded-full blur-3xl" />
-          
-          <div className="relative z-10 flex flex-col items-center text-center">
-            <div className="w-20 h-20 bg-white/20 backdrop-blur-md rounded-2xl flex items-center justify-center mb-6 shadow-xl ring-1 ring-white/30">
-              <IoTimeOutline className="text-4xl text-white animate-pulse" />
-            </div>
-            <h1 className="text-2xl lg:text-3xl font-bold mb-2">Verification in Progress</h1>
-            <p className="text-primary-surface/90 text-sm lg:text-base max-w-md">
-              Hello Dr. {doctorName}, your professional account is currently being reviewed by our medical board.
-            </p>
-          </div>
+    <div className="mx-auto w-full max-w-xl overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+      <header className="flex items-center gap-3 bg-gradient-to-r from-primary to-primary-dark px-4 py-3 text-white sm:px-5">
+        <span className="shrink-0 rounded-xl bg-white p-1.5">
+          <BrandLogo className="h-8 w-8 object-contain" />
+        </span>
+        <div className="min-w-0">
+          <h1 className="text-base font-bold leading-tight sm:text-lg">{doctor?.submittedForApprovalAt ? 'Verification in progress' : 'Submit your profile'}</h1>
+          <p className="truncate text-xs text-white/85">{name ? `${isConsultant ? 'Dr. ' : ''}${name}, your` : 'Your'} account {doctor?.submittedForApprovalAt ? 'is being reviewed' : 'is not submitted yet'}.</p>
         </div>
+        <IoTimeOutline className="ml-auto h-6 w-6 shrink-0 text-white/80" aria-hidden="true" />
+      </header>
 
-        <div className="p-8 lg:p-12">
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-10">
-            <div className="flex flex-col items-center text-center p-4 rounded-2xl bg-slate-50 border border-slate-100">
-              <div className="w-10 h-10 rounded-full bg-amber-100 text-amber-600 flex items-center justify-center mb-3">
-                <IoDocumentTextOutline className="text-xl" />
-              </div>
-              <h3 className="text-sm font-semibold text-slate-900 mb-1">Documents</h3>
-              <p className="text-[11px] text-slate-500">Checking credentials & medical license</p>
-            </div>
-            <div className="flex flex-col items-center text-center p-4 rounded-2xl bg-slate-50 border border-slate-100">
-              <div className="w-10 h-10 rounded-full bg-blue-100 text-blue-600 flex items-center justify-center mb-3">
-                <IoShieldCheckmarkOutline className="text-xl" />
-              </div>
-              <h3 className="text-sm font-semibold text-slate-900 mb-1">Validation</h3>
-              <p className="text-[11px] text-slate-500">Verifying clinic & practice details</p>
-            </div>
-            <div className="flex flex-col items-center text-center p-4 rounded-2xl bg-slate-50 border border-slate-100">
-              <div className="w-10 h-10 rounded-full bg-emerald-100 text-emerald-600 flex items-center justify-center mb-3">
-                <IoShieldCheckmarkOutline className="text-xl" />
-              </div>
-              <h3 className="text-sm font-semibold text-slate-900 mb-1">Final Setup</h3>
-              <p className="text-[11px] text-slate-500">Configuring your digital workspace</p>
-            </div>
-          </div>
+      <div className="space-y-4 p-4 sm:p-5">
+        <ol className="space-y-3">
+          {steps.map((step, index) => (
+            <li key={step.to}>
+              <Link to={step.to} className="flex items-center gap-3 rounded-xl border border-slate-200 p-3 transition hover:border-primary">
+                {step.done ? (
+                  <IoCheckmarkCircle className="h-7 w-7 shrink-0 text-primary" aria-label="Done" />
+                ) : (
+                  <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-amber-100 text-xs font-bold text-amber-700">{index + 1}</span>
+                )}
+                <span className="min-w-0 flex-1">
+                  <span className="block text-sm font-bold text-slate-900">{step.title}</span>
+                  <span className="block text-xs text-slate-500">{step.text}</span>
+                </span>
+                <IoChevronForwardOutline className="h-4 w-4 shrink-0 text-slate-400" aria-hidden="true" />
+              </Link>
+            </li>
+          ))}
+        </ol>
 
-          <div className="space-y-6">
-            <div className="flex items-start gap-4 p-4 rounded-2xl border border-blue-100 bg-blue-50/30">
-              <div className="mt-1 flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-blue-500 text-white">
-                <span className="text-xs font-bold">i</span>
-              </div>
-              <div>
-                <h4 className="text-sm font-bold text-slate-900">What happens next?</h4>
-                <p className="mt-1 text-xs text-slate-600 leading-relaxed">
-                  Once our team verifies your documents, you'll receive a real-time notification on this screen. Usually, this process takes 24-48 business hours.
-                </p>
-              </div>
-            </div>
+        <p className="rounded-xl bg-slate-50 p-3 text-xs leading-relaxed text-slate-600">
+          Our team will verify your details and notify you. This usually takes 24-48 business hours.
+        </p>
 
-            <div className="pt-6 border-t border-slate-100 flex flex-col sm:flex-row items-center justify-between gap-4">
-              <div className="text-center sm:text-left">
-                <p className="text-xs text-slate-500">Need urgent assistance?</p>
-                <p className="text-sm font-bold text-slate-900">support@healway.com</p>
-              </div>
-              <button
-                onClick={() => window.location.reload()}
-                className="px-6 py-2.5 rounded-xl bg-slate-900 text-white text-sm font-semibold hover:bg-slate-800 transition-colors shadow-lg shadow-slate-200"
-              >
-                Check Status
-              </button>
-            </div>
-          </div>
+        <div className="flex items-center justify-between gap-3 border-t border-slate-100 pt-4">
+          <Link to="/doctor/support" className="text-sm font-semibold text-slate-600 hover:text-primary">Need help?</Link>
+          <button type="button" onClick={() => window.location.reload()} className="rounded-xl bg-secondary px-4 py-2 text-sm font-semibold text-white transition hover:opacity-90">
+            Check status
+          </button>
         </div>
-      </motion.div>
+      </div>
     </div>
-  );
-};
+  )
+}
 
-export default DoctorPendingApproval;
+export default DoctorPendingApproval

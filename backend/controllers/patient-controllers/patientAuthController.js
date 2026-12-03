@@ -1,4 +1,4 @@
-const Patient = require('../../models/Patient');
+const Patient = require('../../models/GeneralPractitioner');
 const asyncHandler = require('../../middleware/asyncHandler');
 const { createAccessToken, createRefreshToken, verifyRefreshToken, blacklistToken, decodeToken } = require('../../utils/tokenService');
 const { sendSignupAcknowledgementEmail } = require('../../services/emailService');
@@ -46,14 +46,21 @@ exports.registerPatient = asyncHandler(async (req, res) => {
     referenceName,
     degree,
     profession,
+    registeringAs = 'doctor',
   } = req.body;
 
   const resolvedName = parseName({ name, firstName, lastName });
 
-  if (!resolvedName.firstName || !email || !phone || !String(degree || '').trim() || !String(profession || '').trim()) {
+  if (!['doctor', 'marketing_person', 'insurance_agent', 'other'].includes(registeringAs)) {
+    return res.status(400).json({ success: false, message: 'Please choose what you are registering as.' });
+  }
+
+  // Degree and profession are needed only from doctors
+  const missingQualification = registeringAs === 'doctor' && (!String(degree || '').trim() || !String(profession || '').trim());
+  if (!resolvedName.firstName || !email || !phone || missingQualification) {
     return res.status(400).json({
       success: false,
-      message: 'Required fields missing. Provide name, email, phone, degree and profession.',
+      message: 'Required fields missing. Provide name, email and phone (doctors also need degree and profession).',
     });
   }
 
@@ -90,8 +97,9 @@ exports.registerPatient = asyncHandler(async (req, res) => {
     email,
     phone,
     referenceName: referenceName || '',
-    degree: String(degree).trim(),
-    profession: String(profession).trim(),
+    registeringAs,
+    degree: String(degree || '').trim(),
+    profession: String(profession || '').trim(),
   });
 
 

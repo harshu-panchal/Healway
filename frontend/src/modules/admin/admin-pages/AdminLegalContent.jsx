@@ -248,7 +248,7 @@ const AdminLegalContent = () => {
         ) : (
           <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
             <section className="rounded-xl border border-slate-200 bg-slate-50 p-4">
-              <h3 className="mb-3 text-sm font-semibold uppercase tracking-wide text-slate-700">Patient</h3>
+              <h3 className="mb-3 text-sm font-semibold uppercase tracking-wide text-slate-700">Referring Doctor</h3>
               <div className="flex flex-col gap-4">
                 <div className="flex flex-col gap-1.5">
                   <label htmlFor="patientTermsOfService" className="text-sm font-semibold text-slate-700">
@@ -281,7 +281,7 @@ const AdminLegalContent = () => {
             </section>
 
             <section className="rounded-xl border border-slate-200 bg-slate-50 p-4">
-              <h3 className="mb-3 text-sm font-semibold uppercase tracking-wide text-slate-700">Doctor</h3>
+              <h3 className="mb-3 text-sm font-semibold uppercase tracking-wide text-slate-700">Consultant Doctor</h3>
               <div className="flex flex-col gap-4">
                 <div className="flex flex-col gap-1.5">
                   <label htmlFor="doctorTermsOfService" className="text-sm font-semibold text-slate-700">

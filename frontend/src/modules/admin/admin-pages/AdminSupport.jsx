@@ -1,3 +1,4 @@
+import { useToast } from '../../../contexts/ToastContext'
 import { useState, useEffect } from 'react'
 import {
   IoSearchOutline,
@@ -19,6 +20,7 @@ import {
 import Pagination from '../../../components/Pagination'
 
 const AdminSupport = () => {
+  const toast = useToast()
   const [supportRequests, setSupportRequests] = useState([])
   const [filteredRequests, setFilteredRequests] = useState([])
   const [searchTerm, setSearchTerm] = useState('')
@@ -261,7 +263,7 @@ const AdminSupport = () => {
       setAdminNote('')
     } catch (err) {
       console.error('Error updating support ticket status:', err)
-      alert(err.message || 'Failed to update status')
+      toast.error(err.message || 'Failed to update status')
     } finally {
       setIsUpdating(false)
     }

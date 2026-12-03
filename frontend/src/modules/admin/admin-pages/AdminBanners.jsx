@@ -1,7 +1,11 @@
+import Pagination from '../../../components/Pagination'
+import { usePagination } from '../../../utils/usePagination'
+import { confirmDialog } from '../../../utils/dialog'
 import React, { useState, useEffect } from 'react'
 import { IoImageOutline, IoAddOutline, IoCloseOutline, IoPencilOutline, IoTrashOutline, IoToggleOutline, IoToggle } from 'react-icons/io5'
 import { useToast } from '../../../contexts/ToastContext'
 import { getAllBanners, createBanner, updateBanner, deleteBanner, uploadAnnouncementImage } from '../admin-services/adminService'
+import { trimImageBorders } from '../../../utils/trimImageBorders'
 import PageLoader from '../../../components/PageLoader'
 
 const AdminBanners = () => {
@@ -79,7 +83,7 @@ const AdminBanners = () => {
   }
 
   const handleDeleteClick = async (id) => {
-    if (window.confirm('Are you sure you want to delete this banner? This cannot be undone.')) {
+    if (await confirmDialog({ title: 'Delete banner', message: 'Are you sure you want to delete this banner? This cannot be undone.', confirmText: 'Delete', danger: true })) {
       try {
         await deleteBanner(id)
         toast.success('Banner deleted successfully')
@@ -114,6 +118,8 @@ const AdminBanners = () => {
     })
   }
 
+  const paged = usePagination(banners, 9)
+
   if (loading && banners.length === 0) return <PageLoader />
 
   return (
@@ -121,7 +127,7 @@ const AdminBanners = () => {
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-8">
         <div>
           <h1 className="text-2xl font-bold text-slate-900">Banners Management</h1>
-          <p className="text-slate-500 text-sm mt-1">Manage interactive promotional banners displayed on the patient dashboard.</p>
+          <p className="text-slate-500 text-sm mt-1">Manage interactive promotional banners displayed on the referring doctor dashboard.</p>
         </div>
         <button
           onClick={() => setShowModal(true)}
@@ -134,7 +140,7 @@ const AdminBanners = () => {
 
       {/* Banners Grid list */}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-        {banners.map((banner) => (
+        {paged.items.map((banner) => (
           <div key={banner._id} className="bg-white rounded-3xl overflow-hidden border border-slate-200 shadow-sm flex flex-col hover:shadow-md transition-shadow">
             {/* Banner Image Preview */}
             <div 
@@ -211,6 +217,9 @@ const AdminBanners = () => {
           </div>
         )}
       </div>
+      <div className="mt-6">
+        <Pagination {...paged.pager} />
+      </div>
 
       {/* Banner Create/Edit Modal */}
       {showModal && (
@@ -235,6 +244,7 @@ const AdminBanners = () => {
 
               <div>
                 <label className="block text-sm font-semibold text-slate-700 mb-1.5">Banner Image *</label>
+                <p className="mb-2 text-xs text-slate-500">Recommended size 1500 × 500 px (3:1). Other shapes are cropped to fit. Plain strips on the left and right are removed automatically.</p>
                 <div className="flex items-center gap-2">
                   {formData.imageUrl && (
                     <div className="w-16 h-12 rounded-lg bg-slate-100 shrink-0 overflow-hidden border border-slate-200">
@@ -252,7 +262,7 @@ const AdminBanners = () => {
                         if (file) {
                           setUploadingImage(true);
                           try {
-                            const res = await uploadAnnouncementImage(file);
+                            const res = await uploadAnnouncementImage(await trimImageBorders(file));
                             setFormData({ ...formData, imageUrl: res.data.url });
                             toast.success('Image uploaded successfully');
                           } catch (err) {

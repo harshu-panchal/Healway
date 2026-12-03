@@ -1,3 +1,4 @@
+import { confirmDialog } from '../../../utils/dialog'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { IoCallOutline, IoDocumentTextOutline, IoPersonOutline, IoSearchOutline } from 'react-icons/io5'
@@ -37,7 +38,7 @@ const DoctorReferrals = () => {
   useEffect(() => { setLoading(true); load() }, [load])
 
   const changeStatus = async (id, status) => {
-    if (status === 'cancelled' && !window.confirm('Cancel this referral?')) return
+    if (status === 'cancelled' && !(await confirmDialog({ title: 'Cancel referral', message: 'Cancel this referral?', confirmText: 'Cancel referral', cancelText: 'Keep it', danger: true }))) return
     setBusyId(id)
     try {
       await updateReferralStatus(id, status)
@@ -111,7 +112,7 @@ const DoctorReferrals = () => {
                   {r.voiceNoteUrl && <audio controls preload="none" src={r.voiceNoteUrl} className="mb-3 h-10 w-full" />}
 
                   <div className="flex items-center justify-between gap-3 text-xs text-slate-500">
-                    <span>Referred by <span className="font-semibold text-slate-700">Dr. {gpName}</span>{gp?.degree ? ` (${gp.degree})` : ''}</span>
+                    <span>Referred by <span className="font-semibold text-slate-700">{(gp?.registeringAs || 'doctor') === 'doctor' ? 'Dr. ' : ''}{gpName}</span>{gp?.degree ? ` (${gp.degree})` : ''}</span>
                     {gp?.phone && <a href={`tel:${gp.phone}`} className="inline-flex items-center gap-1 font-semibold text-primary-dark hover:underline"><IoCallOutline /> Call</a>}
                   </div>
                   <p className="mt-1 text-xs text-slate-400">{formatReferralDate(r.createdAt)}</p>

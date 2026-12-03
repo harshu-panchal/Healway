@@ -1,153 +1,111 @@
-const cloudinary = require('../config/cloudinary.js');
-const { v4: uuidv4 } = require('uuid');
+const fs = require('fs/promises');
 const path = require('path');
+const { v4: uuidv4 } = require('uuid');
 
-// --- Standardization Constants ---
+// All uploaded files are stored on this server, inside backend/uploads
+const UPLOAD_ROOT = path.join(__dirname, '..', 'uploads');
+
+// Public address of this API, used to build file links saved in the database
+const getPublicBaseUrl = () =>
+  (process.env.BACKEND_URL || `http://localhost:${process.env.PORT || 5000}`).replace(/\/+$/, '');
+
+// Folder / usage hints passed by callers (kept so call sites stay readable)
 const STANDARDS = {
-  PROFILE_IMAGE: {
-    width: 512,
-    height: 512,
-    crop: 'fill',
-    gravity: 'face',
-    quality: 'auto',
-    fetch_format: 'webp',
-  },
-  SIGNATURE: {
-    width: 400,
-    height: 150,
-    crop: 'fit', // Maintain aspect ratio within bounds
-    quality: 'auto',
-    fetch_format: 'webp', // WebP supports transparency and is efficient
-    background: 'transparent',
-  },
-  DOCUMENT_IMAGE: {
-    width: 1200, // Max width for docs
-    crop: 'limit',
-    quality: 'auto',
-    fetch_format: 'webp',
-  },
-  SPECIALTY_ICON: {
-    width: 256,
-    height: 256,
-    crop: 'limit',
-    quality: 'auto',
-    fetch_format: 'webp',
-  },
-  PUBLIC_PRESET: {
-    quality: 'auto',
-    fetch_format: 'auto',
-  }
+  PROFILE_IMAGE: null,
+  SIGNATURE: null,
+  DOCUMENT_IMAGE: null,
+  SPECIALTY_ICON: null,
+  PUBLIC_PRESET: null,
 };
 
-/**
- * Upload a buffer directly to Cloudinary with optional transformations.
- * @param {Buffer} buffer - File buffer
- * @param {String} folder - Cloudinary folder name
- * @param {Object} options - Additional Cloudinary options (public_id, transformation, etc.)
- * @returns {Promise<Object>} Cloudinary upload result
- */
-const cloudinaryUpload = (buffer, folder, options = {}) => {
-  return new Promise((resolve, reject) => {
-    cloudinary.uploader.upload_stream(
-      {
-        folder,
-        resource_type: options.resource_type || 'image',
-        ...options,
-      },
-      (error, result) => {
-        if (error) return reject(error);
-        resolve(result);
-      }
-    ).end(buffer);
-  });
+const MIME_EXTENSIONS = {
+  'image/jpeg': '.jpg',
+  'image/jpg': '.jpg',
+  'image/png': '.png',
+  'image/gif': '.gif',
+  'image/webp': '.webp',
+  'application/pdf': '.pdf',
+  'application/msword': '.doc',
+  'application/vnd.openxmlformats-officedocument.wordprocessingml.document': '.docx',
+  'audio/webm': '.webm',
+  'video/webm': '.webm',
+  'audio/ogg': '.ogg',
+  'audio/mp4': '.m4a',
+  'audio/mpeg': '.mp3',
+  'audio/wav': '.wav',
 };
 
-/**
- * Get file extension from filename or mimetype
- */
-const getFileExtension = (filename, mimetype) => {
-  if (filename) {
-    const ext = path.extname(filename).toLowerCase();
-    if (ext) return ext;
-  }
-  if (mimetype) {
-    const mimeToExt = {
-      'image/jpeg': '.jpg',
-      'image/jpg': '.jpg',
-      'image/png': '.png',
-      'image/gif': '.gif',
-      'image/webp': '.webp',
-      'application/pdf': '.pdf',
-      'application/msword': '.doc',
-      'application/vnd.openxmlformats-officedocument.wordprocessingml.document': '.docx',
-    };
-    return mimeToExt[mimetype] || '';
-  }
+// Detect common types from the file contents (base64 uploads have no reliable type)
+const sniffExtension = (buffer) => {
+  const hex = buffer.subarray(0, 4).toString('hex');
+  if (hex.startsWith('ffd8ff')) return '.jpg';
+  if (hex === '89504e47') return '.png';
+  if (hex === '47494638') return '.gif';
+  if (hex === '25504446') return '.pdf';
+  if (buffer.subarray(8, 12).toString() === 'WEBP') return '.webp';
   return '';
 };
 
+// The extension is never taken from the user's file name, so scripts / HTML cannot be served
+const getExtension = (buffer, mimetype) =>
+  sniffExtension(buffer) || MIME_EXTENSIONS[String(mimetype || '').split(';')[0]] || '.bin';
+
+const sanitizeSegment = (value) => String(value).replace(/[^a-zA-Z0-9_-]/g, '');
+
 /**
- * Determine the Cloudinary resource_type based on mimetype
+ * Write a buffer into the uploads folder
+ * @param {Buffer} buffer - File contents
+ * @param {String} folder - Sub folder, e.g. 'healway/clinics' -> uploads/clinics
+ * @param {Object} options - Optional { prefix, mimetype }
+ * @returns {Promise<{url: string, publicId: string, bytes: number, format: string}>}
  */
-const getResourceType = (mimetype) => {
-  if (!mimetype) return 'auto';
-  if (mimetype.startsWith('image/')) return 'image';
-  if (mimetype === 'application/pdf') return 'image'; // PDF as image allows inline viewing on Cloudinary
-  if (mimetype.startsWith('video/')) return 'video';
-  if (mimetype.startsWith('audio/')) return 'video'; // Cloudinary stores audio under the video resource type
-  return 'auto'; // Default to auto instead of raw
+const saveBuffer = async (buffer, folder = 'temporary', { prefix = '', mimetype } = {}) => {
+  if (!buffer?.length) throw new Error('No file data provided');
+
+  const segments = String(folder)
+    .replace(/^(healway|refnex)\//, '')
+    .split('/')
+    .map(sanitizeSegment)
+    .filter(Boolean);
+  const extension = getExtension(buffer, mimetype);
+  const name = [sanitizeSegment(prefix), Date.now(), uuidv4()].filter(Boolean).join('_') + extension;
+  const publicId = [...segments, name].join('/');
+
+  await fs.mkdir(path.join(UPLOAD_ROOT, ...segments), { recursive: true });
+  await fs.writeFile(path.join(UPLOAD_ROOT, ...segments, name), buffer);
+
+  return {
+    url: `${getPublicBaseUrl()}/uploads/${publicId}`,
+    publicId,
+    bytes: buffer.length,
+    format: extension.slice(1),
+  };
 };
 
 /**
- * Upload file to Cloudinary with automatic standardization
- * @param {Object} file - File object from multer
- * @param {String} folder - Cloudinary folder
- * @param {String} prefix - Optional prefix for public_id
- * @param {Object} standard - Transformation standard from STANDARDS
- * @returns {Promise<Object>} Upload result
+ * Save a multer file object
  */
-const uploadFile = async (file, folder = 'healway/temporary', prefix = '', standard = null) => {
+const uploadFile = async (file, folder = 'temporary', prefix = '') => {
   if (!file) {
     throw new Error('No file provided');
   }
 
   try {
-    const ext = getFileExtension(file.originalname, file.mimetype);
-    const uniqueId = uuidv4();
-    const timestamp = Date.now();
-    const publicIdName = prefix ? `${prefix}_${timestamp}_${uniqueId}` : `${timestamp}_${uniqueId}`;
-    const resourceType = getResourceType(file.mimetype);
-
-    const options = {
-      resource_type: resourceType,
-      public_id: publicIdName,
-    };
-
-    // Apply standardization if it's an image and standard is provided
-    if (resourceType === 'image' && standard) {
-      options.transformation = [standard];
-    } else if (resourceType === 'image') {
-      // Default optimization for any other image
-      options.transformation = [STANDARDS.PUBLIC_PRESET];
-    }
-
-    const result = await cloudinaryUpload(file.buffer, folder, options);
-
+    const result = await saveBuffer(file.buffer, folder, { prefix, mimetype: file.mimetype });
     return {
       success: true,
-      url: result.secure_url,
-      path: result.public_id,
-      publicId: result.public_id,
-      fileName: `${publicIdName}${ext}`,
+      url: result.url,
+      path: result.publicId,
+      publicId: result.publicId,
+      fileName: path.basename(result.publicId),
       originalName: file.originalname,
-      mimetype: result.resource_type === 'image' ? `image/${result.format}` : file.mimetype,
+      mimetype: file.mimetype,
       size: result.bytes,
       folder,
       format: result.format,
-      dimensions: result.width ? { width: result.width, height: result.height } : null,
     };
   } catch (error) {
-    console.error('Cloudinary upload error:', error);
+    console.error('File upload error:', error);
     throw new Error(`Failed to upload file: ${error.message}`);
   }
 };
@@ -176,10 +134,7 @@ const uploadSignature = async (file, doctorId) => {
 const uploadDocument = async (file, folder = 'healway/documents', prefix = '') => {
   if (!file) throw new Error('No document provided');
 
-  const resourceType = getResourceType(file.mimetype);
-  const standard = resourceType === 'image' ? STANDARDS.DOCUMENT_IMAGE : null;
-
-  return uploadFile(file, folder, prefix, standard);
+  return uploadFile(file, folder, prefix);
 };
 
 /**
@@ -207,50 +162,36 @@ const uploadFromBuffer = async (buffer, originalName, mimetype, folder = 'healwa
   return uploadFile(file, folder, prefix, standard);
 };
 
-const extractPublicIdFromUrl = (url) => {
-  if (!url || typeof url !== 'string') return null;
-  if (!url.includes('cloudinary.com') && !url.includes('res.cloudinary')) return null;
-
-  try {
-    const uploadIndex = url.indexOf('/upload/');
-    if (uploadIndex === -1) return null;
-    let pathAfterUpload = url.substring(uploadIndex + '/upload/'.length);
-    if (pathAfterUpload.match(/^v\d+\//)) pathAfterUpload = pathAfterUpload.replace(/^v\d+\//, '');
-    return pathAfterUpload.replace(/\.[^/.]+$/, '');
-  } catch { return null; }
-};
-
+// Accepts a full file URL, '/uploads/...' or a path relative to the uploads folder
 const deleteFile = async (filePathOrUrl) => {
   if (!filePathOrUrl) throw new Error('File path is required');
+
+  const value = String(filePathOrUrl).split('?')[0];
+  const marker = value.indexOf('/uploads/');
+  if (marker === -1 && /^https?:\/\//.test(value)) {
+    return { success: true, message: 'External file skipped' };
+  }
+
+  const relative = marker === -1 ? value : value.slice(marker + '/uploads/'.length);
+  const target = path.resolve(UPLOAD_ROOT, relative.replace(/^\/+/, ''));
+  if (!target.startsWith(UPLOAD_ROOT + path.sep)) {
+    return { success: false, message: 'Invalid file path' };
+  }
+
   try {
-    let publicId = null;
-    let resourceType = 'image';
-    if (filePathOrUrl.includes('cloudinary.com') || filePathOrUrl.includes('res.cloudinary')) {
-      publicId = extractPublicIdFromUrl(filePathOrUrl);
-      if (filePathOrUrl.includes('/raw/')) resourceType = 'raw';
-      else if (filePathOrUrl.includes('/video/')) resourceType = 'video';
-    } else if (filePathOrUrl.includes('healway/')) {
-      publicId = filePathOrUrl;
-    } else {
-      return { success: true, message: 'Legacy path skipped' };
-    }
-    if (!publicId) return { success: false, message: 'No publicId' };
-    const result = await cloudinary.uploader.destroy(publicId, { resource_type: resourceType });
-    return { success: result.result === 'ok', message: result.result };
+    await fs.unlink(target);
+    return { success: true, message: 'ok' };
   } catch (error) {
     return { success: false, message: error.message };
   }
 };
 
-const getFileUrl = (filePath) => {
-  if (!filePath) return null;
-  if (filePath.startsWith('http')) return filePath;
-  return filePath;
-};
+const getFileUrl = (filePath) => filePath || null;
 
 module.exports = {
+  UPLOAD_ROOT,
   STANDARDS,
-  cloudinaryUpload,
+  saveBuffer,
   uploadFile,
   uploadImage,
   uploadProfileImage,
@@ -260,6 +201,4 @@ module.exports = {
   uploadFromBuffer,
   deleteFile,
   getFileUrl,
-  extractPublicIdFromUrl,
-  deleteFromCloudinary: deleteFile,
 };

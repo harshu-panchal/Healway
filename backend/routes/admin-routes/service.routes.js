@@ -1,6 +1,7 @@
 const express = require('express');
 const router = express.Router();
 const Service = require('../../models/Service');
+const { isInPersonService } = require('../../utils/inPersonServices');
 const { protect } = require('../../middleware/authMiddleware');
 const asyncHandler = require('../../middleware/asyncHandler');
 
@@ -12,7 +13,7 @@ router.get('/', protect('admin'), asyncHandler(async (req, res) => {
 
     res.status(200).json({
         success: true,
-        data: services,
+        data: services.filter((service) => isInPersonService(service.name)),
     });
 }));
 
@@ -21,6 +22,9 @@ router.get('/', protect('admin'), asyncHandler(async (req, res) => {
 // @access  Private (Admin)
 router.post('/', protect('admin'), asyncHandler(async (req, res) => {
     const { name, description } = req.body;
+    if (name && !isInPersonService(name)) {
+        return res.status(400).json({ success: false, message: 'Only in-person services can be added' });
+    }
 
     const service = await Service.create({
         name,
@@ -38,6 +42,9 @@ router.post('/', protect('admin'), asyncHandler(async (req, res) => {
 // @access  Private (Admin)
 router.put('/:id', protect('admin'), asyncHandler(async (req, res) => {
     const { name, description, isActive } = req.body;
+    if (name && !isInPersonService(name)) {
+        return res.status(400).json({ success: false, message: 'Only in-person services can be added' });
+    }
     let service = await Service.findById(req.params.id);
 
     if (!service) {

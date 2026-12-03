@@ -1,3 +1,5 @@
+import Pagination from '../../../components/Pagination'
+import { confirmDialog, promptDialog } from '../../../utils/dialog'
 import { useCallback, useEffect, useState } from 'react'
 import { IoAddOutline, IoCloseOutline } from 'react-icons/io5'
 import {
@@ -24,13 +26,15 @@ const STATUS_CLASS = {
 
 const AdminSubscriptions = () => {
   const toast = useToast()
-  const [tab, setTab] = useState('plans')
+  const [tab, setTab] = useState('subs')
   const [loading, setLoading] = useState(true)
   const [plans, setPlans] = useState([])
   const [durations, setDurations] = useState([])
   const [gst, setGst] = useState(0)
   const [subs, setSubs] = useState([])
   const [subStatus, setSubStatus] = useState('')
+  const [subPage, setSubPage] = useState(1)
+  const [subMeta, setSubMeta] = useState({ total: 0, totalPages: 1 })
   const [showActivate, setShowActivate] = useState(false)
 
   const loadPlans = useCallback(async () => {
@@ -41,9 +45,10 @@ const AdminSubscriptions = () => {
   }, [])
 
   const loadSubs = useCallback(async () => {
-    const d = await getAdminSubscriptions(subStatus ? { status: subStatus } : {})
+    const d = await getAdminSubscriptions({ page: subPage, limit: 10, ...(subStatus ? { status: subStatus } : {}) })
     setSubs(d.items)
-  }, [subStatus])
+    setSubMeta(d.pagination)
+  }, [subStatus, subPage])
 
   useEffect(() => {
     setLoading(true)
@@ -66,7 +71,7 @@ const AdminSubscriptions = () => {
   }
 
   const addPlan = async () => {
-    const code = window.prompt('Plan code (e.g. B11)')
+    const code = await promptDialog({ title: 'New plan', message: 'Plan code (e.g. B11)', confirmText: 'Add plan' })
     if (!code) return
     try {
       await saveSubscriptionPlan({ code, name: 'New plan', minBranches: 1, maxBranches: 1, monthlyPrice: 0, sortOrder: plans.length })
@@ -86,7 +91,7 @@ const AdminSubscriptions = () => {
   }
 
   const cancel = async (id) => {
-    if (!window.confirm('End this subscription now? The provider will stop receiving referrals.')) return
+    if (!(await confirmDialog({ title: 'End subscription', message: 'End this subscription now? The provider will stop receiving referrals.', confirmText: 'End now', cancelText: 'Keep it', danger: true }))) return
     try {
       await cancelAdminSubscription(id)
       toast.success('Subscription cancelled')
@@ -111,7 +116,7 @@ const AdminSubscriptions = () => {
       </div>
 
       <div className="flex gap-2">
-        {[['plans', 'Plans'], ['pricing', 'Durations & GST'], ['subs', 'Subscriptions']].map(([k, l]) => (
+        {[['subs', 'Purchased Plans'], ['plans', 'Plans'], ['pricing', 'Durations & GST']].map(([k, l]) => (
           <button key={k} onClick={() => setTab(k)} className={`rounded-full border px-4 py-1.5 text-sm font-semibold ${tab === k ? 'border-primary bg-primary text-white' : 'border-slate-200 bg-white text-slate-600'}`}>{l}</button>
         ))}
       </div>
@@ -167,7 +172,7 @@ const AdminSubscriptions = () => {
 
       {tab === 'subs' && (
         <div className="space-y-3">
-          <select className={`${input} max-w-[200px]`} value={subStatus} onChange={(e) => setSubStatus(e.target.value)}>
+          <select className={`${input} max-w-[200px]`} value={subStatus} onChange={(e) => { setSubStatus(e.target.value); setSubPage(1) }}>
             <option value="">All (except pending)</option>
             <option value="active">Active</option>
             <option value="expired">Expired</option>
@@ -183,7 +188,7 @@ const AdminSubscriptions = () => {
                 return (
                   <div key={s._id} className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200 bg-white p-4 text-sm">
                     <div>
-                      <p className="font-bold text-slate-900">{[d.firstName, d.lastName].filter(Boolean).join(' ') || 'Provider'} <span className="font-normal text-slate-500">· {getProviderTypeLabel(d.providerType)}</span></p>
+                      <p className="font-bold text-slate-900">{[d.firstName, d.lastName].filter(Boolean).join(' ') || 'Provider'} <span className="font-normal text-slate-500">· {getProviderTypeLabel(d.providerType)}{d.phone ? ` · ${d.phone}` : ''}</span></p>
                       <p className="text-slate-600">{s.planCode} · {s.durationLabel} · {formatINR(s.totalAmount)} <span className="text-xs text-slate-400">({s.payment?.method || '—'})</span></p>
                       {s.expiresAt && <p className="text-xs text-slate-400">{new Date(s.startsAt).toLocaleDateString('en-IN')} – {new Date(s.expiresAt).toLocaleDateString('en-IN')}</p>}
                     </div>
@@ -196,6 +201,9 @@ const AdminSubscriptions = () => {
               })}
             </div>
           )}
+          <div className="mt-4">
+            <Pagination currentPage={subPage} totalPages={subMeta.totalPages} totalItems={subMeta.total} itemsPerPage={10} onPageChange={setSubPage} />
+          </div>
         </div>
       )}
 

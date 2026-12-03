@@ -14,10 +14,10 @@ const fmt = (s) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`
 /**
  * Optional voice note recorder. Calls onChange(blob) after recording and onChange(null) when removed.
  */
-const VoiceRecorder = ({ onChange }) => {
-  const [state, setState] = useState('idle') // idle | recording | recorded
+const VoiceRecorder = ({ onChange, initialBlob }) => {
+  const [state, setState] = useState(initialBlob ? 'recorded' : 'idle') // idle | recording | recorded
   const [seconds, setSeconds] = useState(0)
-  const [previewUrl, setPreviewUrl] = useState('')
+  const [previewUrl, setPreviewUrl] = useState(() => (initialBlob ? URL.createObjectURL(initialBlob) : ''))
   const [error, setError] = useState('')
   const recorderRef = useRef(null)
   const streamRef = useRef(null)

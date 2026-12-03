@@ -1,6 +1,6 @@
 const Announcement = require('../../models/Announcement');
 const Doctor = require('../../models/Doctor');
-const Patient = require('../../models/Patient');
+const Patient = require('../../models/GeneralPractitioner');
 const asyncHandler = require('../../middleware/asyncHandler');
 const { getIO } = require('../../config/socket');
 const { sendPushNotification } = require('../../services/firebaseAdminService');

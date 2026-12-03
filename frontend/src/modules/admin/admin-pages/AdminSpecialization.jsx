@@ -1,3 +1,6 @@
+import Pagination from '../../../components/Pagination'
+import { usePagination } from '../../../utils/usePagination'
+import { confirmDialog } from '../../../utils/dialog'
 import React, { useState, useEffect, useRef } from 'react'
 import {
     IoAddOutline,
@@ -120,7 +123,7 @@ const AdminSpecialization = () => {
     }
 
     const handleDelete = async (id) => {
-        if (!window.confirm('Are you sure you want to delete this specialization?')) return
+        if (!(await confirmDialog({ title: 'Delete specialization', message: 'Are you sure you want to delete this specialization?', confirmText: 'Delete', danger: true }))) return
         try {
             await adminService.deleteSpecialty(id)
             toast.success('Specialization deleted successfully')
@@ -186,12 +189,15 @@ const AdminSpecialization = () => {
     }
 
     const handleReorder = async (newOrder) => {
-        // Optimistically update the UI
-        setSpecialties(newOrder)
+        // Only the visible page was dragged: put it back into its slots in the full list
+        const slots = paged.items.map((p) => specialties.findIndex((s) => s._id === p._id)).sort((a, b) => a - b)
+        const updated = [...specialties]
+        slots.forEach((slot, i) => { updated[slot] = newOrder[i] })
+        setSpecialties(updated)
 
         try {
             // Calculate sortOrder based on position in the list
-            const orders = newOrder.map((s, index) => ({
+            const orders = updated.map((s, index) => ({
                 id: s._id,
                 sortOrder: index,
             }))
@@ -215,6 +221,8 @@ const AdminSpecialization = () => {
     const filteredSpecialties = specialties.filter(s =>
         s.name.toLowerCase().includes(searchQuery.trim().toLowerCase())
     )
+
+    const paged = usePagination(filteredSpecialties, 12, `${searchQuery}|${viewMode}`)
 
     if (loading && specialties.length === 0) return <PageLoader />
 
@@ -270,11 +278,11 @@ const AdminSpecialization = () => {
             {viewMode === 'grid' ? (
                 <Reorder.Group
                     axis="y"
-                    values={filteredSpecialties}
+                    values={paged.items}
                     onReorder={handleReorder}
-                    className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6"
+                    className="grid grid-cols-2 sm:grid-cols-[repeat(auto-fill,minmax(200px,1fr))] gap-3 sm:gap-4"
                 >
-                    {filteredSpecialties.map((specialty) => (
+                    {paged.items.map((specialty) => (
                         <Reorder.Item
                             key={specialty._id}
                             value={specialty}
@@ -283,19 +291,19 @@ const AdminSpecialization = () => {
                             <div className="absolute top-3 left-3 z-10 p-1.5 bg-white/80 backdrop-blur-md rounded-lg shadow-sm opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none">
                                 <IoMenuOutline className="text-slate-400 text-lg" />
                             </div>
-                            <div className="aspect-video relative overflow-hidden bg-slate-50 border-b border-slate-100">
+                            <div className="h-24 relative overflow-hidden bg-slate-50 border-b border-slate-100">
                                 {specialty.icon ? (
                                     <img
                                         src={specialty.icon.startsWith('http') ? specialty.icon : `${import.meta.env.VITE_API_BASE_URL.replace('/api', '')}${specialty.icon}`}
                                         alt={specialty.name}
-                                        className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+                                        className="w-full h-full object-contain p-2 group-hover:scale-105 transition-transform duration-500"
                                     />
                                 ) : (
                                     <div className="w-full h-full flex items-center justify-center text-slate-300">
-                                        <IoCloudUploadOutline className="text-5xl" />
+                                        <IoCloudUploadOutline className="text-3xl" />
                                     </div>
                                 )}
-                                <div className="absolute top-3 right-3 flex gap-2">
+                                <div className="absolute top-2 right-2 flex gap-2">
                                     <button
                                         onClick={(e) => {
                                             e.stopPropagation()
@@ -308,13 +316,13 @@ const AdminSpecialization = () => {
                                     </button>
                                 </div>
                             </div>
-                            <div className="p-5">
-                                <h3 className="text-lg font-bold text-slate-900 mb-1">{specialty.name}</h3>
-                                <p className="text-slate-500 text-sm line-clamp-2 mb-4 h-10">
+                            <div className="p-3">
+                                <h3 className="truncate text-sm font-bold text-slate-900 mb-0.5" title={specialty.name}>{specialty.name}</h3>
+                                <p className="text-slate-500 text-xs line-clamp-1 mb-2">
                                     {specialty.description || 'No description provided.'}
                                 </p>
-                                <div className="flex items-center justify-between pt-4 border-t border-slate-50">
-                                    <div className="flex items-center gap-3">
+                                <div className="flex flex-wrap items-center justify-between gap-1 pt-2 border-t border-slate-100">
+                                    <div className="flex items-center gap-2">
                                         <div className="flex items-center gap-1 text-xs text-slate-400">
                                             <span className="font-semibold text-primary text-sm">{specialty.doctorCount || 0}</span>
                                             <span>Doctors</span>
@@ -334,26 +342,26 @@ const AdminSpecialization = () => {
                                             </button>
                                         </div>
                                     </div>
-                                    <div className="flex gap-2">
+                                    <div className="ml-auto flex">
                                         <button
                                             onClick={(e) => {
                                                 e.stopPropagation()
                                                 handleEdit(specialty)
                                             }}
-                                            className="p-2 text-primary hover:bg-primary-surface rounded-lg transition-colors"
+                                            className="p-1.5 text-primary hover:bg-primary-surface rounded-lg transition-colors"
                                             title="Edit"
                                         >
-                                            <IoPencilOutline className="text-xl" />
+                                            <IoPencilOutline className="text-base" />
                                         </button>
                                         <button
                                             onClick={(e) => {
                                                 e.stopPropagation()
                                                 handleDelete(specialty._id)
                                             }}
-                                            className="p-2 text-red-600 hover:bg-red-50 rounded-lg transition-colors"
+                                            className="p-1.5 text-red-600 hover:bg-red-50 rounded-lg transition-colors"
                                             title="Delete"
                                         >
-                                            <IoTrashOutline className="text-xl" />
+                                            <IoTrashOutline className="text-base" />
                                         </button>
                                     </div>
                                 </div>
@@ -380,11 +388,11 @@ const AdminSpecialization = () => {
                             <Reorder.Group
                                 as="tbody"
                                 axis="y"
-                                values={filteredSpecialties}
+                                values={paged.items}
                                 onReorder={handleReorder}
                                 className="divide-y divide-slate-100"
                             >
-                                {filteredSpecialties.map((specialty) => (
+                                {paged.items.map((specialty) => (
                                     <Reorder.Item
                                         as="tr"
                                         key={specialty._id}
@@ -479,6 +487,10 @@ const AdminSpecialization = () => {
                     </div>
                 </div>
             )}
+
+            <div className="mt-4">
+                <Pagination {...paged.pager} />
+            </div>
 
             {filteredSpecialties.length === 0 && (
                 <div className="bg-white rounded-2xl border border-dashed border-slate-300 p-12 text-center mt-6">

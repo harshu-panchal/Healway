@@ -13,7 +13,8 @@ const {
   parseGeoPoint,
   extractAddressLocation,
 } = require('../../utils/locationUtils');
-const { cloudinaryUpload, uploadFromBuffer, STANDARDS } = require('../../services/fileUploadService');
+const { getDoctorApprovalMissingFields } = require('../../utils/doctorApproval');
+const { saveBuffer, uploadFromBuffer, STANDARDS } = require('../../services/fileUploadService');
 const { canDoctorLogin, isTokenRevokedForDoctor } = require('../../utils/doctorAccess');
 
 const parseName = ({ firstName, lastName, name }) => {
@@ -395,7 +396,7 @@ exports.registerDoctor = asyncHandler(async (req, res) => {
     ? consultationModes.map(mode => mode === 'video' ? 'call' : mode)
     : consultationModes;
 
-  // Process clinic images: upload to Cloudinary
+  // Process clinic images: upload to the uploads folder
   const { clinicImages } = req.body;
   let processedClinicImages = [];
 
@@ -429,16 +430,16 @@ exports.registerDoctor = asyncHandler(async (req, res) => {
             const buffer = Buffer.from(base64Data, 'base64');
             console.log(`📦 Buffer created, size: ${buffer.length} bytes`);
 
-            const uploadResult = await cloudinaryUpload(
+            const uploadResult = await saveBuffer(
               buffer,
               'healway/clinics'
             );
 
-            console.log(`✅ Uploaded to Cloudinary: ${uploadResult.secure_url}`);
+            console.log(`✅ Uploaded to the uploads folder: ${uploadResult.url}`);
 
             processedClinicImages.push({
-              url: uploadResult.secure_url,
-              publicId: uploadResult.public_id,
+              url: uploadResult.url,
+              publicId: uploadResult.publicId,
               uploadedAt: new Date(),
             });
           } catch (imgError) {
@@ -449,7 +450,7 @@ exports.registerDoctor = asyncHandler(async (req, res) => {
         }
       }
 
-      console.log(`✅ Uploaded ${processedClinicImages.length} clinic images to Cloudinary`);
+      console.log(`✅ Uploaded ${processedClinicImages.length} clinic images to the uploads folder`);
     } catch (error) {
       console.error('❌ Clinic image upload failed:', error);
     }
@@ -465,7 +466,7 @@ exports.registerDoctor = asyncHandler(async (req, res) => {
     finalClinicDetails.images = processedClinicImages;
   }
 
-  // Process documents: convert base64 to files and upload to Cloudinary
+  // Process documents: convert base64 to files and upload to the uploads folder
   let processedDocuments = [];
 
   console.log('🔍 Documents Debug:', {
@@ -493,17 +494,16 @@ exports.registerDoctor = asyncHandler(async (req, res) => {
             const base64Data = doc.data.includes(',') ? doc.data.split(',')[1] : doc.data;
             const buffer = Buffer.from(base64Data, 'base64');
 
-            // Upload PDF to Cloudinary
-            const uploadResult = await cloudinaryUpload(
+            // Upload PDF to the uploads folder
+            const uploadResult = await saveBuffer(
               buffer,
-              'healway/documents',
-              { resource_type: 'raw' } // For PDFs
+              'healway/documents'
             );
 
             processedDocuments.push({
               name: doc.name,
-              fileUrl: uploadResult.secure_url,
-              publicId: uploadResult.public_id,
+              fileUrl: uploadResult.url,
+              publicId: uploadResult.publicId,
               uploadedAt: new Date(),
             });
           } catch (docError) {
@@ -512,13 +512,13 @@ exports.registerDoctor = asyncHandler(async (req, res) => {
         }
       }
 
-      console.log(`✅ Uploaded ${processedDocuments.length} documents to Cloudinary`);
+      console.log(`✅ Uploaded ${processedDocuments.length} documents to the uploads folder`);
     } catch (error) {
       console.error('❌ Error processing documents:', error);
     }
   }
 
-  // Process profile image: upload to Cloudinary
+  // Process profile image: upload to the uploads folder
   let processedProfileImage = profileImage;
   if (profileImage && typeof profileImage === 'string' && profileImage.startsWith('data:')) {
     try {
@@ -528,14 +528,14 @@ exports.registerDoctor = asyncHandler(async (req, res) => {
       const base64Data = profileImage.includes(',') ? profileImage.split(',')[1] : profileImage;
       const buffer = Buffer.from(base64Data, 'base64');
 
-      // Upload image to Cloudinary
-      const uploadResult = await cloudinaryUpload(
+      // Upload image to the uploads folder
+      const uploadResult = await saveBuffer(
         buffer,
         'healway/profiles'
       );
 
-      processedProfileImage = uploadResult.secure_url;
-      console.log(`✅ Uploaded profile image to Cloudinary: ${processedProfileImage}`);
+      processedProfileImage = uploadResult.url;
+      console.log(`✅ Uploaded profile image to the uploads folder: ${processedProfileImage}`);
     } catch (error) {
       console.error('❌ Error uploading profile image:', error);
       // Keep original profileImage if upload fails
@@ -697,8 +697,49 @@ exports.loginDoctor = asyncHandler(async (req, res) => {
 
 exports.getDoctorProfile = asyncHandler(async (req, res) => {
   const doctor = await getProfileByRoleAndId(ROLES.DOCTOR, req.auth.id);
+  const data = doctor?.toJSON ? doctor.toJSON() : doctor;
 
-  return res.status(200).json({ success: true, data: doctor });
+  // Shown to the doctor beside the follower count, as referring doctors see it
+  if (data?.specialization) {
+    const escaped = data.specialization.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    const specialty = await Specialty.findOne({ name: new RegExp(`^${escaped}$`, 'i') }).select('searchCount').lean();
+    data.specializationSearchCount = specialty?.searchCount || 0;
+  }
+
+  return res.status(200).json({ success: true, data });
+});
+
+const buildApprovalInfo = (doctor) => ({
+  status: doctor.status,
+  submittedAt: doctor.submittedForApprovalAt || null,
+  rejectionReason: doctor.status === APPROVAL_STATUS.REJECTED ? doctor.rejectionReason || '' : '',
+  missingFields: getDoctorApprovalMissingFields(doctor),
+});
+
+exports.getApprovalInfo = asyncHandler(async (req, res) => {
+  const doctor = await Doctor.findById(req.auth.id);
+  if (!doctor) return res.status(404).json({ success: false, message: 'Doctor not found.' });
+  return res.status(200).json({ success: true, data: buildApprovalInfo(doctor) });
+});
+
+exports.submitForApproval = asyncHandler(async (req, res) => {
+  const doctor = await Doctor.findById(req.auth.id);
+  if (!doctor) return res.status(404).json({ success: false, message: 'Doctor not found.' });
+  if (doctor.status === APPROVAL_STATUS.APPROVED) {
+    return res.status(400).json({ success: false, message: 'Your profile is already approved.' });
+  }
+
+  const missingFields = getDoctorApprovalMissingFields(doctor);
+  if (missingFields.length > 0) {
+    return res.status(400).json({ success: false, message: 'Complete all profile fields before submitting.', data: { missingFields } });
+  }
+
+  doctor.status = APPROVAL_STATUS.PENDING;
+  doctor.rejectionReason = undefined;
+  doctor.submittedForApprovalAt = new Date();
+  await doctor.save();
+
+  return res.status(200).json({ success: true, data: buildApprovalInfo(doctor) });
 });
 
 exports.updateDoctorProfile = asyncHandler(async (req, res) => {
@@ -1004,10 +1045,10 @@ exports.updateDoctorProfile = asyncHandler(async (req, res) => {
   delete updates.clinicLng;
   delete updates.clinicLocationSource;
 
-  // Process profile image: upload to Cloudinary (Standardized)
+  // Process profile image: upload to the uploads folder
   if (updates.profileImage && typeof updates.profileImage === 'string' && updates.profileImage.startsWith('data:')) {
     try {
-      console.log('📸 Processing profile image update (Standardized)...');
+      console.log('📸 Processing profile image update...');
       const base64Data = updates.profileImage.includes(',') ? updates.profileImage.split(',')[1] : updates.profileImage;
       const buffer = Buffer.from(base64Data, 'base64');
 
@@ -1027,10 +1068,10 @@ exports.updateDoctorProfile = asyncHandler(async (req, res) => {
     }
   }
 
-  // Process digital signature: upload to Cloudinary (Standardized)
+  // Process digital signature: upload to the uploads folder
   if (updates.digitalSignature && typeof updates.digitalSignature === 'string' && updates.digitalSignature.startsWith('data:')) {
     try {
-      console.log('✍️ Processing digital signature update (Standardized)...');
+      console.log('✍️ Processing digital signature update...');
       const base64Data = updates.digitalSignature.includes(',') ? updates.digitalSignature.split(',')[1] : updates.digitalSignature;
       const buffer = Buffer.from(base64Data, 'base64');
 
@@ -1054,11 +1095,11 @@ exports.updateDoctorProfile = asyncHandler(async (req, res) => {
     }
   }
 
-  // Process clinic images: upload to Cloudinary (Standardized)
+  // Process clinic images: upload to the uploads folder
   const { clinicImages } = req.body;
   if (clinicImages && Array.isArray(clinicImages) && clinicImages.length > 0) {
     try {
-      console.log(`📸 Processing ${clinicImages.length} clinic images for update (Standardized)...`);
+      console.log(`📸 Processing ${clinicImages.length} clinic images for update...`);
       let processedClinicImages = [];
 
       for (const img of clinicImages.slice(0, 5)) { // Max 5 images
@@ -1088,7 +1129,7 @@ exports.updateDoctorProfile = asyncHandler(async (req, res) => {
         }
       }
 
-      console.log(`✅ Uploaded ${processedClinicImages.length} clinic images to Cloudinary`);
+      console.log(`✅ Uploaded ${processedClinicImages.length} clinic images to the uploads folder`);
 
       if (processedClinicImages.length > 0) {
         updates.clinicDetails = updates.clinicDetails || {};
@@ -1099,12 +1140,12 @@ exports.updateDoctorProfile = asyncHandler(async (req, res) => {
     }
   }
 
-  // Process documents: upload to Cloudinary
-  // Process documents: upload to Cloudinary (Standardized)
+  // Process documents: upload to the uploads folder
+  // Process documents: upload to the uploads folder
   const { documents } = req.body;
   if (documents && Array.isArray(documents) && documents.length > 0) {
     try {
-      console.log(`📄 Processing ${documents.length} documents for update (Standardized)...`);
+      console.log(`📄 Processing ${documents.length} documents for update...`);
       let processedDocuments = [];
 
       for (const doc of documents) {

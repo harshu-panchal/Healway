@@ -10,6 +10,9 @@ router.post('/city', protect(ROLES.ADMIN), addCity);
 router.delete('/state/:id', protect(ROLES.ADMIN), require('../../controllers/admin-controllers/adminLocationController').deleteState);
 router.delete('/city/:id', protect(ROLES.ADMIN), require('../../controllers/admin-controllers/adminLocationController').deleteCity);
 
+router.patch('/state/:id', protect(ROLES.ADMIN), require('../../controllers/admin-controllers/adminLocationController').updateState);
+router.patch('/city/:id', protect(ROLES.ADMIN), require('../../controllers/admin-controllers/adminLocationController').updateCity);
+
 // Publicly readable endpoints (for signup)
 router.get('/state', getStates);
 router.get('/city/:stateId', getCitiesByState);

@@ -287,6 +287,8 @@ const doctorSchema = new mongoose.Schema(
       enum: Object.values(APPROVAL_STATUS),
       default: APPROVAL_STATUS.PENDING,
     },
+    // Set when the provider sends a completed profile to the admin
+    submittedForApprovalAt: { type: Date },
     isActive: {
       type: Boolean,
       default: true,

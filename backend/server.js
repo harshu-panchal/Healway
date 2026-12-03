@@ -13,6 +13,7 @@ const connectDB = require("./config/db");
 const { createCorsOriginChecker } = require("./config/cors");
 const { limiter: rateLimiter } = require("./middleware/rateLimiter");
 const { initializeSocket } = require("./config/socket");
+const { UPLOAD_ROOT } = require("./services/fileUploadService");
 
 const app = express();
 app.set("trust proxy", 1); // Trust first proxy (required for rate limiter behind proxy)
@@ -73,10 +74,11 @@ app.use(
 app.use(express.json({ limit: "10mb" })); // Parse JSON bodies with size limit
 app.use(express.urlencoded({ extended: true, limit: "10mb" })); // Parse URL-encoded bodies with size limit
 app.use(cookieParser()); // Parse cookies
-app.use(rateLimiter); // General rate limiting
 
-// Note: File uploads are now served from Cloudinary CDN.
-// The /uploads static middleware has been removed.
+// Serve uploaded files from backend/uploads (before the API rate limiter)
+app.use("/uploads", express.static(UPLOAD_ROOT, { maxAge: "7d", index: false }));
+
+app.use(rateLimiter); // General rate limiting
 
 // Connect to database
 connectDB();

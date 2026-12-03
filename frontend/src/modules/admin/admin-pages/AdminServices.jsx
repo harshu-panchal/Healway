@@ -1,3 +1,6 @@
+import Pagination from '../../../components/Pagination'
+import { usePagination } from '../../../utils/usePagination'
+import { confirmDialog } from '../../../utils/dialog'
 import React, { useState, useEffect } from 'react'
 import {
     IoAddOutline,
@@ -73,7 +76,7 @@ const AdminServices = () => {
     }
 
     const handleDelete = async (id) => {
-        if (!window.confirm('Are you sure you want to delete this service?')) return
+        if (!(await confirmDialog({ title: 'Delete service', message: 'Are you sure you want to delete this service?', confirmText: 'Delete', danger: true }))) return
         try {
             await adminService.deleteService(id)
             toast.success('Service deleted successfully')
@@ -123,6 +126,7 @@ const AdminServices = () => {
     const filteredServices = services.filter(s =>
         s.name.toLowerCase().includes(searchQuery.trim().toLowerCase())
     )
+    const paged = usePagination(filteredServices, 10, searchQuery)
 
     if (loading && services.length === 0) return <PageLoader />
 
@@ -171,7 +175,7 @@ const AdminServices = () => {
                             </tr>
                         </thead>
                         <tbody className="divide-y divide-slate-100">
-                            {filteredServices.map((service) => (
+                            {paged.items.map((service) => (
                                 <tr key={service._id} className="hover:bg-slate-50 transition-colors group">
                                     <td className="px-6 py-4">
                                         <div className="flex items-center gap-3">
@@ -221,6 +225,10 @@ const AdminServices = () => {
                 </div>
             </div>
 
+            <div className="mt-4">
+                <Pagination {...paged.pager} />
+            </div>
+
             {filteredServices.length === 0 && (
                 <div className="py-20 text-center text-slate-500 bg-white rounded-2xl border border-dashed border-slate-200 mt-6">
                     <IoMedicalOutline className="text-5xl mx-auto mb-4 text-slate-200" />
@@ -251,7 +259,7 @@ const AdminServices = () => {
                                     value={formData.name}
                                     onChange={(e) => setFormData({ ...formData, name: e.target.value })}
                                     className="w-full px-4 py-2.5 rounded-xl border border-slate-200 focus:ring-2 focus:ring-primary/20 focus:border-primary transition-all outline-none"
-                                    placeholder="e.g. Online Consultation, Home Visit"
+                                    placeholder="e.g. Root Canal, Teeth Cleaning"
                                 />
                             </div>
                             <div>

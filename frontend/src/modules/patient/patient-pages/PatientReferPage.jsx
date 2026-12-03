@@ -1,38 +1,86 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { IoArrowBackOutline, IoLocationOutline, IoShieldCheckmarkOutline } from 'react-icons/io5'
-import { createReferral, getDoctorById, uploadVoiceNote } from '../patient-services/patientService'
+import { createReferral, getDoctorById, getReferralById, updateReferral, uploadVoiceNote } from '../patient-services/patientService'
 import { getProviderTypeLabel } from '../../../utils/providerTypes'
 import VoiceRecorder from '../patient-components/VoiceRecorder'
 import { Avatar } from '../../../components/shell/AppShell'
 import { Card, Field, fieldClass } from '../../../components/ui'
+import { canBookDoctor } from '../patient-utils/doctorAccess'
+import { blobToDataUrl, clearDraft, dataUrlToBlob, readDraft, writeDraft } from '../patient-utils/referDraft'
+import { buildSchedule } from '../../../utils/opdSchedule'
 import PageLoader from '../../../components/PageLoader'
 import { useToast } from '../../../contexts/ToastContext'
 
 const cleanName = (v) => v.replace(/[^a-zA-Z\s.]/g, '').slice(0, 100)
 
 const PatientReferPage = () => {
-  const { id } = useParams()
+  const { id, referralId } = useParams()
+  const isEdit = Boolean(referralId)
   const navigate = useNavigate()
   const toast = useToast()
   const [provider, setProvider] = useState(null)
   const [loading, setLoading] = useState(true)
-  const [forSelf, setForSelf] = useState(false)
-  const [form, setForm] = useState({ name: '', age: '', gender: '', mobile: '', clinicalNote: '' })
-  const [voiceBlob, setVoiceBlob] = useState(null)
+  const draftId = referralId || id
+  const [draft] = useState(() => readDraft(draftId))
+  const [forSelf, setForSelf] = useState(draft?.forSelf || false)
+  const [form, setForm] = useState(draft?.form || { name: '', age: '', gender: '', mobile: '', clinicalNote: '' })
+  const [voiceBlob, setVoiceBlob] = useState(() => (draft?.voice ? dataUrlToBlob(draft.voice) : null))
+  const [restoredVoice] = useState(voiceBlob)
+  const voiceData = useRef(draft?.voice || '')
+  const dirty = useRef(Boolean(draft))
   const [submitting, setSubmitting] = useState(false)
+  const [existingVoice, setExistingVoice] = useState('')
+  const [removedVoice, setRemovedVoice] = useState(draft?.removedVoice || false)
+
+  // Save what has been typed, so a refresh does not lose it
+  useEffect(() => {
+    if (dirty.current) writeDraft(draftId, { forSelf, form, removedVoice, voice: voiceData.current })
+  }, [draftId, forSelf, form, removedVoice, voiceBlob])
+
+  const changeVoice = async (blob) => {
+    dirty.current = true
+    voiceData.current = blob ? await blobToDataUrl(blob) : ''
+    setVoiceBlob(blob)
+  }
 
   useEffect(() => {
     let active = true
-    getDoctorById(id)
-      .then((d) => active && setProvider(d?.doctor || null))
+    const load = async () => {
+      let providerId = id
+      if (referralId) {
+        const referral = await getReferralById(referralId)
+        if (!active) return
+        if (referral.status !== 'pending') {
+          toast.error('Only pending referrals can be modified.')
+          navigate('/patient/referrals', { replace: true })
+          return
+        }
+        const patient = referral.patient || {}
+        const saved = readDraft(referralId)
+        setForSelf(saved ? saved.forSelf : Boolean(referral.forSelf))
+        setForm(saved?.form || {
+          name: referral.forSelf ? '' : patient.name || '',
+          age: patient.age != null ? String(patient.age) : '',
+          gender: patient.gender || '',
+          mobile: referral.forSelf ? '' : patient.mobile || '',
+          clinicalNote: referral.clinicalNote || '',
+        })
+        setExistingVoice(referral.voiceNoteUrl || '')
+        providerId = referral.providerId?._id
+      }
+      const data = await getDoctorById(providerId)
+      if (active) setProvider(data?.doctor || null)
+    }
+    load()
       .catch((e) => toast.error(e.message || 'Could not load provider'))
       .finally(() => active && setLoading(false))
     return () => { active = false }
-  }, [id, toast])
+  }, [id, referralId, navigate, toast])
 
   const set = (field, transform) => (e) => {
     const value = transform ? transform(e.target.value) : e.target.value
+    dirty.current = true
     setForm((p) => ({ ...p, [field]: value }))
   }
 
@@ -50,7 +98,14 @@ const PatientReferPage = () => {
   const fullName = [provider.firstName, provider.lastName].filter(Boolean).join(' ')
   const providerName = isConsultant ? `Dr. ${fullName}` : fullName
   const clinic = provider.clinicDetails
-  const place = [clinic?.name, clinic?.address?.city].filter(Boolean).join(', ')
+  const address = clinic?.address || {}
+  const addressText = [address.line1, address.line2, address.city, address.state, address.postalCode].filter(Boolean).join(', ')
+  const fee = Number(provider.fees?.inPerson?.final ?? provider.consultationFee) || 0
+  const followUpFee = Number(provider.fees?.followUp ?? provider.fees?.followup) || 0
+  const schedule = isConsultant ? buildSchedule(provider.availabilitySlots) : []
+  // An existing referral can be corrected even if the provider has stopped taking new ones
+  const blocked = !isEdit && !canBookDoctor(provider)
+  const submitLabel = isEdit ? 'Save changes' : 'Send referral'
 
   const submit = async (e) => {
     e.preventDefault()
@@ -65,17 +120,23 @@ const PatientReferPage = () => {
     try {
       let voiceNoteUrl
       if (voiceBlob) voiceNoteUrl = await uploadVoiceNote(voiceBlob)
-      await createReferral({
-        providerId: provider._id,
+      const details = {
         forSelf,
         patient: forSelf ? {} : { name: form.name.trim(), age: Number(form.age), gender: form.gender, mobile: form.mobile },
         clinicalNote: form.clinicalNote.trim(),
-        voiceNoteUrl,
-      })
-      toast.success('Referral sent successfully.')
+      }
+      if (isEdit) {
+        await updateReferral(referralId, { ...details, voiceNoteUrl: voiceNoteUrl ?? (removedVoice ? '' : undefined) })
+        toast.success('Referral updated.')
+      } else {
+        await createReferral({ ...details, providerId: provider._id, voiceNoteUrl })
+        toast.success('Referral sent successfully.')
+      }
+      dirty.current = false
+      clearDraft(draftId)
       navigate('/patient/referrals')
     } catch (error) {
-      toast.error(error.message || 'Could not send the referral.')
+      toast.error(error.message || 'Could not save the referral.')
       setSubmitting(false)
     }
   }
@@ -85,7 +146,7 @@ const PatientReferPage = () => {
       <button type="button" onClick={() => navigate(-1)} className="mb-4 inline-flex items-center gap-1.5 text-sm font-semibold text-slate-600 hover:text-primary">
         <IoArrowBackOutline /> Back
       </button>
-      <h1 className="text-2xl font-bold tracking-tight text-secondary sm:text-3xl">Refer a patient</h1>
+      <h1 className="text-2xl font-bold tracking-tight text-secondary sm:text-3xl">{isEdit ? 'Modify referral' : 'Refer a patient'}</h1>
       <p className="mb-6 mt-1 text-sm text-slate-500">Share the patient’s details so {providerName} can see them.</p>
 
       <div className="grid gap-6 lg:grid-cols-3 lg:gap-8">
@@ -100,7 +161,45 @@ const PatientReferPage = () => {
                 <p className="truncate text-sm text-slate-500">{isConsultant ? provider.specialization : getProviderTypeLabel(provider.providerType)}</p>
               </div>
             </div>
-            {place && <p className="mt-3 flex items-start gap-2 text-sm text-slate-600"><IoLocationOutline className="mt-0.5 h-4 w-4 shrink-0 text-primary" /> {place}</p>}
+            {(provider.qualification || provider.experienceYears > 0) && (
+              <p className="mt-3 text-sm text-slate-600">{[provider.qualification, provider.experienceYears > 0 && `${provider.experienceYears} years experience`].filter(Boolean).join(' · ')}</p>
+            )}
+
+            <div className="mt-3 flex items-start gap-2 text-sm text-slate-600">
+              <IoLocationOutline className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
+              <div className="min-w-0 break-words">
+                {clinic?.name && <p className="font-semibold text-slate-800">{clinic.name}</p>}
+                <p>{addressText || 'Address not provided'}</p>
+              </div>
+            </div>
+
+            {isConsultant && (
+              <dl className="mt-3 space-y-1.5 rounded-xl border border-slate-200 p-3 text-sm">
+                <div className="flex justify-between gap-3">
+                  <dt className="text-slate-500">OPD consultation fee</dt>
+                  <dd className="font-bold text-slate-900">{fee > 0 ? `₹${fee}` : 'Not provided'}</dd>
+                </div>
+                {followUpFee > 0 && (
+                  <div className="flex justify-between gap-3">
+                    <dt className="text-slate-500">Follow-up fee</dt>
+                    <dd className="font-bold text-slate-900">₹{followUpFee}</dd>
+                  </div>
+                )}
+              </dl>
+            )}
+
+            {schedule.length > 0 && (
+              <div className="mt-3 space-y-1.5 text-xs">
+                <p className="font-semibold uppercase tracking-wide text-slate-400">OPD timings</p>
+                {schedule.map((row) => (
+                  <div key={row.from} className="flex justify-between gap-3">
+                    <span className="text-slate-500">{row.from === row.to ? row.from.slice(0, 3) : `${row.from.slice(0, 3)} – ${row.to.slice(0, 3)}`}</span>
+                    <span className="text-right font-semibold text-slate-800">{[row.morning, row.evening].filter(Boolean).join(', ') || 'Closed'}</span>
+                  </div>
+                ))}
+              </div>
+            )}
+
             <p className="mt-3 flex items-center gap-1.5 text-xs font-semibold text-primary-dark"><IoShieldCheckmarkOutline /> Verified provider</p>
             <p className="mt-4 hidden rounded-xl bg-slate-50 p-3 text-xs leading-relaxed text-slate-500 lg:block">
               There is no appointment or payment here. The provider receives your referral and updates its status when the patient visits.
@@ -119,7 +218,7 @@ const PatientReferPage = () => {
                   type="button"
                   role="tab"
                   aria-selected={forSelf === o.v}
-                  onClick={() => setForSelf(o.v)}
+                  onClick={() => { dirty.current = true; setForSelf(o.v) }}
                   className={`rounded-lg py-2.5 text-sm font-semibold transition ${forSelf === o.v ? 'bg-white text-secondary shadow ring-1 ring-slate-200' : 'text-slate-500 hover:text-slate-700'}`}
                 >
                   {o.label}
@@ -161,28 +260,35 @@ const PatientReferPage = () => {
               <textarea
                 className={`${fieldClass} min-h-[120px] resize-y`}
                 value={form.clinicalNote}
-                onChange={(e) => setForm((p) => ({ ...p, clinicalNote: e.target.value.slice(0, 2000) }))}
+                onChange={set('clinicalNote', (v) => v.slice(0, 2000))}
                 placeholder="Symptoms, history, investigations, reason for referral…"
               />
             </Field>
-            <div className="mt-5"><VoiceRecorder onChange={setVoiceBlob} /></div>
+            {existingVoice && !removedVoice && !voiceBlob && (
+              <div className="mt-5">
+                <p className="mb-1 text-sm font-semibold text-slate-700">Current voice note</p>
+                <audio controls src={existingVoice} className="h-10 w-full" />
+                <button type="button" onClick={() => { dirty.current = true; setRemovedVoice(true) }} className="mt-1 text-xs font-semibold text-red-600 hover:underline">Remove voice note</button>
+              </div>
+            )}
+            <div className="mt-5"><VoiceRecorder onChange={changeVoice} initialBlob={restoredVoice} /></div>
           </Card>
 
           {/* Desktop actions */}
           <div className="hidden items-center justify-end gap-3 lg:flex">
-            <button type="button" onClick={() => navigate(-1)} className="rounded-xl border border-slate-200 bg-white px-6 py-3 text-sm font-semibold text-slate-700 hover:border-primary">Cancel</button>
-            <button type="submit" disabled={submitting || !provider.canRefer} className="rounded-xl bg-primary px-8 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-primary-dark disabled:opacity-60">
-              {submitting ? 'Sending…' : 'Send referral'}
+            <button type="button" onClick={() => { dirty.current = false; clearDraft(draftId); navigate(-1) }} className="rounded-xl border border-slate-200 bg-white px-6 py-3 text-sm font-semibold text-slate-700 hover:border-primary">Cancel</button>
+            <button type="submit" disabled={submitting || blocked} className="rounded-xl bg-primary px-8 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-primary-dark disabled:opacity-60">
+              {submitting ? 'Saving…' : submitLabel}
             </button>
           </div>
-          {!provider.canRefer && <p className="rounded-xl bg-amber-50 p-3 text-sm text-amber-700">{provider.referBlockReason || 'This provider cannot receive referrals right now.'}</p>}
+          {blocked && <p className="rounded-xl bg-amber-50 p-3 text-sm text-amber-700">{provider.referBlockReason || 'This provider cannot receive referrals right now.'}</p>}
         </div>
       </div>
 
       {/* Sticky submit bar (mobile) */}
       <div className="fixed inset-x-0 bottom-0 z-40 border-t border-slate-200 bg-white/95 px-4 pb-[calc(0.75rem+var(--app-safe-bottom))] pt-3 backdrop-blur lg:hidden">
-        <button type="submit" disabled={submitting || !provider.canRefer} className="h-12 w-full rounded-xl bg-primary text-base font-semibold text-white shadow-sm transition hover:bg-primary-dark disabled:opacity-60">
-          {submitting ? 'Sending…' : 'Send referral'}
+        <button type="submit" disabled={submitting || blocked} className="h-12 w-full rounded-xl bg-primary text-base font-semibold text-white shadow-sm transition hover:bg-primary-dark disabled:opacity-60">
+          {submitting ? 'Saving…' : submitLabel}
         </button>
       </div>
     </form>

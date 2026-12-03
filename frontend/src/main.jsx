@@ -1,3 +1,6 @@
+import OfflineBanner from './components/OfflineBanner.jsx'
+import DialogModal from './components/DialogModal.jsx'
+import FileViewerModal from './components/FileViewerModal.jsx'
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import './index.css'
@@ -33,6 +36,9 @@ createRoot(document.getElementById('root')).render(
     <BrandingProvider>
       <ToastProvider>
         <App />
+        <FileViewerModal />
+        <DialogModal />
+        <OfflineBanner />
       </ToastProvider>
     </BrandingProvider>
   </StrictMode>,

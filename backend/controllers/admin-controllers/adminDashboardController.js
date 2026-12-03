@@ -1,8 +1,9 @@
 const asyncHandler = require('../../middleware/asyncHandler');
-const Patient = require('../../models/Patient');
+const Patient = require('../../models/GeneralPractitioner');
 const Doctor = require('../../models/Doctor');
 const Referral = require('../../models/Referral');
 const SupportTicket = require('../../models/SupportTicket');
+const Subscription = require('../../models/Subscription');
 const { APPROVAL_STATUS, PROVIDER_TYPES } = require('../../utils/constants');
 
 const startOfToday = () => {
@@ -24,12 +25,28 @@ exports.getDashboardStats = asyncHandler(async (req, res) => {
         { $match: { status: APPROVAL_STATUS.APPROVED } },
         { $group: { _id: { $ifNull: ['$providerType', PROVIDER_TYPES.CONSULTANT_DOCTOR] }, count: { $sum: 1 } } },
       ]),
-      Doctor.countDocuments({ status: APPROVAL_STATUS.PENDING }),
+      Doctor.countDocuments({ status: APPROVAL_STATUS.PENDING, submittedForApprovalAt: { $ne: null } }),
       Referral.aggregate([{ $group: { _id: '$status', count: { $sum: 1 } } }]),
       Referral.countDocuments({ createdAt: { $gte: startOfToday() } }),
       Doctor.countDocuments({ 'subscription.expiresAt': { $gt: now } }),
       SupportTicket.countDocuments({ status: { $in: ['open', 'in_progress'] } }).catch(() => 0),
     ]);
+
+  // Money from paid plans; plans the admin activates by hand are listed apart
+  const monthStart = startOfToday();
+  monthStart.setDate(1);
+  const revenueRows = await Subscription.aggregate([
+    { $match: { status: { $ne: 'pending' } } },
+    {
+      $group: {
+        _id: '$payment.method',
+        total: { $sum: '$totalAmount' },
+        thisMonth: { $sum: { $cond: [{ $gte: ['$createdAt', monthStart] }, '$totalAmount', 0] } },
+      },
+    },
+  ]);
+  const online = revenueRows.find((r) => r._id === 'razorpay');
+  const manual = revenueRows.find((r) => r._id === 'manual');
 
   const providersByType = providerGroups.reduce((acc, g) => ({ ...acc, [g._id]: g.count }), {});
   const referralsByStatus = referralGroups.reduce((acc, g) => ({ ...acc, [g._id]: g.count }), {});
@@ -46,6 +63,7 @@ exports.getDashboardStats = asyncHandler(async (req, res) => {
       totalReferrals: Object.values(referralsByStatus).reduce((a, b) => a + b, 0),
       referralsToday,
       referralsByStatus,
+      revenue: { online: online?.total || 0, onlineThisMonth: online?.thisMonth || 0, manual: manual?.total || 0 },
     },
   });
 });
@@ -91,14 +109,17 @@ exports.getRecentActivities = asyncHandler(async (req, res) => {
 // GET /api/admin/dashboard/charts  -> referrals and sign-ups for the last 14 days
 exports.getChartData = asyncHandler(async (req, res) => {
   const days = 14;
-  const since = new Date();
-  since.setHours(0, 0, 0, 0);
-  since.setDate(since.getDate() - (days - 1));
+  // Days are counted in India time
+  const offset = 330 * 60 * 1000;
+  const dayMs = 24 * 60 * 60 * 1000;
+  const today = Math.floor((Date.now() + offset) / dayMs) * dayMs;
+  const first = today - (days - 1) * dayMs;
+  const since = new Date(first - offset);
 
   const bucket = (Model) =>
     Model.aggregate([
       { $match: { createdAt: { $gte: since } } },
-      { $group: { _id: { $dateToString: { format: '%Y-%m-%d', date: '$createdAt' } }, count: { $sum: 1 } } },
+      { $group: { _id: { $dateToString: { format: '%Y-%m-%d', date: '$createdAt', timezone: '+05:30' } }, count: { $sum: 1 } } },
     ]);
 
   const [referrals, providers, gps] = await Promise.all([bucket(Referral), bucket(Doctor), bucket(Patient)]);
@@ -109,9 +130,7 @@ exports.getChartData = asyncHandler(async (req, res) => {
 
   const series = [];
   for (let i = 0; i < days; i += 1) {
-    const d = new Date(since);
-    d.setDate(since.getDate() + i);
-    const key = d.toISOString().slice(0, 10);
+    const key = new Date(first + i * dayMs).toISOString().slice(0, 10);
     series.push({ date: key, referrals: r[key] || 0, providers: p[key] || 0, gps: g[key] || 0 });
   }
 

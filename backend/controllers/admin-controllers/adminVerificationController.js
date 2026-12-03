@@ -18,7 +18,7 @@ exports.getPendingVerifications = asyncHandler(async (req, res) => {
   const verifications = [];
 
   if (!type || type === 'doctor') {
-    const doctors = await Doctor.find({ status: APPROVAL_STATUS.PENDING })
+    const doctors = await Doctor.find({ status: APPROVAL_STATUS.PENDING, submittedForApprovalAt: { $ne: null } })
       .select('firstName lastName email phone specialization licenseNumber documents createdAt')
       .sort({ createdAt: -1 })
       .skip(type === 'doctor' ? skip : 0)

@@ -17,6 +17,8 @@ const ACCESS_EXPIRE = process.env.JWT_EXPIRE || '7d';
 const REFRESH_EXPIRE = process.env.JWT_REFRESH_EXPIRE || '30d';
 
 // JWT signing options for better security
+const APP_REFRESH_EXPIRE = process.env.JWT_APP_REFRESH_EXPIRE || '365d';
+
 const jwtOptions = {
   issuer: 'refnex-api',
   algorithm: 'HS256',
@@ -79,7 +81,8 @@ const createRefreshToken = (payload, jti = null) => {
     REFRESH_SECRET,
     {
       ...jwtOptions,
-      expiresIn: REFRESH_EXPIRE,
+      // Doctors stay signed in until they sign out; each refresh restarts this period
+      expiresIn: ['patient', 'doctor'].includes(payload.role) ? APP_REFRESH_EXPIRE : REFRESH_EXPIRE,
     }
   );
 };

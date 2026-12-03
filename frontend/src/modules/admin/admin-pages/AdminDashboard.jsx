@@ -1,47 +1,33 @@
 import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
+import { IoAlertCircleOutline, IoCalendarOutline, IoCashOutline, IoWalletOutline, IoCheckmarkCircleOutline, IoPricetagOutline, IoTimeOutline, IoDocumentTextOutline, IoHelpBuoyOutline, IoMedkitOutline, IoPeopleOutline, IoPersonAddOutline, IoRibbonOutline, IoShieldCheckmarkOutline } from 'react-icons/io5'
+import { ReferralArea, SignupBars, StatusDonut } from '../admin-components/DashboardCharts'
+import StatCard from '../admin-components/StatCard'
 import { getDashboardStats, getDashboardChartData, getRecentActivities } from '../admin-services/adminService'
 import { REFERRAL_STATUS_META, formatReferralDate } from '../../../utils/referralStatus'
 import { getProviderTypeLabel } from '../../../utils/providerTypes'
+import { formatINR } from '../../../utils/subscriptionPricing'
+import { TbStethoscope } from 'react-icons/tb'
 import PageLoader from '../../../components/PageLoader'
 import { useToast } from '../../../contexts/ToastContext'
 
-const StatCard = ({ label, value, hint, onClick, tone = 'primary' }) => {
-  const tones = {
-    primary: 'from-primary/10 to-white border-primary/20 text-primary-dark',
-    secondary: 'from-secondary/10 to-white border-secondary/20 text-secondary',
-    amber: 'from-amber-50 to-white border-amber-200 text-amber-700',
-    slate: 'from-slate-100 to-white border-slate-200 text-slate-700',
-  }
-  return (
-    <button onClick={onClick} className={`rounded-2xl border bg-gradient-to-br p-4 text-left transition hover:shadow-md ${tones[tone]} ${onClick ? '' : 'cursor-default'}`}>
-      <p className="text-xs font-semibold uppercase tracking-wide opacity-80">{label}</p>
-      <p className="mt-1 text-3xl font-extrabold">{value ?? 0}</p>
-      {hint && <p className="mt-0.5 text-xs opacity-70">{hint}</p>}
-    </button>
-  )
+const STATUS_COLORS = { pending: '#F59E0B', accepted: '#3B82F6', visited: '#8B5CF6', completed: '#10B981', cancelled: '#EF4444' }
+
+const ACTIVITY_ICONS = {
+  referral: { Icon: IoDocumentTextOutline, tone: 'bg-primary/10 text-primary' },
+  provider: { Icon: IoMedkitOutline, tone: 'bg-secondary/10 text-secondary' },
+  gp: { Icon: IoPersonAddOutline, tone: 'bg-amber-100 text-amber-700' },
 }
 
-// 14-day referral bars. One series, so a single brand color is enough.
-const ReferralBars = ({ series }) => {
-  const max = Math.max(1, ...series.map((d) => d.referrals))
-  return (
-    <figure>
-      <div className="flex h-40 items-end gap-1.5" role="img" aria-label="Referrals created per day over the last 14 days">
-        {series.map((d) => (
-          <div key={d.date} className="group flex h-full flex-1 flex-col justify-end" title={`${d.date}: ${d.referrals} referral${d.referrals === 1 ? '' : 's'}`}>
-            <div className="w-full rounded-t bg-primary transition group-hover:bg-primary-dark" style={{ height: `${(d.referrals / max) * 100}%`, minHeight: d.referrals ? 4 : 2, opacity: d.referrals ? 1 : 0.25 }} />
-          </div>
-        ))}
-      </div>
-      <div className="mt-1 flex justify-between text-[10px] text-slate-400">
-        <span>{series[0]?.date.slice(5)}</span>
-        <span>{series[series.length - 1]?.date.slice(5)}</span>
-      </div>
-      <figcaption className="sr-only">Peak {max} referrals in a day</figcaption>
-    </figure>
-  )
-}
+const Panel = ({ title, subtitle, className = '', children }) => (
+  <section className={`rounded-2xl border border-slate-200 bg-white p-5 shadow-sm ${className}`}>
+    <h2 className="text-base font-bold text-secondary">{title}</h2>
+    <p className="mb-4 text-xs text-slate-400">{subtitle}</p>
+    {children}
+  </section>
+)
+
+const Empty = () => <p className="py-10 text-center text-sm text-slate-400">No data yet</p>
 
 const AdminDashboard = () => {
   const navigate = useNavigate()
@@ -69,69 +55,86 @@ const AdminDashboard = () => {
 
   const types = Object.entries(stats.providersByType || {})
 
+  const segments = Object.keys(REFERRAL_STATUS_META).map((key) => ({
+    key,
+    label: REFERRAL_STATUS_META[key].label,
+    value: stats.referralsByStatus?.[key] || 0,
+    color: STATUS_COLORS[key],
+  }))
+  const recentReferrals = series.reduce((sum, d) => sum + d.referrals, 0)
+
   return (
-    <div className="mx-auto max-w-6xl space-y-6 pb-8">
-      <div>
-        <h1 className="text-2xl font-bold text-secondary">Overview</h1>
-        <p className="text-sm text-slate-500">Referrals, providers and subscriptions at a glance.</p>
+    <div className="mx-auto max-w-6xl space-y-5 pb-8">
+      <div className="overflow-hidden rounded-3xl bg-gradient-to-r from-secondary-dark via-secondary to-primary p-6 text-white shadow-lg">
+        <p className="text-sm text-white/70">{new Date().toLocaleDateString('en-IN', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}</p>
+        <h1 className="mt-1 text-2xl font-bold">Overview</h1>
+        <p className="mt-1 text-sm text-white/80">Referrals, providers and subscriptions at a glance.</p>
       </div>
 
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <StatCard label="Referrals" value={stats.totalReferrals} hint={`${stats.referralsToday} today`} tone="primary" />
-        <StatCard label="General Practitioners" value={stats.totalGPs} onClick={() => navigate('/admin/users')} tone="secondary" />
-        <StatCard label="Providers" value={stats.totalProviders} onClick={() => navigate('/admin/doctors')} tone="secondary" />
-        <StatCard label="Active plans" value={stats.activeSubscriptions} onClick={() => navigate('/admin/subscriptions')} tone="primary" />
-        <StatCard label="Pending verification" value={stats.pendingVerifications} onClick={() => navigate('/admin/verification')} tone="amber" />
-        <StatCard label="Open support tickets" value={stats.openTickets} onClick={() => navigate('/admin/support')} tone="slate" />
+      <div className="grid gap-x-5 gap-y-9 pt-5 sm:grid-cols-2 xl:grid-cols-4">
+        <StatCard label="Verification" value={stats.pendingVerifications} hint="Waiting for review" hintIcon={IoAlertCircleOutline} icon={IoShieldCheckmarkOutline} tone="red" onClick={() => navigate('/admin/verification')} />
+        <StatCard label="Consultant Doctors" value={stats.totalProviders} hint="Approved doctors and centres" hintIcon={IoCheckmarkCircleOutline} icon={TbStethoscope} tone="cyan" onClick={() => navigate('/admin/doctors')} />
+        <StatCard label="Referring Doctors" value={stats.totalGPs} hint="Active accounts" hintIcon={IoPersonAddOutline} icon={IoPeopleOutline} tone="green" onClick={() => navigate('/admin/users')} />
+        <StatCard label="Referrals" value={stats.totalReferrals} hint={`${stats.referralsToday} today`} hintIcon={IoCalendarOutline} icon={IoDocumentTextOutline} tone="orange" onClick={() => navigate('/admin/referrals')} />
+        <StatCard label="Subscriptions" value={stats.activeSubscriptions} hint="Active plans" hintIcon={IoTimeOutline} icon={IoRibbonOutline} tone="purple" onClick={() => navigate('/admin/subscriptions')} />
+        <StatCard label="Total Revenue" value={formatINR(stats.revenue?.online || 0)} hint={`Online. Manual activations: ${formatINR(stats.revenue?.manual || 0)}`} hintIcon={IoPricetagOutline} icon={IoWalletOutline} tone="green" onClick={() => navigate('/admin/subscriptions')} />
+        <StatCard label="Revenue This Month" value={formatINR(stats.revenue?.onlineThisMonth || 0)} hint="Online payments" hintIcon={IoCalendarOutline} icon={IoCashOutline} tone="cyan" onClick={() => navigate('/admin/subscriptions')} />
+        <StatCard label="Support" value={stats.openTickets} hint="Open tickets" hintIcon={IoPricetagOutline} icon={IoHelpBuoyOutline} tone="navy" onClick={() => navigate('/admin/support')} />
       </div>
 
-      <div className="grid gap-4 lg:grid-cols-3">
-        <section className="rounded-2xl border border-slate-200 bg-white p-5 lg:col-span-2">
-          <h2 className="mb-3 text-base font-bold text-secondary">Referrals, last 14 days</h2>
-          {series.length ? <ReferralBars series={series} /> : <p className="py-10 text-center text-sm text-slate-400">No data yet</p>}
-        </section>
+      <div className="grid gap-5 lg:grid-cols-3">
+        <Panel title="Referral trend" subtitle={`${recentReferrals} referrals in the last 14 days`} className="lg:col-span-2">
+          {series.length ? <ReferralArea series={series} /> : <Empty />}
+        </Panel>
+        <Panel title="Referral status" subtitle="All referrals">
+          <StatusDonut segments={segments} />
+        </Panel>
+      </div>
 
-        <section className="rounded-2xl border border-slate-200 bg-white p-5">
-          <h2 className="mb-3 text-base font-bold text-secondary">Referral status</h2>
-          <div className="space-y-2">
-            {Object.keys(REFERRAL_STATUS_META).map((s) => (
-              <div key={s} className="flex items-center justify-between text-sm">
-                <span className={`rounded-full border px-2.5 py-0.5 text-xs font-semibold ${REFERRAL_STATUS_META[s].className}`}>{REFERRAL_STATUS_META[s].label}</span>
-                <span className="font-bold text-slate-800">{stats.referralsByStatus?.[s] || 0}</span>
-              </div>
-            ))}
-          </div>
-          <h2 className="mb-2 mt-5 text-base font-bold text-secondary">Approved providers</h2>
-          {types.length === 0 ? (
-            <p className="text-sm text-slate-400">None yet</p>
-          ) : (
-            <div className="space-y-1.5 text-sm">
-              {types.map(([t, n]) => (
-                <div key={t} className="flex justify-between"><span className="text-slate-600">{getProviderTypeLabel(t)}</span><span className="font-bold text-slate-800">{n}</span></div>
+      <div className="grid gap-5 lg:grid-cols-3">
+        <Panel title="New sign-ups" subtitle="Last 14 days" className="lg:col-span-2">
+          {series.length ? <SignupBars series={series} /> : <Empty />}
+        </Panel>
+        <Panel title="Approved providers" subtitle="By type">
+          {types.length === 0 ? <Empty /> : (
+            <ul className="space-y-4 text-sm">
+              {types.map(([type, count]) => (
+                <li key={type}>
+                  <div className="mb-1.5 flex justify-between gap-3">
+                    <span className="truncate text-slate-600">{getProviderTypeLabel(type)}</span>
+                    <span className="font-bold text-slate-800">{count}</span>
+                  </div>
+                  <div className="h-2 rounded-full bg-slate-100">
+                    <div className="h-2 rounded-full bg-primary" style={{ width: `${(count / (stats.totalProviders || 1)) * 100}%` }} />
+                  </div>
+                </li>
               ))}
-            </div>
+            </ul>
           )}
-        </section>
+        </Panel>
       </div>
 
-      <section className="rounded-2xl border border-slate-200 bg-white p-5">
-        <h2 className="mb-3 text-base font-bold text-secondary">Recent activity</h2>
-        {activities.length === 0 ? (
-          <p className="py-6 text-center text-sm text-slate-400">No activity yet</p>
-        ) : (
-          <ul className="divide-y divide-slate-100">
-            {activities.map((a, i) => (
-              <li key={`${a.type}-${i}`} className="flex items-center justify-between gap-3 py-2.5 text-sm">
-                <div className="min-w-0">
-                  <p className="truncate font-semibold text-slate-800">{a.title}</p>
-                  <p className="truncate text-xs text-slate-500">{a.description}</p>
-                </div>
-                <span className="shrink-0 text-xs text-slate-400">{formatReferralDate(a.createdAt)}</span>
-              </li>
-            ))}
+      <Panel title="Recent activity" subtitle="Latest referrals and registrations">
+        {activities.length === 0 ? <Empty /> : (
+          <ul className="grid gap-x-8 md:grid-cols-2">
+            {activities.map((a, i) => {
+              const { Icon: ActivityIcon, tone } = ACTIVITY_ICONS[a.type] || ACTIVITY_ICONS.referral
+              return (
+                <li key={`${a.type}-${i}`} className="flex items-center gap-3 border-b border-slate-100 py-3 text-sm">
+                  <span className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full ${tone}`}>
+                    <ActivityIcon className="h-4 w-4" aria-hidden="true" />
+                  </span>
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate font-semibold text-slate-800">{a.title}</p>
+                    <p className="truncate text-xs text-slate-500">{a.description}</p>
+                  </div>
+                  <span className="shrink-0 text-xs text-slate-400">{formatReferralDate(a.createdAt)}</span>
+                </li>
+              )
+            })}
           </ul>
         )}
-      </section>
+      </Panel>
     </div>
   )
 }

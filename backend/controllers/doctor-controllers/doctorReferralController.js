@@ -3,7 +3,7 @@ const Referral = require('../../models/Referral');
 const { REFERRAL_STATUS, REFERRAL_TRANSITIONS } = Referral;
 const { createNotification } = require('../../services/notificationService');
 
-const REFERRER_SELECT = 'firstName lastName phone degree profession';
+const REFERRER_SELECT = 'registeringAs firstName lastName phone degree profession';
 const fullName = (u) => [u?.firstName, u?.lastName].filter(Boolean).join(' ').trim();
 
 const STATUS_COPY = {
@@ -29,7 +29,7 @@ exports.getReferrals = asyncHandler(async (req, res) => {
   ]);
 
   // Attach referrer (GP) details
-  const Patient = require('../../models/Patient');
+  const Patient = require('../../models/GeneralPractitioner');
   const referrerIds = [...new Set(items.map((r) => String(r.referrerId)))];
   const referrers = await Patient.find({ _id: { $in: referrerIds } }).select(REFERRER_SELECT).lean();
   const byId = Object.fromEntries(referrers.map((p) => [String(p._id), p]));
@@ -52,7 +52,7 @@ exports.getReferrals = asyncHandler(async (req, res) => {
 exports.getReferralById = asyncHandler(async (req, res) => {
   const referral = await Referral.findOne({ _id: req.params.id, providerId: req.user._id }).lean();
   if (!referral) return res.status(404).json({ success: false, message: 'Referral not found.' });
-  const Patient = require('../../models/Patient');
+  const Patient = require('../../models/GeneralPractitioner');
   const referrer = await Patient.findById(referral.referrerId).select(REFERRER_SELECT).lean();
   return res.status(200).json({ success: true, data: { referral: { ...referral, referrer } } });
 });

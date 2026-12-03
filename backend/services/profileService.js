@@ -9,37 +9,11 @@ const createError = (status, message) => {
 
 /**
  * Extract file path/URL for deletion
- * @param {String} url - File URL (Cloudinary URL, '/uploads/profiles/image.jpg', etc.)
- * @returns {String|null} - URL/path suitable for deleteFile, or null if nothing to delete
+ * @param {String} url - File URL or '/uploads/...' path
+ * @returns {String|null} - Value suitable for deleteFile, or null if not stored on this server
  */
-const extractFilePathFromUrl = (url) => {
-  if (!url || typeof url !== 'string') {
-    return null;
-  }
-
-  // If it's a Cloudinary URL, return it as-is (deleteFile will extract public_id)
-  if (url.includes('cloudinary.com') || url.includes('res.cloudinary')) {
-    return url;
-  }
-
-  // If it's some other external URL, don't delete it
-  if (url.startsWith('http://') || url.startsWith('https://')) {
-    return null;
-  }
-
-  // Legacy local path (e.g., '/uploads/profiles/image.jpg')
-  // Return it, deleteFile will handle gracefully (skip with log)
-  if (url.startsWith('/uploads/')) {
-    return url.replace('/uploads/', '');
-  }
-
-  // If it already looks like a relative path, return as is
-  if (url.includes('/') && !url.startsWith('/')) {
-    return url;
-  }
-
-  return null;
-};
+const extractFilePathFromUrl = (url) =>
+  typeof url === 'string' && url.includes('/uploads/') ? url : null;
 
 /**
  * Delete old file if it exists and is different from new file

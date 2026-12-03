@@ -5,9 +5,9 @@ import { getDoctorProfile, getDoctorReferrals, getSubscriptionOverview } from '.
 import { REFERRAL_STATUS_META, formatReferralDate } from '../../../utils/referralStatus'
 import { getProviderTypeLabel, PROVIDER_TYPES } from '../../../utils/providerTypes'
 import ReferralStatusBadge from '../../../components/ReferralStatusBadge'
-import DoctorPendingApproval from '../doctor-components/DoctorPendingApproval'
 import { Card, EmptyState } from '../../../components/ui'
 import PageLoader from '../../../components/PageLoader'
+import FollowStats from '../doctor-components/FollowStats'
 
 const STAT_ORDER = ['pending', 'accepted', 'visited', 'completed']
 const STAT_DOT = { pending: 'bg-amber-500', accepted: 'bg-blue-500', visited: 'bg-indigo-500', completed: 'bg-emerald-500' }
@@ -39,8 +39,6 @@ const DoctorDashboard = () => {
   const viewOnly = plan && !plan.required
   const total = Object.values(referrals.counts).reduce((a, b) => a + b, 0)
 
-  if (doctor?.status === 'pending') return <DoctorPendingApproval doctorName={name} />
-
   return (
     <div className="space-y-6 lg:space-y-8">
       <section className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-secondary-dark via-secondary to-secondary-light p-6 text-white shadow-lg sm:p-8">
@@ -66,6 +64,8 @@ const DoctorDashboard = () => {
           )}
         </div>
       </section>
+
+      <FollowStats />
 
       {viewOnly ? (
         <EmptyState title="View-only account" text="Your account type does not receive referrals." />

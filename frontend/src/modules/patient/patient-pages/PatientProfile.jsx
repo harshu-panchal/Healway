@@ -1,15 +1,19 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import {
-  IoCameraOutline, IoCallOutline, IoCreateOutline, IoLogOutOutline, IoMailOutline, IoSchoolOutline,
+  IoCallOutline, IoCreateOutline, IoMailOutline, IoSchoolOutline,
   IoBriefcaseOutline, IoSwapHorizontalOutline,
 } from 'react-icons/io5'
-import { getPatientProfile, updatePatientProfile, uploadProfileImage, logoutPatient, clearPatientTokens } from '../patient-services/patientService'
+import ImagePicker from '../../../components/ImagePicker'
+import { getPatientProfile, updatePatientProfile, uploadProfileImage, logoutPatient, clearPatientTokens, deletePatientAccount } from '../patient-services/patientService'
 import { Avatar } from '../../../components/shell/AppShell'
+import { confirmDialog } from '../../../utils/dialog'
+import AccountActions from '../../../components/AccountActions'
 import RoleSwitcher from '../../../components/RoleSwitcher'
 import { Card, Field, PageHeader, PrimaryButton, SecondaryButton, fieldClass } from '../../../components/ui'
 import PageLoader from '../../../components/PageLoader'
 import { useToast } from '../../../contexts/ToastContext'
+import { REFERRER_TYPE_OPTIONS } from '../../../utils/providerTypes'
 
 const emptyForm = { firstName: '', lastName: '', gender: '', dateOfBirth: '', degree: '', profession: '', email: '' }
 
@@ -36,13 +40,12 @@ const Row = ({ icon: Icon, label, value }) => (
 const PatientProfile = () => {
   const navigate = useNavigate()
   const toast = useToast()
-  const fileRef = useRef(null)
   const [profile, setProfile] = useState(null)
   const [form, setForm] = useState(emptyForm)
   const [editing, setEditing] = useState(false)
   const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState(false)
-  const [uploading, setUploading] = useState(false)
+  const [, setUploading] = useState(false)
 
   const apply = (p) => { setProfile(p); setForm(toForm(p)) }
 
@@ -55,10 +58,13 @@ const PatientProfile = () => {
 
   const set = (field) => (e) => setForm((f) => ({ ...f, [field]: e.target.value }))
 
+  const isDoctor = (profile?.registeringAs || 'doctor') === 'doctor'
+  const roleLabel = isDoctor ? 'Referring Doctor' : REFERRER_TYPE_OPTIONS.find((o) => o.value === profile.registeringAs)?.label
+
   const save = async (e) => {
     e.preventDefault()
     if (form.firstName.trim().length < 2) return toast.error('First name must be at least 2 characters.')
-    if (!form.degree.trim() || !form.profession.trim()) return toast.error('Degree and profession are required.')
+    if (isDoctor && (!form.degree.trim() || !form.profession.trim())) return toast.error('Degree and profession are required.')
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(form.email.trim())) return toast.error('Enter a valid email address.')
     setSaving(true)
     try {
@@ -101,6 +107,7 @@ const PatientProfile = () => {
   }
 
   const signOut = async () => {
+    if (!(await confirmDialog({ title: 'Sign out', message: 'Do you want to log out?', confirmText: 'Yes, log out', danger: true }))) return
     try { await logoutPatient() } catch { clearPatientTokens() }
     navigate('/doctor/login?force=1', { replace: true })
   }
@@ -121,14 +128,11 @@ const PatientProfile = () => {
             <div className="px-5 pb-6 text-center">
               <div className="relative mx-auto -mt-12 h-24 w-24">
                 <Avatar name={fullName} src={profile?.profileImage} size="h-24 w-24" text="text-3xl" />
-                <button type="button" onClick={() => fileRef.current?.click()} disabled={uploading} aria-label="Change photo" className="absolute -bottom-1 -right-1 flex h-9 w-9 items-center justify-center rounded-full border-2 border-white bg-primary text-white shadow transition hover:bg-primary-dark disabled:opacity-60">
-                  <IoCameraOutline className="h-4 w-4" />
-                </button>
-                <input ref={fileRef} type="file" accept="image/*" className="hidden" onChange={onPhoto} />
               </div>
-              <h2 className="mt-3 text-xl font-bold text-secondary">{fullName ? `Dr. ${fullName}` : 'Your name'}</h2>
-              <p className="text-sm text-slate-500">{[profile?.degree, profile?.profession].filter(Boolean).join(' · ') || 'General Practitioner'}</p>
-              <span className="mt-3 inline-block rounded-full bg-primary/10 px-3 py-1 text-xs font-semibold text-primary-dark">General Practitioner</span>
+              <ImagePicker onChange={onPhoto} className="mt-3" />
+              <h2 className="mt-3 text-xl font-bold text-secondary">{fullName ? `${isDoctor ? 'Dr. ' : ''}${fullName}` : 'Your name'}</h2>
+              <p className="text-sm text-slate-500">{[profile?.degree, profile?.profession].filter(Boolean).join(' · ') || roleLabel}</p>
+              <span className="mt-3 inline-block rounded-full bg-primary/10 px-3 py-1 text-xs font-semibold text-primary-dark">{roleLabel}</span>
             </div>
           </Card>
 
@@ -136,9 +140,6 @@ const PatientProfile = () => {
             <h3 className="mb-1 text-sm font-bold uppercase tracking-wide text-slate-400">Account</h3>
             <div className="space-y-2.5 pt-2">
               <RoleSwitcher currentRole="patient" className="w-full justify-center py-2.5 text-sm" />
-              <button type="button" onClick={signOut} className="flex w-full items-center justify-center gap-2 rounded-xl border border-red-200 py-2.5 text-sm font-semibold text-red-600 transition hover:bg-red-50">
-                <IoLogOutOutline className="h-4 w-4" /> Sign out
-              </button>
             </div>
           </Card>
         </div>
@@ -168,8 +169,8 @@ const PatientProfile = () => {
               <div className="mt-4 grid gap-4 sm:grid-cols-2">
                 <Field label="First name" required><input className={fieldClass} value={form.firstName} onChange={set('firstName')} maxLength={50} /></Field>
                 <Field label="Last name"><input className={fieldClass} value={form.lastName} onChange={set('lastName')} maxLength={50} /></Field>
-                <Field label="Degree" required><input className={fieldClass} value={form.degree} onChange={set('degree')} placeholder="e.g. MBBS, BAMS" maxLength={100} /></Field>
-                <Field label="Profession" required><input className={fieldClass} value={form.profession} onChange={set('profession')} placeholder="e.g. General Practitioner" maxLength={100} /></Field>
+                <Field label="Degree" required={isDoctor}><input className={fieldClass} value={form.degree} onChange={set('degree')} placeholder="e.g. MBBS, BAMS" maxLength={100} /></Field>
+                <Field label="Profession" required={isDoctor}><input className={fieldClass} value={form.profession} onChange={set('profession')} placeholder="e.g. General Practitioner" maxLength={100} /></Field>
                 <Field label="Email" required><input type="email" className={fieldClass} value={form.email} onChange={set('email')} /></Field>
                 <Field label="Mobile" hint="Used to sign in, so it can’t be changed here."><input className={fieldClass} value={profile?.phone || ''} disabled /></Field>
                 <Field label="Gender">
@@ -187,8 +188,10 @@ const PatientProfile = () => {
         </div>
       </div>
 
+      {!editing && <AccountActions className="mt-12" onSignOut={signOut} onDelete={deletePatientAccount} />}
+
       {editing && (
-        <div className="fixed inset-x-0 bottom-0 z-40 flex gap-3 border-t border-slate-200 bg-white/95 px-4 pb-[calc(0.75rem+var(--app-safe-bottom))] pt-3 backdrop-blur lg:static lg:mt-6 lg:justify-end lg:border-0 lg:bg-transparent lg:p-0">
+        <div className="fixed inset-x-0 bottom-[calc(3.8rem+var(--app-safe-bottom))] z-30 flex gap-3 border-t border-slate-200 bg-white/95 px-4 py-3 backdrop-blur md:bottom-0 lg:static lg:mt-6 lg:justify-end lg:border-0 lg:bg-transparent lg:p-0">
           <SecondaryButton type="button" onClick={() => { setForm(toForm(profile)); setEditing(false) }} className="flex-1 lg:flex-none lg:px-8">Cancel</SecondaryButton>
           <PrimaryButton type="submit" disabled={saving} className="flex-1 lg:flex-none lg:px-8">{saving ? 'Saving…' : 'Save changes'}</PrimaryButton>
         </div>

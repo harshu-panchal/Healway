@@ -1,18 +1,9 @@
+import { confirmDialog } from '../../../utils/dialog'
 import { useState, useEffect } from 'react'
 import { useNavigate } from 'react-router-dom'
-import {
-  IoSearchOutline,
-  IoPersonOutline,
-  IoMailOutline,
-  IoCallOutline,
-  IoCalendarOutline,
-  IoCheckmarkCircleOutline,
-  IoCloseCircleOutline,
-  IoCreateOutline,
-  IoAddOutline,
-  IoTrashOutline,
-  IoCloseOutline,
-} from 'react-icons/io5'
+import { IoSearchOutline, IoPersonOutline, IoMailOutline, IoCallOutline, IoCalendarOutline, IoCheckmarkCircleOutline, IoCloseCircleOutline, IoCreateOutline, IoAddOutline, IoTrashOutline, IoCloseOutline } from 'react-icons/io5'
+import { REFERRER_TYPE_OPTIONS } from '../../../utils/providerTypes'
+import StatCard from '../admin-components/StatCard'
 import { useToast } from '../../../contexts/ToastContext'
 import { getUsers, deleteUser } from '../admin-services/adminService'
 import Pagination from '../../../components/Pagination'
@@ -65,7 +56,11 @@ const AdminUsers = () => {
           phone: user.phone || '',
           status: user.isActive ? 'active' : 'inactive', // Map isActive to status
           registeredAt: user.createdAt || new Date().toISOString(),
-          totalConsultations: 0, // TODO: Add when appointments API is ready
+          referralCount: user.referralCount || 0,
+          registeringAs: user.registeringAs || 'doctor',
+          degree: user.degree || '',
+          profession: user.profession || '',
+          profileImage: user.profileImage || '',
           referenceName: user.referenceName || '',
         }))
         setAllUsers(allTransformed)
@@ -102,7 +97,11 @@ const AdminUsers = () => {
           phone: user.phone || '',
           status: user.isActive ? 'active' : 'inactive', // Map isActive to status
           registeredAt: user.createdAt || new Date().toISOString(),
-          totalConsultations: 0, // TODO: Add when appointments API is ready
+          referralCount: user.referralCount || 0,
+          registeringAs: user.registeringAs || 'doctor',
+          degree: user.degree || '',
+          profession: user.profession || '',
+          profileImage: user.profileImage || '',
           referenceName: user.referenceName || '',
         }))
         console.log('📋 Transformed users:', transformedUsers) // Debug log
@@ -174,10 +173,10 @@ const AdminUsers = () => {
   }
 
   const handleDelete = async (userId) => {
-    if (window.confirm('Are you sure you want to delete this user?')) {
+    if (await confirmDialog({ title: 'Delete referring doctor', message: 'Are you sure you want to delete this referring doctor?', confirmText: 'Delete', danger: true })) {
       try {
         await deleteUser(userId)
-        toast.success('User deleted successfully')
+        toast.success('Referring doctor deleted successfully')
         await loadUsers()
       } catch (error) {
         console.error('Error deleting user:', error)
@@ -191,8 +190,8 @@ const AdminUsers = () => {
       {/* Header */}
       <header className="flex flex-col gap-1.5 sm:flex-row sm:items-center sm:justify-between border-b border-slate-200 pb-2.5">
         <div>
-          <h1 className="text-2xl font-bold text-slate-900">Patients Management</h1>
-          <p className="mt-0.5 text-sm text-slate-600">Manage all registered patients</p>
+          <h1 className="text-2xl font-bold text-slate-900">Referring Doctors</h1>
+          <p className="mt-0.5 text-sm text-slate-600">Manage all registered referring doctors</p>
         </div>
         <button
           type="button"
@@ -200,7 +199,7 @@ const AdminUsers = () => {
           className="inline-flex items-center justify-center gap-2 rounded-xl bg-primary px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-primary-dark active:scale-[0.98]"
         >
           <IoAddOutline className="h-4 w-4" />
-          Add Patient
+          Add Referring Doctor
         </button>
       </header>
 
@@ -211,7 +210,7 @@ const AdminUsers = () => {
         </div>
         <input
           type="text"
-          placeholder="Search patients by name, email, or phone..."
+          placeholder="Search referring doctors by name, email, or phone..."
           value={searchTerm}
           onChange={(e) => setSearchTerm(e.target.value.trimStart())}
           className="block w-full rounded-lg border border-slate-300 bg-white pl-10 pr-3 py-2.5 text-sm placeholder-slate-400 focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary"
@@ -219,33 +218,10 @@ const AdminUsers = () => {
       </div>
 
       {/* Stats Summary - Clickable Cards */}
-      <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
-        <button
-          onClick={() => setStatusFilter('all')}
-          className={`rounded-xl border border-slate-200 bg-white p-3 text-left transition-all hover:shadow-md ${
-            statusFilter === 'all' ? 'border-primary bg-[rgba(27, 154, 47,0.05)]' : ''
-          }`}
-        >
-          <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">Total Patients</p>
-          <p className="mt-0.5 text-2xl font-bold text-slate-900">{allUsers.length}</p>
-        </button>
-        <button
-          onClick={() => setStatusFilter('active')}
-          className={`rounded-xl border border-slate-200 bg-white p-4 text-left transition-all hover:shadow-md ${
-            statusFilter === 'active' ? 'border-emerald-500 bg-emerald-50' : ''
-          }`}
-        >
-          <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">Active</p>
-          <p className="mt-1 text-2xl font-bold text-emerald-600">
-            {allUsers.filter((u) => u.status === 'active').length}
-          </p>
-        </button>
-        <div className="rounded-xl border border-slate-200 bg-white p-4">
-          <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">Suspended</p>
-          <p className="mt-1 text-2xl font-bold text-red-600">
-            {allUsers.filter((u) => u.status === 'suspended').length}
-          </p>
-        </div>
+      <div className="grid gap-x-5 gap-y-9 pt-5 sm:grid-cols-3">
+        <StatCard label="Referring Doctors" value={allUsers.length} icon={IoPersonOutline} hint="All accounts" hintIcon={IoCalendarOutline} tone="navy" selected={statusFilter === 'all'} onClick={() => setStatusFilter('all')} />
+        <StatCard label="Active" value={allUsers.filter((u) => u.status === 'active').length} icon={IoCheckmarkCircleOutline} hint="Can sign in and refer" hintIcon={IoCheckmarkCircleOutline} tone="green" selected={statusFilter === 'active'} onClick={() => setStatusFilter('active')} />
+        <StatCard label="Suspended" value={allUsers.filter((u) => u.status === 'suspended').length} icon={IoCloseCircleOutline} hint="Access blocked" hintIcon={IoCloseCircleOutline} tone="red" />
       </div>
 
       {/* Users List */}
@@ -266,7 +242,9 @@ const AdminUsers = () => {
             >
               <div className="flex items-start gap-4">
                 <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-[rgba(27, 154, 47,0.1)]">
-                  <IoPersonOutline className="h-6 w-6 text-primary" aria-hidden="true" />
+                  {user.profileImage
+                    ? <img src={user.profileImage} alt="" className="h-full w-full rounded-full object-cover" />
+                    : <IoPersonOutline className="h-6 w-6 text-primary" aria-hidden="true" />}
                 </div>
                 <div className="flex-1 min-w-0">
                   <div className="flex items-start justify-between gap-2">
@@ -313,8 +291,10 @@ const AdminUsers = () => {
                       </button>
                     </div>
                   </div>
-                  <div className="mt-3 flex items-center gap-4 text-xs text-slate-500">
-                    <span>Consultations: {user.totalConsultations}</span>
+                  <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2 text-xs text-slate-500">
+                    <span className="rounded-full bg-secondary/10 px-2.5 py-1 font-semibold text-secondary">{REFERRER_TYPE_OPTIONS.find((o) => o.value === user.registeringAs)?.label || 'Doctor'}</span>
+                    <span>{[user.degree, user.profession].filter(Boolean).join(' · ') || 'No degree / profession'}</span>
+                    <span>Referrals: <b className="text-primary">{user.referralCount}</b></span>
                   </div>
                 </div>
               </div>

@@ -30,7 +30,7 @@ const sendNotificationEmail = async ({ userId, userType, title, message, user = 
       let UserModel;
       switch (userType) {
         case 'patient':
-          UserModel = require('../models/Patient');
+          UserModel = require('../models/GeneralPractitioner');
           break;
         case 'doctor':
           UserModel = require('../models/Doctor');

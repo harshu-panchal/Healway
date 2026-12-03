@@ -61,10 +61,11 @@ const getAuthHeaders = (module = 'admin', additionalHeaders = {}) => {
  * Store tokens in storage
  * @param {string} module - Module name
  * @param {object} tokens - Tokens object with accessToken and refreshToken
- * @param {boolean} remember - Whether to use localStorage (true) or sessionStorage (false)
+ * @param {boolean} remember - Admin only: localStorage (true) or sessionStorage (false).
+ *   Doctors (both kinds) always stay signed in until they sign out.
  */
 const storeTokens = (module, tokens, remember = true) => {
-  const storage = remember ? localStorage : sessionStorage
+  const storage = remember || module !== 'admin' ? localStorage : sessionStorage
   if (tokens.accessToken) {
     storage.setItem(`${module}AuthToken`, tokens.accessToken)
     storage.setItem(`${module}AccessToken`, tokens.accessToken)
@@ -125,7 +126,10 @@ const refreshAccessToken = async (module = 'admin') => {
     })
 
     if (!response.ok) {
-      throw new Error('Token refresh failed')
+      const failure = new Error('Token refresh failed')
+      // Only a rejected token ends the session, not a server error or rate limit
+      failure.sessionEnded = [400, 401, 403, 404].includes(response.status)
+      throw failure
     }
 
     const data = await response.json()
@@ -143,8 +147,8 @@ const refreshAccessToken = async (module = 'admin') => {
 
     throw new Error('Invalid refresh response')
   } catch (error) {
-    // Clear tokens on refresh failure
-    clearTokens(module)
+    // Being offline must not sign the user out
+    if (error.sessionEnded) clearTokens(module)
     throw error
   }
 }
@@ -159,6 +163,15 @@ const pendingRequests = new Map()
  * @param {string} module - Module name for token management
  * @returns {Promise<Response>} Fetch response
  */
+const fetchOnline = async (url, config) => {
+  try {
+    return await fetch(url, config)
+  } catch (error) {
+    if (!navigator.onLine) throw new Error('No internet connection. Please check your network.')
+    throw error
+  }
+}
+
 const apiRequest = async (endpoint, options = {}, module = 'admin') => {
   const url = endpoint.startsWith('http') ? endpoint : `${API_BASE_URL}${endpoint}`
 
@@ -232,7 +245,7 @@ const apiRequest = async (endpoint, options = {}, module = 'admin') => {
   }
 
   try {
-    let response = await fetch(url, config)
+    let response = await fetchOnline(url, config)
     clearTimeout(timeoutId);
 
     // Handle 429 Too Many Requests with retry logic
@@ -249,7 +262,7 @@ const apiRequest = async (endpoint, options = {}, module = 'admin') => {
       await new Promise(resolve => setTimeout(resolve, delay))
 
       if (!config.signal?.aborted) {
-        response = await fetch(url, config)
+        response = await fetchOnline(url, config)
       } else {
         throw new DOMException('Request aborted', 'AbortError')
       }
@@ -265,8 +278,11 @@ const apiRequest = async (endpoint, options = {}, module = 'admin') => {
         try {
           await refreshAccessToken(module)
           config.headers = getAuthHeaders(module, options.headers)
-          response = await fetch(url, config)
+          response = await fetchOnline(url, config)
         } catch (refreshError) {
+          if (!refreshError.sessionEnded) {
+            throw new Error('Could not reach the server. Please check your connection and try again.')
+          }
           clearTokens(module)
           throw new Error('Session expired. Please login again.')
         }
@@ -464,7 +480,7 @@ class ApiClient {
       if (fetchError.message?.includes('Failed to fetch') ||
         fetchError.message?.includes('NetworkError') ||
         fetchError.name === 'TypeError') {
-        throw new Error('Cannot connect to server. Please make sure the backend server is running on port 5000.')
+        throw new Error(navigator.onLine ? 'Cannot connect to server. Please make sure the backend server is running on port 5000.' : 'No internet connection. Please check your network.')
       }
       throw fetchError
     }
@@ -483,37 +499,20 @@ const apiClient = new ApiClient('admin')
 
 /**
  * Get full URL for a file path from the backend
- * Handles Cloudinary URLs (pass-through), blob URLs, and legacy local paths
- * Supports basic Cloudinary transformations like width/height
  * @param {string} path - Relative path or full URL to the file
- * @param {object} options - Optional { width, height, crop } for transformation
  * @returns {string} Full URL to the file
  */
-export const getFileUrl = (path, options = {}) => {
+export const getFileUrl = (path) => {
   if (!path) return null
   if (typeof path !== 'string') return null
 
-  // Cloudinary URLs - handle resizing if options provided
-  if (path.startsWith('http')) {
-    if (path.includes('cloudinary.com') && (options.width || options.height)) {
-      const parts = path.split('/upload/')
-      if (parts.length === 2) {
-        const transformations = []
-        if (options.width) transformations.push(`w_${options.width}`)
-        if (options.height) transformations.push(`h_${options.height}`)
-        transformations.push(`c_${options.crop || 'fill'}`)
-        transformations.push('q_auto', 'f_auto') // Quality and format auto-optimization
-
-        return `${parts[0]}/upload/${transformations.join(',')}/${parts[1]}`
-      }
-    }
-    return path
-  }
+  // Full URLs - return as-is
+  if (path.startsWith('http')) return path
 
   // Blob URLs - return as-is
   if (path.startsWith('blob:')) return path
 
-  // Legacy local paths - map to backend /uploads/ for backward compatibility
+  // Relative paths - served from the backend /uploads/ folder
   const apiBase = import.meta.env.VITE_API_BASE_URL || 'http://localhost:5000/api'
   const rootBase = apiBase.replace(/\/api\/?$/, '')
 

@@ -1,7 +1,8 @@
 const asyncHandler = require('../../middleware/asyncHandler');
-const { ROLES, APPROVAL_STATUS, DOCTOR_ACCESS_MODES } = require('../../utils/constants');
+const { ROLES, APPROVAL_STATUS, DOCTOR_ACCESS_MODES, PROVIDER_TYPES } = require('../../utils/constants');
 const Doctor = require('../../models/Doctor');
-const { cloudinaryUpload } = require('../../services/fileUploadService');
+const { getDoctorApprovalMissingFields } = require('../../utils/doctorApproval');
+const { saveBuffer } = require('../../services/fileUploadService');
 
 const { sendRoleApprovalEmail } = require('../../services/emailService');
 
@@ -30,47 +31,6 @@ const toOptionalNumber = (value) => {
   return Number.isFinite(parsed) && parsed >= 0 ? parsed : undefined;
 };
 
-const isNonEmptyString = (value) => typeof value === 'string' && value.trim().length > 0;
-
-const hasCompleteEducation = (education = []) =>
-  Array.isArray(education) &&
-  education.some((item) => isNonEmptyString(item?.institution) && isNonEmptyString(item?.degree) && item?.year);
-
-const getDoctorApprovalMissingFields = (doctor) => {
-  const missing = [];
-  const address = doctor?.clinicDetails?.address || {};
-
-  if (!isNonEmptyString(doctor?.firstName)) missing.push('firstName');
-  if (!isNonEmptyString(doctor?.lastName)) missing.push('lastName');
-  if (!isNonEmptyString(doctor?.email)) missing.push('email');
-  if (!isNonEmptyString(doctor?.phone)) missing.push('phone');
-  if (!isNonEmptyString(doctor?.gender)) missing.push('gender');
-  if (!isNonEmptyString(doctor?.specialization)) missing.push('specialization');
-  if (!isNonEmptyString(doctor?.licenseNumber)) missing.push('licenseNumber');
-  if (toOptionalNumber(doctor?.experienceYears) === undefined) missing.push('experienceYears');
-  if (!isNonEmptyString(doctor?.qualification)) missing.push('qualification');
-  if (!isNonEmptyString(doctor?.bio)) missing.push('bio');
-  const hasFee = toOptionalNumber(doctor?.consultationFee) !== undefined || 
-                 toOptionalNumber(doctor?.fees?.inPerson?.original) !== undefined || 
-                 toOptionalNumber(doctor?.fees?.voiceCall?.original) !== undefined || 
-                 toOptionalNumber(doctor?.fees?.videoCall?.original) !== undefined;
-  if (!hasFee) missing.push('consultationFee');
-  if (!Array.isArray(doctor?.languages) || doctor.languages.length === 0) missing.push('languages');
-  if (!Array.isArray(doctor?.services) || doctor.services.length === 0) missing.push('services');
-  if (!Array.isArray(doctor?.consultationModes) || doctor.consultationModes.length === 0) missing.push('consultationModes');
-  if (!hasCompleteEducation(doctor?.education)) missing.push('education');
-  if (!isNonEmptyString(doctor?.clinicDetails?.name)) missing.push('clinicName');
-  if (!isNonEmptyString(address?.line1)) missing.push('clinicAddress.line1');
-  if (!isNonEmptyString(address?.city)) missing.push('clinicAddress.city');
-  if (!isNonEmptyString(address?.state)) missing.push('clinicAddress.state');
-  if (!isNonEmptyString(address?.postalCode)) missing.push('clinicAddress.postalCode');
-  if (!isNonEmptyString(address?.country)) missing.push('clinicAddress.country');
-  if (!Array.isArray(doctor?.documents) || doctor.documents.length === 0) missing.push('documents');
-  if (!Array.isArray(doctor?.clinicDetails?.images) || doctor.clinicDetails.images.length === 0) missing.push('clinicImages');
-
-  return missing;
-};
-
 const processDocumentInputs = async (documents = []) => {
   if (!Array.isArray(documents) || documents.length === 0) return [];
 
@@ -89,12 +49,12 @@ const processDocumentInputs = async (documents = []) => {
     if (doc?.data && doc?.name) {
       const base64Data = doc.data.includes(',') ? doc.data.split(',')[1] : doc.data;
       const buffer = Buffer.from(base64Data, 'base64');
-      const uploadResult = await cloudinaryUpload(buffer, 'healway/documents', { resource_type: 'raw' });
+      const uploadResult = await saveBuffer(buffer, 'healway/documents');
 
       processedDocuments.push({
         name: doc.name,
-        fileUrl: uploadResult.secure_url,
-        publicId: uploadResult.public_id,
+        fileUrl: uploadResult.url,
+        publicId: uploadResult.publicId,
         uploadedAt: new Date(),
       });
     }
@@ -121,11 +81,11 @@ const processClinicImageInputs = async (clinicImages = []) => {
     if (img?.data) {
       const base64Data = img.data.includes(',') ? img.data.split(',')[1] : img.data;
       const buffer = Buffer.from(base64Data, 'base64');
-      const uploadResult = await cloudinaryUpload(buffer, 'healway/clinics');
+      const uploadResult = await saveBuffer(buffer, 'healway/clinics');
 
       processedImages.push({
-        url: uploadResult.secure_url,
-        publicId: uploadResult.public_id,
+        url: uploadResult.url,
+        publicId: uploadResult.publicId,
         uploadedAt: new Date(),
       });
     }
@@ -145,8 +105,8 @@ const processProfileImageInput = async (profileImage) => {
     if (profileImage.startsWith('data:')) {
       const base64Data = profileImage.includes(',') ? profileImage.split(',')[1] : profileImage;
       const buffer = Buffer.from(base64Data, 'base64');
-      const uploadResult = await cloudinaryUpload(buffer, 'healway/doctors');
-      return uploadResult.secure_url;
+      const uploadResult = await saveBuffer(buffer, 'healway/doctors');
+      return uploadResult.url;
     }
   }
 
@@ -156,8 +116,8 @@ const processProfileImageInput = async (profileImage) => {
     if (profileImage.data) {
       const base64Data = profileImage.data.includes(',') ? profileImage.data.split(',')[1] : profileImage.data;
       const buffer = Buffer.from(base64Data, 'base64');
-      const uploadResult = await cloudinaryUpload(buffer, 'healway/doctors');
-      return uploadResult.secure_url;
+      const uploadResult = await saveBuffer(buffer, 'healway/doctors');
+      return uploadResult.url;
     }
   }
 
@@ -301,7 +261,11 @@ exports.createDoctor = asyncHandler(async (req, res) => {
     fees,
     isDoctor = true,
     profileImage,
+    providerType,
   } = req.body;
+
+  const resolvedType = Object.values(PROVIDER_TYPES).includes(providerType) ? providerType : PROVIDER_TYPES.CONSULTANT_DOCTOR;
+  const isConsultant = resolvedType === PROVIDER_TYPES.CONSULTANT_DOCTOR;
 
   const resolvedName = parseName({ name, firstName, lastName });
   const normalizedEmail = email ? String(email).trim().toLowerCase() : '';
@@ -313,7 +277,7 @@ exports.createDoctor = asyncHandler(async (req, res) => {
     !normalizedEmail ||
     !normalizedPhone ||
     !gender ||
-    !specialization ||
+    (isConsultant && !specialization) ||
     !normalizedLicense
   ) {
     return res.status(400).json({
@@ -368,7 +332,8 @@ exports.createDoctor = asyncHandler(async (req, res) => {
     email: normalizedEmail,
     phone: normalizedPhone,
     gender,
-    specialization: String(specialization).trim(),
+    providerType: resolvedType,
+    specialization: specialization ? String(specialization).trim() : undefined,
     licenseNumber: normalizedLicense,
     experienceYears: toOptionalNumber(experienceYears),
     education: Array.isArray(education) ? education.filter((item) => item?.institution || item?.degree || item?.year) : [],
@@ -447,7 +412,7 @@ exports.getDoctorStats = asyncHandler(async (req, res) => {
   }
 
   const Referral = require('../../models/Referral');
-  const Patient = require('../../models/Patient');
+  const Patient = require('../../models/GeneralPractitioner');
 
   const query = { providerId: doctor._id };
   if (filter === 'today') {
@@ -710,6 +675,7 @@ exports.updateDoctor = asyncHandler(async (req, res) => {
     isActive,
     isDoctor,
     profileImage,
+    providerType,
   } = req.body;
 
   const doctor = await Doctor.findById(id);
@@ -734,6 +700,7 @@ exports.updateDoctor = asyncHandler(async (req, res) => {
   if (email) doctor.email = String(email).trim().toLowerCase();
   if (phone) doctor.phone = String(phone).trim();
   if (gender) doctor.gender = gender;
+  if (Object.values(PROVIDER_TYPES).includes(providerType)) doctor.providerType = providerType;
   if (specialization) doctor.specialization = String(specialization).trim();
   if (licenseNumber) doctor.licenseNumber = String(licenseNumber).trim();
   if (experienceYears !== undefined) doctor.experienceYears = toOptionalNumber(experienceYears);
@@ -953,7 +920,7 @@ exports.getPendingVerifications = asyncHandler(async (req, res) => {
   const { type, limit: rawLimit } = req.query;
   const limit = Math.min(Math.max(parseInt(rawLimit, 10) || 20, 1), 1000);
 
-  const baseFilter = { status: APPROVAL_STATUS.PENDING };
+  const baseFilter = { status: APPROVAL_STATUS.PENDING, submittedForApprovalAt: { $ne: null } };
 
   // Select all fields - no need to exclude anything for verification details
   const [doctors] = await Promise.all([

@@ -11,12 +11,14 @@ import {
   IoLocationOutline,
 } from 'react-icons/io5'
 import { TbStethoscope } from 'react-icons/tb'
+import BrandLogo from '../../../components/BrandLogo'
 
 const sidebarNavItems = [
   { id: 'overview', label: 'Overview', to: '/admin/dashboard', Icon: IoBarChartOutline },
   { id: 'verification', label: 'Verification', to: '/admin/verification', Icon: IoShieldCheckmarkOutline },
-  { id: 'doctors', label: 'Doctors', to: '/admin/doctors', Icon: TbStethoscope },
-  { id: 'patients', label: 'Patients', to: '/admin/users', Icon: IoPeopleOutline },
+  { id: 'doctors', label: 'Consultant Doctors', to: '/admin/doctors', Icon: TbStethoscope },
+  { id: 'patients', label: 'Referring Doctors', to: '/admin/users', Icon: IoPeopleOutline },
+  { id: 'referrals', label: 'Referrals', to: '/admin/referrals', Icon: IoDocumentTextOutline },
   { id: 'specialization', label: 'Specialization', to: '/admin/specialization', Icon: IoPeopleOutline },
   { id: 'locations', label: 'Location Management', to: '/admin/locations', Icon: IoLocationOutline },
   { id: 'service', label: 'Services', to: '/admin/services', Icon: IoMegaphoneOutline },
@@ -26,6 +28,7 @@ const sidebarNavItems = [
   { id: 'banners', label: 'Banners', to: '/admin/banners', Icon: IoImageOutline },
   { id: 'legal-content', label: 'Legal Content', to: '/admin/legal-content', Icon: IoDocumentTextOutline },
   { id: 'support', label: 'Support', to: '/admin/support', Icon: IoHelpCircleOutline },
+  { id: 'deleted-accounts', label: 'Deleted Accounts', to: '/admin/deleted-accounts', Icon: IoPeopleOutline },
 ]
 
 const AdminSidebar = ({ isOpen, onClose, onLogout }) => {
@@ -41,7 +44,7 @@ const AdminSidebar = ({ isOpen, onClose, onLogout }) => {
     }`
 
   // Sidebar classes - hidden on mobile by default, visible on lg screens
-  const sidebarClasses = `fixed inset-y-0 left-0 z-50 flex w-64 flex-col bg-primary text-white transition-transform duration-300 ${isOpen ? 'translate-x-0' : '-translate-x-full lg:translate-x-0'
+  const sidebarClasses = `fixed inset-y-0 left-0 z-50 flex w-64 flex-col bg-secondary text-white transition-transform duration-300 ${isOpen ? 'translate-x-0' : '-translate-x-full lg:translate-x-0'
     }`
 
   return (
@@ -61,9 +64,14 @@ const AdminSidebar = ({ isOpen, onClose, onLogout }) => {
       >
         {/* Header - Fixed at top */}
         <div className="flex-shrink-0 flex items-center justify-between px-6 py-6 border-b border-white/20">
-          <div className="flex flex-col">
-            <h1 className="text-2xl font-bold text-white">RefNex</h1>
-            <p className="mt-1 text-sm text-white/70">Admin Dashboard</p>
+          <div className="flex min-w-0 items-center gap-3">
+            <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-white p-1.5">
+              <BrandLogo alt="RefNex logo" className="h-full w-full object-contain" />
+            </span>
+            <div className="min-w-0">
+              <h1 className="text-xl font-bold text-white">RefNex</h1>
+              <p className="text-sm text-white/70">Admin Dashboard</p>
+            </div>
           </div>
           {/* Close button for mobile */}
           <button
@@ -86,7 +94,7 @@ const AdminSidebar = ({ isOpen, onClose, onLogout }) => {
                 to={to}
                 onClick={onClose}
                 className={`flex items-center gap-3 rounded-lg px-4 py-3 text-sm font-medium transition-colors ${isActive
-                  ? 'bg-white/20 text-white'
+                  ? 'bg-primary text-white shadow'
                   : 'text-white/80 hover:bg-white/10 hover:text-white'
                   }`}
               >
@@ -98,7 +106,7 @@ const AdminSidebar = ({ isOpen, onClose, onLogout }) => {
         </nav>
 
         {/* Logout - Fixed at bottom */}
-        <div className="flex-shrink-0 border-t border-white/20 px-3 py-4 bg-primary">
+        <div className="flex-shrink-0 border-t border-white/20 px-3 py-4">
           <button
             type="button"
             onClick={() => {
