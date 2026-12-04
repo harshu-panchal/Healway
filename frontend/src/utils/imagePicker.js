@@ -8,18 +8,39 @@
 
 export const isFlutterApp = () => Boolean(window.flutter_inappwebview?.callHandler)
 
-const toFile = ({ base64, fileName, mimeType = 'image/jpeg' }) => {
-  const data = base64.includes(',') ? base64.split(',')[1] : base64
+const toFile = (item) => {
+  const raw = item?.base64 || item?.dataUrl || item?.data || ''
+  const mimeType = item?.mimeType || item?.type || 'image/jpeg'
+  const data = raw.includes(',') ? raw.split(',')[1] : raw
   const bytes = Uint8Array.from(atob(data), (char) => char.charCodeAt(0))
-  return new File([bytes], fileName || `photo_${Date.now()}.jpg`, { type: mimeType })
+  return new File([bytes], item?.fileName || item?.name || `photo_${Date.now()}.jpg`, { type: mimeType })
 }
 
 // Resolves to a list of Files, or null when the bridge is not available
 export const pickFromFlutter = async (source, multiple = false) => {
+  if (!isFlutterApp()) return null
   try {
-    const result = await window.flutter_inappwebview.callHandler('pickImage', { source, multiple })
-    if (!Array.isArray(result?.files)) return null
-    return result.files.filter((file) => file?.base64).map(toFile)
+    let result = await window.flutter_inappwebview.callHandler('pickImage', { source, multiple })
+    if (typeof result === 'string') {
+      try {
+        result = JSON.parse(result)
+      } catch {
+        return null
+      }
+    }
+    if (!result) return null
+    if (result.cancelled === true) return []
+
+    const rawList = Array.isArray(result)
+      ? result
+      : Array.isArray(result.files)
+        ? result.files
+        : (result.base64 || result.dataUrl || result.data)
+          ? [result]
+          : null
+
+    if (!rawList) return null
+    return rawList.filter((file) => file?.base64 || file?.dataUrl || file?.data).map(toFile)
   } catch (error) {
     console.error('Flutter image picker failed:', error)
     return null

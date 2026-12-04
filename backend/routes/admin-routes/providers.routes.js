@@ -13,6 +13,10 @@ const {
   getPendingVerifications,
   getDoctorPopularityStats,
   updateDoctorCounts,
+  getDoctorFollowers,
+  getAvailableFollowerCandidates,
+  addDoctorFollower,
+  removeDoctorFollower,
 } = require('../../controllers/admin-controllers/adminProviderController');
 const { protect } = require('../../middleware/authMiddleware');
 const { sanitizeInput } = require('../../middleware/validationMiddleware');
@@ -37,6 +41,10 @@ router.patch('/doctors/:id/reject', sanitizeInput, rejectDoctor);
 router.patch('/doctors/:id/toggle-featured', sanitizeInput, toggleFeatured);
 router.patch('/doctors/:id/toggle-status', toggleDoctorStatus);
 router.patch('/doctors/:id/update-counts', updateDoctorCounts);
+router.get('/doctors/:id/followers', getDoctorFollowers);
+router.get('/doctors/:id/followers/candidates', getAvailableFollowerCandidates);
+router.post('/doctors/:id/followers', sanitizeInput, addDoctorFollower);
+router.delete('/doctors/:id/followers/:patientId', removeDoctorFollower);
 
 
 

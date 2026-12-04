@@ -13,20 +13,55 @@ const STATUS_COPY = {
   [REFERRAL_STATUS.CANCELLED]: 'cancelled the referral',
 };
 
-// GET /api/doctors/referrals?status=&page=&limit=   (incoming referrals)
+// GET /api/doctors/referrals?status=&tab=&page=&limit=   (incoming referrals)
 exports.getReferrals = asyncHandler(async (req, res) => {
   const page = Math.max(parseInt(req.query.page, 10) || 1, 1);
   const limit = Math.min(Math.max(parseInt(req.query.limit, 10) || 20, 1), 100);
   const filter = { providerId: req.user._id };
-  if (req.query.status && Object.values(REFERRAL_STATUS).includes(req.query.status)) {
+  const last24h = new Date(Date.now() - 24 * 60 * 60 * 1000);
+
+  if (req.query.tab) {
+    switch (req.query.tab) {
+      case 'new_reference':
+        filter.status = { $in: [REFERRAL_STATUS.PENDING, REFERRAL_STATUS.ACCEPTED] };
+        filter.createdAt = { $gte: last24h };
+        break;
+      case 'consultation_pending':
+        filter.status = { $in: [REFERRAL_STATUS.PENDING, REFERRAL_STATUS.ACCEPTED] };
+        break;
+      case 'visited':
+        filter.status = { $in: [REFERRAL_STATUS.VISITED, REFERRAL_STATUS.COMPLETED] };
+        break;
+      case 'cancelled':
+        filter.status = REFERRAL_STATUS.CANCELLED;
+        break;
+      default:
+        break;
+    }
+  } else if (req.query.status && Object.values(REFERRAL_STATUS).includes(req.query.status)) {
     filter.status = req.query.status;
   }
 
-  const [items, total, counts] = await Promise.all([
+  const [items, total, counts, newReferenceCount] = await Promise.all([
     Referral.find(filter).sort({ createdAt: -1 }).skip((page - 1) * limit).limit(limit).lean(),
     Referral.countDocuments(filter),
     Referral.aggregate([{ $match: { providerId: req.user._id } }, { $group: { _id: '$status', n: { $sum: 1 } } }]),
+    Referral.countDocuments({
+      providerId: req.user._id,
+      status: { $in: [REFERRAL_STATUS.PENDING, REFERRAL_STATUS.ACCEPTED] },
+      createdAt: { $gte: last24h },
+    }),
   ]);
+
+  const countsMap = counts.reduce((acc, c) => ({ ...acc, [c._id]: c.n }), {});
+  const totalAll = Object.values(countsMap).reduce((sum, n) => sum + n, 0);
+  const tabCounts = {
+    all: totalAll,
+    new_reference: newReferenceCount,
+    consultation_pending: (countsMap.pending || 0) + (countsMap.accepted || 0),
+    visited: (countsMap.visited || 0) + (countsMap.completed || 0),
+    cancelled: countsMap.cancelled || 0,
+  };
 
   // Attach referrer (GP) details
   const Patient = require('../../models/GeneralPractitioner');
@@ -42,7 +77,8 @@ exports.getReferrals = asyncHandler(async (req, res) => {
     success: true,
     data: {
       items: withReferrer,
-      counts: counts.reduce((acc, c) => ({ ...acc, [c._id]: c.n }), {}),
+      counts: countsMap,
+      tabCounts,
       pagination: { page, limit, total, totalPages: Math.ceil(total / limit) || 1 },
     },
   });

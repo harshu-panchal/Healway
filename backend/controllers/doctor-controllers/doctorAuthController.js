@@ -14,6 +14,7 @@ const {
   extractAddressLocation,
 } = require('../../utils/locationUtils');
 const { getDoctorApprovalMissingFields } = require('../../utils/doctorApproval');
+const { hasActiveSubscription } = require('../../utils/referralAccess');
 const { saveBuffer, uploadFromBuffer, STANDARDS } = require('../../services/fileUploadService');
 const { canDoctorLogin, isTokenRevokedForDoctor } = require('../../utils/doctorAccess');
 
@@ -698,6 +699,7 @@ exports.loginDoctor = asyncHandler(async (req, res) => {
 exports.getDoctorProfile = asyncHandler(async (req, res) => {
   const doctor = await getProfileByRoleAndId(ROLES.DOCTOR, req.auth.id);
   const data = doctor?.toJSON ? doctor.toJSON() : doctor;
+  data.hasActiveSubscription = hasActiveSubscription(doctor);
 
   // Shown to the doctor beside the follower count, as referring doctors see it
   if (data?.specialization) {

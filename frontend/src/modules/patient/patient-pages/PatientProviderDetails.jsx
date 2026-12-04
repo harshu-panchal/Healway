@@ -106,26 +106,30 @@ const PatientProviderDetails = () => {
               </div>
 
               <div className="mt-5 flex items-stretch gap-2 sm:gap-3">
-                <div className="min-w-0 rounded-2xl border border-slate-200 bg-slate-50 px-3 py-2 text-center sm:px-5">
-                  <p className="text-[10px] font-bold uppercase tracking-wide text-slate-400">Followers</p>
-                  <p className="text-lg font-extrabold text-slate-900">{provider.followerCount || 0}</p>
-                </div>
-                {isConsultant && (
-                  <div className="min-w-0 rounded-2xl border border-pink-100 bg-pink-50 px-3 py-2 text-center sm:px-5">
-                    <p className="text-[10px] font-bold uppercase tracking-wide text-pink-400">Searches</p>
-                    <p className="text-lg font-extrabold text-pink-600">{provider.specializationSearchCount || 0}</p>
+                {(provider.hasActiveSubscription || (provider.subscription?.expiresAt && new Date(provider.subscription.expiresAt) > new Date())) && (
+                  <div className="min-w-0 rounded-2xl border border-slate-200 bg-slate-50 px-3 py-2 text-center sm:px-5">
+                    <p className="text-[10px] font-bold uppercase tracking-wide text-slate-400">Followers</p>
+                    <p className="text-lg font-extrabold text-slate-900">{provider.followerCount || 0}</p>
                   </div>
                 )}
-                <button
-                  type="button"
-                  onClick={handleFollow}
-                  disabled={followBusy}
-                  aria-pressed={isFollowing}
-                  className={`flex flex-1 items-center justify-center gap-2 rounded-2xl px-4 text-sm font-semibold shadow-md transition disabled:opacity-60 sm:flex-none sm:px-8 ${isFollowing ? 'border border-secondary bg-white text-secondary' : 'bg-secondary text-white hover:bg-secondary-dark'}`}
-                >
-                  {isFollowing ? <IoHeart className="h-5 w-5 text-pink-500" /> : <IoHeartOutline className="h-5 w-5" />}
-                  {isFollowing ? 'Following' : 'Follow'}
-                </button>
+                {isConsultant && (
+                  <div className="min-w-0 rounded-2xl border border-pink-100 bg-pink-50 px-3 py-2 text-center sm:px-5">
+                    <p className="text-[10px] font-bold uppercase tracking-wide text-pink-400">Profile Views</p>
+                    <p className="text-lg font-extrabold text-pink-600">{provider.viewCount || 0}</p>
+                  </div>
+                )}
+                {(provider.hasActiveSubscription || (provider.subscription?.expiresAt && new Date(provider.subscription.expiresAt) > new Date())) && (
+                  <button
+                    type="button"
+                    onClick={handleFollow}
+                    disabled={followBusy}
+                    aria-pressed={isFollowing}
+                    className={`flex flex-1 items-center justify-center gap-2 rounded-2xl px-4 text-sm font-semibold shadow-md transition disabled:opacity-60 sm:flex-none sm:px-8 ${isFollowing ? 'border border-secondary bg-white text-secondary' : 'bg-secondary text-white hover:bg-secondary-dark'}`}
+                  >
+                    {isFollowing ? <IoHeart className="h-5 w-5 text-pink-500" /> : <IoHeartOutline className="h-5 w-5" />}
+                    {isFollowing ? 'Following' : 'Follow'}
+                  </button>
+                )}
               </div>
             </div>
           </Card>

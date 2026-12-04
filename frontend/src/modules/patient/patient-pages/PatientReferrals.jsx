@@ -3,7 +3,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { IoDocumentTextOutline, IoPersonOutline, IoSearchOutline } from 'react-icons/io5'
 import { getReferrals, cancelReferral } from '../patient-services/patientService'
-import { REFERRAL_STATUS_META, formatReferralDate } from '../../../utils/referralStatus'
+import { formatReferralDate } from '../../../utils/referralStatus'
 import { getProviderTypeLabel } from '../../../utils/providerTypes'
 import ReferralStatusBadge from '../../../components/ReferralStatusBadge'
 import { Card, EmptyState, PageHeader, PrimaryButton, fieldClass } from '../../../components/ui'
@@ -15,20 +15,27 @@ import { useToast } from '../../../contexts/ToastContext'
 
 const STRIPE = { pending: 'bg-amber-400', accepted: 'bg-blue-500', visited: 'bg-indigo-500', completed: 'bg-emerald-500', cancelled: 'bg-red-400' }
 
+const GP_TABS = [
+  { id: 'all', label: 'All' },
+  { id: 'consultation_pending', label: 'Consultation Pending' },
+  { id: 'visited', label: 'Patient Visited' },
+  { id: 'cancelled', label: 'Cancelled' },
+]
+
 const PatientReferrals = () => {
   const navigate = useNavigate()
   const toast = useToast()
   const [tab, setTab] = useState('all')
   const [query, setQuery] = useState('')
   const [items, setItems] = useState([])
-  const [counts, setCounts] = useState({})
+  const [tabCounts, setTabCounts] = useState({})
   const [loading, setLoading] = useState(true)
   const [selected, setSelected] = useState(null)
   const closeDetails = useCallback(() => setSelected(null), [])
 
   const load = useCallback(async () => {
     try {
-      const filters = { limit: 100, ...(tab === 'all' ? {} : { status: tab }) }
+      const filters = { limit: 100, ...(tab === 'all' ? {} : { tab }) }
       const data = await getReferrals(filters)
       // Fetch the remaining batches too, so search and pages cover every referral
       const all = [...(data.items || [])]
@@ -36,7 +43,7 @@ const PatientReferrals = () => {
         all.push(...((await getReferrals({ ...filters, page })).items || []))
       }
       setItems(all)
-      setCounts(data.counts || {})
+      setTabCounts(data.tabCounts || {})
     } catch (error) {
       toast.error(error.message || 'Failed to load referrals')
     } finally {
@@ -57,7 +64,6 @@ const PatientReferrals = () => {
     }
   }
 
-  const total = Object.values(counts).reduce((a, b) => a + b, 0)
   const visible = useMemo(() => {
     const q = query.trim().toLowerCase()
     if (!q) return items
@@ -76,13 +82,13 @@ const PatientReferrals = () => {
 
       <div className="mb-5 flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
         <div className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 sm:mx-0 sm:px-0">
-          {['all', 'pending', 'visited'].map((s) => (
+          {GP_TABS.map((t) => (
             <button
-              key={s}
-              onClick={() => setTab(s)}
-              className={`shrink-0 rounded-full border px-4 py-1.5 text-sm font-semibold transition ${tab === s ? 'border-primary bg-primary text-white shadow-sm' : 'border-slate-200 bg-white text-slate-600 hover:border-primary hover:text-primary'}`}
+              key={t.id}
+              onClick={() => setTab(t.id)}
+              className={`shrink-0 rounded-full border px-4 py-1.5 text-sm font-semibold transition ${tab === t.id ? 'border-primary bg-primary text-white shadow-sm' : 'border-slate-200 bg-white text-slate-600 hover:border-primary hover:text-primary'}`}
             >
-              {s === 'all' ? `All (${total})` : `${REFERRAL_STATUS_META[s].label} (${counts[s] || 0})`}
+              {`${t.label} (${tabCounts[t.id] ?? 0})`}
             </button>
           ))}
         </div>
@@ -136,7 +142,7 @@ const PatientReferrals = () => {
 
                     <div className="mt-2 flex items-center justify-between gap-2 border-t border-slate-100 pt-2 text-xs text-slate-400">
                       <span className="truncate">{formatReferralDate(r.createdAt)}</span>
-                      {r.status === 'pending' ? (
+                      {['pending', 'accepted'].includes(r.status) ? (
                         <div className="flex shrink-0 items-center gap-3" onClick={(e) => e.stopPropagation()}>
                           <button type="button" onClick={() => navigate(`/patient/referrals/${r._id}/edit`)} className="font-semibold text-primary hover:underline">Modify</button>
                           <button type="button" onClick={() => handleCancel(r._id)} className="font-semibold text-red-600 hover:underline">Cancel</button>

@@ -73,12 +73,13 @@ const SpecialitySlider = ({ specialties, selected, totalCount, onSelect }) => {
 }
 
 /** Speciality slider with the consultant doctors of the chosen speciality below. */
-const ReferBySpeciality = ({ paginated = false }) => {
+const ReferBySpeciality = ({ paginated = false, selected: controlledSelected, onSelect }) => {
   const [page, setPage] = useState(1)
   const limit = paginated ? PAGE_SIZE : PREVIEW
   const navigate = useNavigate()
   const [specialties, setSpecialties] = useState([])
-  const [selected, setSelected] = useState('')
+  const [internalSelected, setInternalSelected] = useState('')
+  const selected = controlledSelected !== undefined ? controlledSelected : internalSelected
   const [result, setResult] = useState({ key: null, items: [], total: 0, totalPages: 1, failed: false })
   const [totalCount, setTotalCount] = useState(0)
 
@@ -113,7 +114,8 @@ const ReferBySpeciality = ({ paginated = false }) => {
   }, [selected, page, limit])
 
   const choose = (value) => {
-    setSelected(value)
+    if (onSelect) onSelect(value)
+    else setInternalSelected(value)
     setPage(1)
   }
 

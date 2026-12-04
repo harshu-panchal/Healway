@@ -45,7 +45,7 @@ const PatientProfile = () => {
   const [editing, setEditing] = useState(false)
   const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState(false)
-  const [, setUploading] = useState(false)
+  const [uploading, setUploading] = useState(false)
 
   const apply = (p) => { setProfile(p); setForm(toForm(p)) }
 
@@ -97,7 +97,9 @@ const PatientProfile = () => {
       const url = up?.data?.url
       if (!url) throw new Error('Upload failed')
       const res = await updatePatientProfile({ profileImage: url })
-      apply(res?.data?.patient || res?.data || { ...profile, profileImage: url })
+      const updated = res?.data?.patient || res?.data || { ...profile, profileImage: url }
+      apply(updated)
+      window.dispatchEvent(new CustomEvent('refnex:profile-updated', { detail: { role: 'patient', profile: updated } }))
       toast.success('Photo updated')
     } catch (error) {
       toast.error(error.message || 'Could not upload photo')
@@ -126,10 +128,10 @@ const PatientProfile = () => {
           <Card className="overflow-hidden">
             <div className="h-24 bg-gradient-to-r from-secondary-dark via-secondary to-primary" />
             <div className="px-5 pb-6 text-center">
-              <div className="relative mx-auto -mt-12 h-24 w-24">
-                <Avatar name={fullName} src={profile?.profileImage} size="h-24 w-24" text="text-3xl" />
+              <div className="relative z-10 mx-auto -mt-12 flex h-24 w-24 items-center justify-center rounded-full bg-white p-1 shadow-md">
+                <Avatar name={fullName} src={profile?.profileImage} size="h-full w-full" text="text-3xl" />
               </div>
-              <ImagePicker onChange={onPhoto} className="mt-3" />
+              <ImagePicker onChange={onPhoto} loading={uploading} className="mt-4" />
               <h2 className="mt-3 text-xl font-bold text-secondary">{fullName ? `${isDoctor ? 'Dr. ' : ''}${fullName}` : 'Your name'}</h2>
               <p className="text-sm text-slate-500">{[profile?.degree, profile?.profession].filter(Boolean).join(' · ') || roleLabel}</p>
               <span className="mt-3 inline-block rounded-full bg-primary/10 px-3 py-1 text-xs font-semibold text-primary-dark">{roleLabel}</span>

@@ -11,8 +11,7 @@ export const REFERRAL_STATUS_META = {
 // Which statuses a consultant can move a referral to, from the current one
 export const REFERRAL_NEXT_ACTIONS = {
   pending: [
-    { status: 'accepted', label: 'Accept', primary: true },
-    { status: 'visited', label: 'Patient Visited' },
+    { status: 'visited', label: 'Patient Visited', primary: true },
     { status: 'cancelled', label: 'Cancel', danger: true },
   ],
   accepted: [

@@ -3,7 +3,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { IoCallOutline, IoDocumentTextOutline, IoPersonOutline, IoSearchOutline } from 'react-icons/io5'
 import { getDoctorReferrals, updateReferralStatus, getSubscriptionOverview } from '../doctor-services/doctorService'
-import { REFERRAL_STATUSES, REFERRAL_STATUS_META, REFERRAL_NEXT_ACTIONS, formatReferralDate } from '../../../utils/referralStatus'
+import { REFERRAL_NEXT_ACTIONS, formatReferralDate } from '../../../utils/referralStatus'
 import ReferralStatusBadge from '../../../components/ReferralStatusBadge'
 import { Card, EmptyState, PageHeader, fieldClass } from '../../../components/ui'
 import PageLoader from '../../../components/PageLoader'
@@ -11,12 +11,20 @@ import { useToast } from '../../../contexts/ToastContext'
 
 const STRIPE = { pending: 'bg-amber-400', accepted: 'bg-blue-500', visited: 'bg-indigo-500', completed: 'bg-emerald-500', cancelled: 'bg-red-400' }
 
+const CONSULTANT_TABS = [
+  { id: 'all', label: 'All' },
+  { id: 'new_reference', label: 'New Reference' },
+  { id: 'consultation_pending', label: 'Consultation Pending' },
+  { id: 'visited', label: 'Patient Visited' },
+  { id: 'cancelled', label: 'Cancel' },
+]
+
 const DoctorReferrals = () => {
   const toast = useToast()
   const [tab, setTab] = useState('all')
   const [query, setQuery] = useState('')
   const [items, setItems] = useState([])
-  const [counts, setCounts] = useState({})
+  const [tabCounts, setTabCounts] = useState({})
   const [loading, setLoading] = useState(true)
   const [busyId, setBusyId] = useState(null)
   const [plan, setPlan] = useState(null)
@@ -25,9 +33,9 @@ const DoctorReferrals = () => {
 
   const load = useCallback(async () => {
     try {
-      const data = await getDoctorReferrals(tab === 'all' ? {} : { status: tab })
+      const data = await getDoctorReferrals(tab === 'all' ? {} : { tab })
       setItems(data.items || [])
-      setCounts(data.counts || {})
+      setTabCounts(data.tabCounts || {})
     } catch (error) {
       toast.error(error.message || 'Failed to load referrals')
     } finally {
@@ -51,7 +59,6 @@ const DoctorReferrals = () => {
     }
   }
 
-  const total = Object.values(counts).reduce((a, b) => a + b, 0)
   const visible = useMemo(() => {
     const q = query.trim().toLowerCase()
     if (!q) return items
@@ -71,9 +78,9 @@ const DoctorReferrals = () => {
 
       <div className="mb-5 flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
         <div className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 sm:mx-0 sm:px-0">
-          {['all', ...REFERRAL_STATUSES].map((s) => (
-            <button key={s} onClick={() => setTab(s)} className={`shrink-0 rounded-full border px-4 py-1.5 text-sm font-semibold transition ${tab === s ? 'border-primary bg-primary text-white shadow-sm' : 'border-slate-200 bg-white text-slate-600 hover:border-primary hover:text-primary'}`}>
-              {s === 'all' ? `All (${total})` : `${REFERRAL_STATUS_META[s].label} (${counts[s] || 0})`}
+          {CONSULTANT_TABS.map((t) => (
+            <button key={t.id} onClick={() => setTab(t.id)} className={`shrink-0 rounded-full border px-4 py-1.5 text-sm font-semibold transition ${tab === t.id ? 'border-primary bg-primary text-white shadow-sm' : 'border-slate-200 bg-white text-slate-600 hover:border-primary hover:text-primary'}`}>
+              {`${t.label} (${tabCounts[t.id] ?? 0})`}
             </button>
           ))}
         </div>
@@ -111,11 +118,21 @@ const DoctorReferrals = () => {
                   {r.clinicalNote && <p className="mb-3 rounded-xl bg-slate-50 p-3.5 text-sm leading-relaxed text-slate-700">{r.clinicalNote}</p>}
                   {r.voiceNoteUrl && <audio controls preload="none" src={r.voiceNoteUrl} className="mb-3 h-10 w-full" />}
 
-                  <div className="flex items-center justify-between gap-3 text-xs text-slate-500">
-                    <span>Referred by <span className="font-semibold text-slate-700">{(gp?.registeringAs || 'doctor') === 'doctor' ? 'Dr. ' : ''}{gpName}</span>{gp?.degree ? ` (${gp.degree})` : ''}</span>
-                    {gp?.phone && <a href={`tel:${gp.phone}`} className="inline-flex items-center gap-1 font-semibold text-primary-dark hover:underline"><IoCallOutline /> Call</a>}
+                  <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500">
+                    <div>
+                      <p>Referred by <span className="font-semibold text-slate-700">{(gp?.registeringAs || 'doctor') === 'doctor' ? 'Dr. ' : ''}{gpName}</span>{gp?.degree ? ` (${gp.degree})` : ''}</p>
+                      <p className="mt-1 text-xs text-slate-400">{formatReferralDate(r.createdAt)}</p>
+                    </div>
+                    {r.patient?.mobile && (
+                      <a
+                        href={`tel:${r.patient.mobile}`}
+                        className="inline-flex shrink-0 items-center gap-1.5 rounded-xl border border-primary/30 bg-primary/10 px-3.5 py-2 text-xs font-semibold text-primary-dark shadow-sm transition hover:bg-primary hover:text-white"
+                      >
+                        <IoCallOutline className="h-4 w-4 shrink-0" />
+                        Call to Patient
+                      </a>
+                    )}
                   </div>
-                  <p className="mt-1 text-xs text-slate-400">{formatReferralDate(r.createdAt)}</p>
 
                   {actions.length > 0 && (
                     <div className="mt-4 flex flex-wrap gap-2 border-t border-slate-100 pt-4">

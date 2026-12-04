@@ -420,7 +420,13 @@ doctorSchema.pre('save', function validateConsultationTime(next) {
 });
 
 doctorSchema.pre('save', function syncAccessMode(next) {
-  if (this.accessMode === DOCTOR_ACCESS_MODES.HIDDEN) {
+  if (this.isModified('isActive') && !this.isModified('accessMode')) {
+    if (this.isActive === false) {
+      this.accessMode = DOCTOR_ACCESS_MODES.HIDDEN;
+    } else if (this.isActive === true && this.accessMode === DOCTOR_ACCESS_MODES.HIDDEN) {
+      this.accessMode = DOCTOR_ACCESS_MODES.ACTIVE;
+    }
+  } else if (this.accessMode === DOCTOR_ACCESS_MODES.HIDDEN) {
     this.isActive = false;
   } else if (this.accessMode === DOCTOR_ACCESS_MODES.ACTIVE || this.accessMode === DOCTOR_ACCESS_MODES.VISIBLE_UNBOOKABLE) {
     this.isActive = true;

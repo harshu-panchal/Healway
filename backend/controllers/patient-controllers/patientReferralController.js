@@ -59,7 +59,8 @@ exports.createReferral = asyncHandler(async (req, res) => {
     patient: details,
     clinicalNote: String(clinicalNote || '').trim(),
     voiceNoteUrl: isVoiceNoteUrl(voiceNoteUrl) ? voiceNoteUrl : undefined,
-    statusHistory: [{ status: REFERRAL_STATUS.PENDING, by: 'patient' }],
+    status: REFERRAL_STATUS.ACCEPTED,
+    statusHistory: [{ status: REFERRAL_STATUS.ACCEPTED, by: 'patient' }],
   });
 
   createNotification({
@@ -77,12 +78,27 @@ exports.createReferral = asyncHandler(async (req, res) => {
   return res.status(201).json({ success: true, message: 'Referral sent successfully.', data: { referral } });
 });
 
-// GET /api/patients/referrals?status=&page=&limit=
+// GET /api/patients/referrals?status=&tab=&page=&limit=
 exports.getReferrals = asyncHandler(async (req, res) => {
   const page = Math.max(parseInt(req.query.page, 10) || 1, 1);
   const limit = Math.min(Math.max(parseInt(req.query.limit, 10) || 20, 1), 100);
   const filter = { referrerId: req.user._id };
-  if (req.query.status && Object.values(REFERRAL_STATUS).includes(req.query.status)) {
+
+  if (req.query.tab) {
+    switch (req.query.tab) {
+      case 'consultation_pending':
+        filter.status = { $in: [REFERRAL_STATUS.PENDING, REFERRAL_STATUS.ACCEPTED] };
+        break;
+      case 'visited':
+        filter.status = { $in: [REFERRAL_STATUS.VISITED, REFERRAL_STATUS.COMPLETED] };
+        break;
+      case 'cancelled':
+        filter.status = REFERRAL_STATUS.CANCELLED;
+        break;
+      default:
+        break;
+    }
+  } else if (req.query.status && Object.values(REFERRAL_STATUS).includes(req.query.status)) {
     filter.status = req.query.status;
   }
 
@@ -97,11 +113,21 @@ exports.getReferrals = asyncHandler(async (req, res) => {
     Referral.aggregate([{ $match: { referrerId: req.user._id } }, { $group: { _id: '$status', n: { $sum: 1 } } }]),
   ]);
 
+  const countsMap = counts.reduce((acc, c) => ({ ...acc, [c._id]: c.n }), {});
+  const totalAll = Object.values(countsMap).reduce((sum, n) => sum + n, 0);
+  const tabCounts = {
+    all: totalAll,
+    consultation_pending: (countsMap.pending || 0) + (countsMap.accepted || 0),
+    visited: (countsMap.visited || 0) + (countsMap.completed || 0),
+    cancelled: countsMap.cancelled || 0,
+  };
+
   return res.status(200).json({
     success: true,
     data: {
       items,
-      counts: counts.reduce((acc, c) => ({ ...acc, [c._id]: c.n }), {}),
+      counts: countsMap,
+      tabCounts,
       pagination: { page, limit, total, totalPages: Math.ceil(total / limit) || 1 },
     },
   });
@@ -120,8 +146,8 @@ exports.getReferralById = asyncHandler(async (req, res) => {
 exports.cancelReferral = asyncHandler(async (req, res) => {
   const referral = await Referral.findOne({ _id: req.params.id, referrerId: req.user._id });
   if (!referral) return res.status(404).json({ success: false, message: 'Referral not found.' });
-  if (referral.status !== REFERRAL_STATUS.PENDING) {
-    return res.status(400).json({ success: false, message: 'Only pending referrals can be cancelled.' });
+  if (![REFERRAL_STATUS.PENDING, REFERRAL_STATUS.ACCEPTED].includes(referral.status)) {
+    return res.status(400).json({ success: false, message: 'Only pending or accepted referrals can be cancelled.' });
   }
   referral.status = REFERRAL_STATUS.CANCELLED;
   referral.statusHistory.push({ status: REFERRAL_STATUS.CANCELLED, by: 'patient', note: req.body?.reason });
@@ -145,8 +171,8 @@ exports.cancelReferral = asyncHandler(async (req, res) => {
 exports.updateReferral = asyncHandler(async (req, res) => {
   const referral = await Referral.findOne({ _id: req.params.id, referrerId: req.user._id });
   if (!referral) return res.status(404).json({ success: false, message: 'Referral not found.' });
-  if (referral.status !== REFERRAL_STATUS.PENDING) {
-    return res.status(400).json({ success: false, message: 'Only pending referrals can be modified.' });
+  if (![REFERRAL_STATUS.PENDING, REFERRAL_STATUS.ACCEPTED].includes(referral.status)) {
+    return res.status(400).json({ success: false, message: 'Only pending or accepted referrals can be modified.' });
   }
 
   const { forSelf = false, patient = {}, clinicalNote = '', voiceNoteUrl } = req.body;

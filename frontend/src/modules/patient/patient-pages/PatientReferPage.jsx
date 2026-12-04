@@ -51,8 +51,8 @@ const PatientReferPage = () => {
       if (referralId) {
         const referral = await getReferralById(referralId)
         if (!active) return
-        if (referral.status !== 'pending') {
-          toast.error('Only pending referrals can be modified.')
+        if (!['pending', 'accepted'].includes(referral.status)) {
+          toast.error('Only pending or accepted referrals can be modified.')
           navigate('/patient/referrals', { replace: true })
           return
         }

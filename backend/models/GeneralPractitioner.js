@@ -10,7 +10,7 @@ const generalPractitionerSchema = new mongoose.Schema(
     phone: { type: String, required: true, unique: true, trim: true },
     password: { type: String, minlength: 8 },
     referenceName: { type: String, trim: true },
-    registeringAs: { type: String, enum: ['doctor', 'marketing_person', 'insurance_agent', 'other'], default: 'doctor' },
+    registeringAs: { type: String, enum: ['doctor', 'marketing_person', 'insurance_agent', 'social_worker', 'other'], default: 'doctor' },
     // Professional details
     degree: { type: String, trim: true },
     profession: { type: String, trim: true },

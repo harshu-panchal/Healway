@@ -506,15 +506,24 @@ export const getFileUrl = (path) => {
   if (!path) return null
   if (typeof path !== 'string') return null
 
-  // Full URLs - return as-is
-  if (path.startsWith('http')) return path
+  // Blob or data URLs - return as-is
+  if (path.startsWith('blob:') || path.startsWith('data:')) return path
 
-  // Blob URLs - return as-is
-  if (path.startsWith('blob:')) return path
-
-  // Relative paths - served from the backend /uploads/ folder
   const apiBase = import.meta.env.VITE_API_BASE_URL || 'http://localhost:5000/api'
   const rootBase = apiBase.replace(/\/api\/?$/, '')
+
+  // Full URLs - rewrite localhost/127.0.0.1 /uploads/ URLs to match configured API host
+  if (path.startsWith('http')) {
+    try {
+      const parsed = new URL(path)
+      if ((parsed.hostname === 'localhost' || parsed.hostname === '127.0.0.1') && parsed.pathname.startsWith('/uploads/')) {
+        return `${rootBase}${parsed.pathname}`
+      }
+    } catch {
+      // ignore invalid URL and return as-is
+    }
+    return path
+  }
 
   let cleanPath = path.startsWith('/') ? path : `/${path}`
 

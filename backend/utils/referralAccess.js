@@ -22,4 +22,4 @@ const getReferralBlockReason = (provider) => {
 
 const canReceiveReferrals = (provider) => !getReferralBlockReason(provider);
 
-module.exports = { canReceiveReferrals, getReferralBlockReason };
+module.exports = { canReceiveReferrals, getReferralBlockReason, hasActiveSubscription };

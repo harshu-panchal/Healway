@@ -377,6 +377,61 @@ export const updateDoctorCounts = async (doctorId, counts = {}) => {
 }
 
 /**
+ * Get followers list for a doctor
+ */
+export const getDoctorFollowers = async (doctorId) => {
+  try {
+    const response = await apiClient.get(`/admin/doctors/${doctorId}/followers`)
+    return response
+  } catch (error) {
+    console.error('Error fetching doctor followers:', error)
+    throw error
+  }
+}
+
+/**
+ * Search referring users who are not yet following this doctor
+ */
+export const getDoctorFollowerCandidates = async (doctorId, search = '') => {
+  try {
+    const response = await apiClient.get(
+      `/admin/doctors/${doctorId}/followers/candidates`,
+      search ? { search } : {}
+    )
+    return response
+  } catch (error) {
+    console.error('Error fetching follower candidates:', error)
+    throw error
+  }
+}
+
+/**
+ * Add a follower to a doctor
+ */
+export const addDoctorFollower = async (doctorId, patientId) => {
+  try {
+    const response = await apiClient.post(`/admin/doctors/${doctorId}/followers`, { patientId })
+    return response
+  } catch (error) {
+    console.error('Error adding doctor follower:', error)
+    throw error
+  }
+}
+
+/**
+ * Remove a follower from a doctor
+ */
+export const removeDoctorFollower = async (doctorId, patientId) => {
+  try {
+    const response = await apiClient.delete(`/admin/doctors/${doctorId}/followers/${patientId}`)
+    return response
+  } catch (error) {
+    console.error('Error removing doctor follower:', error)
+    throw error
+  }
+}
+
+/**
  * Verify doctor
  */
 export const verifyDoctor = async (doctorId, verificationData = {}) => {

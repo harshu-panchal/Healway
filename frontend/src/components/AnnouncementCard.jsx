@@ -1,6 +1,7 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { IoCallOutline, IoChevronForwardOutline, IoLogoWhatsapp, IoMegaphoneOutline } from 'react-icons/io5'
 import { openFileViewer } from '../utils/fileViewer'
+import { getFileUrl } from '../utils/apiClient'
 
 const formatWhatsappNumber = (number) => {
   const cleaned = String(number || '').replace(/\D/g, '')
@@ -15,16 +16,22 @@ const actionClass = 'flex items-center gap-1.5 rounded-lg border px-3 py-1.5 tex
 
 const AnnouncementCard = ({ announcement: ann, from, phone, whatsapp, onViewSender }) => {
   const [expanded, setExpanded] = useState(false)
+  const [imgError, setImgError] = useState(false)
   const official = ann.senderRole === 'Admin'
   const isLong = (ann.content || '').length > LONG_TEXT || (ann.content || '').split('\n').length > 4
   const callNumber = ann.contactNumber || phone
   const chatNumber = ann.whatsappNumber || whatsapp
+  const imageUrl = getFileUrl(ann.image)
+
+  useEffect(() => {
+    setImgError(false)
+  }, [imageUrl])
 
   return (
     <article className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm sm:flex sm:items-start sm:gap-5 sm:p-4">
-      {ann.image && (
-        <button type="button" onClick={() => openFileViewer(ann.image, 'Announcement')} className="block w-full cursor-zoom-in sm:w-56 sm:shrink-0">
-          <img src={ann.image} alt={ann.title} className="h-auto w-full sm:rounded-xl" />
+      {imageUrl && !imgError && (
+        <button type="button" onClick={() => openFileViewer(imageUrl, 'Announcement')} className="block w-full cursor-zoom-in sm:w-56 sm:shrink-0">
+          <img src={imageUrl} alt={ann.title} onError={() => setImgError(true)} className="h-auto w-full sm:rounded-xl" />
         </button>
       )}
 

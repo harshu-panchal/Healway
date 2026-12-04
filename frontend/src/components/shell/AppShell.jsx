@@ -14,18 +14,32 @@ import NotificationBell from '../NotificationBell'
 import RoleSwitcher from '../RoleSwitcher'
 import { getPatientProfile } from '../../modules/patient/patient-services/patientService'
 import { getDoctorProfile } from '../../modules/doctor/doctor-services/doctorService'
+import { getFileUrl } from '../../utils/apiClient'
 
 const initials = (name) =>
   name.split(' ').filter(Boolean).slice(0, 2).map((p) => p[0]?.toUpperCase()).join('') || 'U'
 
-export const Avatar = ({ name = '', src = '', size = 'h-9 w-9', text = 'text-sm' }) =>
-  src ? (
-    <img src={src} alt={name} className={`${size} shrink-0 rounded-full object-cover ring-2 ring-white`} />
+export const Avatar = ({ name = '', src = '', size = 'h-9 w-9', text = 'text-sm' }) => {
+  const resolvedSrc = getFileUrl(src)
+  const [imgError, setImgError] = useState(false)
+
+  useEffect(() => {
+    setImgError(false)
+  }, [resolvedSrc])
+
+  return resolvedSrc && !imgError ? (
+    <img
+      src={resolvedSrc}
+      alt={name}
+      onError={() => setImgError(true)}
+      className={`${size} shrink-0 rounded-full object-cover ring-2 ring-white`}
+    />
   ) : (
     <span className={`${size} ${text} flex shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-secondary to-secondary-light font-bold text-white ring-2 ring-white`}>
       {initials(name)}
     </span>
   )
+}
 
 const AppShell = ({ role, children, bare = false }) => {
   const { appName, tagline } = useBranding()
@@ -41,15 +55,29 @@ const AppShell = ({ role, children, bare = false }) => {
   useEffect(() => {
     if (bare) return
     let active = true
-    const load = role === 'patient' ? getPatientProfile() : getDoctorProfile()
-    load
-      .then((res) => {
-        if (!active) return
-        const p = role === 'patient' ? res?.data?.patient || res?.data : res?.doctor || res
-        setProfile(p || null)
-      })
-      .catch(() => {})
-    return () => { active = false }
+    const loadProfile = () => {
+      const load = role === 'patient' ? getPatientProfile() : getDoctorProfile()
+      load
+        .then((res) => {
+          if (!active) return
+          const p = role === 'patient' ? res?.data?.patient || res?.data : res?.doctor || res
+          setProfile(p || null)
+        })
+        .catch(() => {})
+    }
+    loadProfile()
+    const onProfileUpdated = (e) => {
+      if (e?.detail?.profile && (!e.detail.role || e.detail.role === role)) {
+        setProfile(e.detail.profile)
+      } else {
+        loadProfile()
+      }
+    }
+    window.addEventListener('refnex:profile-updated', onProfileUpdated)
+    return () => {
+      active = false
+      window.removeEventListener('refnex:profile-updated', onProfileUpdated)
+    }
   }, [role, bare])
 
   useEffect(() => { setMenuOpen(false) }, [pathname])

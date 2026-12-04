@@ -1,6 +1,6 @@
 import { confirmDialog } from '../../../utils/dialog'
 import ReferralStatusBadge from '../../../components/ReferralStatusBadge'
-import { PROVIDER_TYPE_OPTIONS } from '../../../utils/providerTypes'
+import { PROVIDER_TYPE_OPTIONS, REFERRER_TYPE_OPTIONS } from '../../../utils/providerTypes'
 import { useState, useEffect } from 'react'
 import { useNavigate, Link } from 'react-router-dom'
 import { IoSearchOutline, IoMedicalOutline, IoMailOutline, IoCallOutline, IoLocationOutline, IoCheckmarkCircleOutline, IoTimeOutline, IoCloseCircleOutline, IoAddOutline, IoCloseOutline, IoEyeOutline, IoStarOutline, IoStar, IoMenuOutline, IoPeopleOutline, IoCalendarOutline, IoStatsChartOutline, IoChevronDownOutline, IoChevronUpOutline, IoPencilOutline, IoTrashOutline, IoToggleOutline, IoToggle, IoPersonOutline } from 'react-icons/io5'
@@ -19,6 +19,10 @@ import {
   deleteDoctor,
   toggleDoctorStatus,
   updateDoctorCounts,
+  getDoctorFollowers,
+  getDoctorFollowerCandidates,
+  addDoctorFollower,
+  removeDoctorFollower,
 } from '../admin-services/adminService'
 import Pagination from '../../../components/Pagination'
 
@@ -256,14 +260,151 @@ const AdminDoctors = () => {
   }
 
   const [countsDoctor, setCountsDoctor] = useState(null)
+  const [followersTab, setFollowersTab] = useState('followers')
+  const [followersList, setFollowersList] = useState([])
+  const [loadingFollowers, setLoadingFollowers] = useState(false)
+  const [followerSearch, setFollowerSearch] = useState('')
+  const [candidateFollowers, setCandidateFollowers] = useState([])
+  const [loadingCandidates, setLoadingCandidates] = useState(false)
+  const [followerActionId, setFollowerActionId] = useState(null)
+
+  const syncDoctorCountsState = (doctorId, { followerCount, viewCount }) => {
+    const applyCounts = (d) => {
+      if (d._id !== doctorId && d.id !== doctorId) return d
+      const nextFollower = followerCount !== undefined ? followerCount : (d.followersCount ?? d.followerCount ?? 0)
+      const nextView = viewCount !== undefined ? viewCount : (d.profileViews ?? d.viewCount ?? 0)
+      return {
+        ...d,
+        followersCount: nextFollower,
+        followerCount: nextFollower,
+        profileViews: nextView,
+        viewCount: nextView,
+      }
+    }
+    setDoctors((prev) => prev.map(applyCounts))
+    setAllDoctors((prev) => prev.map(applyCounts))
+  }
+
+  const loadDoctorFollowersData = async (doctorId) => {
+    try {
+      setLoadingFollowers(true)
+      const res = await getDoctorFollowers(doctorId)
+      if (res?.success && res?.data) {
+        setFollowersList(res.data.followers || [])
+        if (res.data.doctor) {
+          setCountsForm((prev) => ({
+            ...prev,
+            followerCount: res.data.doctor.followerCount ?? prev.followerCount,
+            viewCount: res.data.doctor.viewCount ?? prev.viewCount,
+          }))
+        }
+      }
+    } catch (error) {
+      console.error('Error loading doctor followers:', error)
+      toast.error(error.message || 'Failed to load followers')
+    } finally {
+      setLoadingFollowers(false)
+    }
+  }
+
+  const loadCandidateFollowersData = async (doctorId, search = '') => {
+    try {
+      setLoadingCandidates(true)
+      const res = await getDoctorFollowerCandidates(doctorId, search)
+      if (res?.success && res?.data) {
+        setCandidateFollowers(res.data.candidates || [])
+      }
+    } catch (error) {
+      console.error('Error loading follower candidates:', error)
+    } finally {
+      setLoadingCandidates(false)
+    }
+  }
+
+  useEffect(() => {
+    if (!showCountsModal || !countsDoctor || followersTab !== 'followers') return
+    const doctorId = countsDoctor._id || countsDoctor.id
+    if (!doctorId) return
+    const timer = setTimeout(() => {
+      loadCandidateFollowersData(doctorId, followerSearch)
+    }, 250)
+    return () => clearTimeout(timer)
+  }, [followerSearch, showCountsModal, countsDoctor, followersTab])
 
   const openCountsModal = (doctor) => {
+    const doctorId = doctor._id || doctor.id
     setCountsDoctor(doctor)
     setCountsForm({
       followerCount: doctor.followersCount || doctor.followerCount || 0,
       viewCount: doctor.profileViews || doctor.viewCount || 0
     })
+    setFollowersTab('followers')
+    setFollowerSearch('')
+    setFollowersList([])
+    setCandidateFollowers([])
     setShowCountsModal(true)
+    if (doctorId) {
+      loadDoctorFollowersData(doctorId)
+      loadCandidateFollowersData(doctorId, '')
+    }
+  }
+
+  const handleAddFollower = async (candidate) => {
+    if (!countsDoctor) return
+    const doctorId = countsDoctor._id || countsDoctor.id
+    const patientId = candidate._id || candidate.id
+    if (!doctorId || !patientId) return
+
+    try {
+      setFollowerActionId(patientId)
+      const res = await addDoctorFollower(doctorId, patientId)
+      if (res?.success) {
+        toast.success(res.message || 'Follower added')
+        const nextCount = res.data?.followerCount
+        if (nextCount !== undefined) {
+          setCountsForm((prev) => ({ ...prev, followerCount: nextCount }))
+          syncDoctorCountsState(doctorId, { followerCount: nextCount })
+        }
+        if (res.data?.follower) {
+          setFollowersList((prev) => [res.data.follower, ...prev.filter((f) => f._id !== patientId)])
+        } else {
+          loadDoctorFollowersData(doctorId)
+        }
+        setCandidateFollowers((prev) => prev.filter((c) => (c._id || c.id) !== patientId))
+      }
+    } catch (error) {
+      console.error('Error adding follower:', error)
+      toast.error(error.message || 'Failed to add follower')
+    } finally {
+      setFollowerActionId(null)
+    }
+  }
+
+  const handleRemoveFollower = async (follower) => {
+    if (!countsDoctor) return
+    const doctorId = countsDoctor._id || countsDoctor.id
+    const patientId = follower._id || follower.id
+    if (!doctorId || !patientId) return
+
+    try {
+      setFollowerActionId(patientId)
+      const res = await removeDoctorFollower(doctorId, patientId)
+      if (res?.success) {
+        toast.success(res.message || 'Follower removed')
+        const nextCount = res.data?.followerCount
+        if (nextCount !== undefined) {
+          setCountsForm((prev) => ({ ...prev, followerCount: nextCount }))
+          syncDoctorCountsState(doctorId, { followerCount: nextCount })
+        }
+        setFollowersList((prev) => prev.filter((f) => (f._id || f.id) !== patientId))
+        loadCandidateFollowersData(doctorId, followerSearch)
+      }
+    } catch (error) {
+      console.error('Error removing follower:', error)
+      toast.error(error.message || 'Failed to remove follower')
+    } finally {
+      setFollowerActionId(null)
+    }
   }
 
   const handleUpdateCounts = async () => {
@@ -279,20 +420,10 @@ const AdminDoctors = () => {
       if (res.success) {
         toast.success('Counts updated successfully')
         setShowCountsModal(false)
-        // Update local state
-        const updatedDoctors = doctors.map(d =>
-          (d._id === doctorId || d.id === doctorId)
-            ? { ...d, followersCount: countsForm.followerCount, profileViews: countsForm.viewCount, followerCount: countsForm.followerCount, viewCount: countsForm.viewCount }
-            : d
-        )
-        setDoctors(updatedDoctors)
-        // Also update in allDoctors if exists
-        const updatedAllDoctors = allDoctors.map(d =>
-          (d._id === doctorId || d.id === doctorId)
-            ? { ...d, followersCount: countsForm.followerCount, profileViews: countsForm.viewCount, followerCount: countsForm.followerCount, viewCount: countsForm.viewCount }
-            : d
-        )
-        setAllDoctors(updatedAllDoctors)
+        syncDoctorCountsState(doctorId, {
+          followerCount: countsForm.followerCount,
+          viewCount: countsForm.viewCount,
+        })
       }
     } catch (error) {
       console.error('Error updating counts:', error)
@@ -653,18 +784,25 @@ const AdminDoctors = () => {
         </div>
       )}
 
-      {/* Update Counts Modal */}
+      {/* Manage Followers & Views Modal */}
       {showCountsModal && (
         <div
           className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4"
           onClick={() => setShowCountsModal(false)}
         >
           <div
-            className="w-full max-w-md rounded-xl border border-slate-200 bg-white shadow-xl"
+            className="flex max-h-[85vh] w-full max-w-xl flex-col rounded-xl border border-slate-200 bg-white shadow-xl"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-center justify-between border-b border-slate-200 px-4 py-3">
-              <h2 className="text-lg font-semibold text-slate-900">Update Followers & Views</h2>
+              <div>
+                <h2 className="text-lg font-semibold text-slate-900">Manage Followers & Views</h2>
+                {countsDoctor && (
+                  <p className="text-xs text-slate-500">
+                    {countsDoctor.name} · Total Followers: <span className="font-semibold text-primary">{countsForm.followerCount}</span>
+                  </p>
+                )}
+              </div>
               <button
                 onClick={() => setShowCountsModal(false)}
                 className="flex h-7 w-7 items-center justify-center rounded-lg text-slate-400 hover:bg-slate-100 hover:text-slate-600"
@@ -673,53 +811,185 @@ const AdminDoctors = () => {
               </button>
             </div>
 
-            <div className="p-4 space-y-4">
-              <p className="text-sm text-slate-600">
-                Manually update follower count and profile view count for this doctor.
-              </p>
-
-              <div>
-                <label className="block text-sm font-medium text-slate-700 mb-2">
-                  Follower Count
-                </label>
-                <input
-                  type="number"
-                  min="0"
-                  value={countsForm.followerCount}
-                  onChange={(e) => setCountsForm({ ...countsForm, followerCount: parseInt(e.target.value, 10) || 0 })}
-                  className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"
-                />
-              </div>
-
-              <div>
-                <label className="block text-sm font-medium text-slate-700 mb-2">
-                  Profile Views
-                </label>
-                <input
-                  type="number"
-                  min="0"
-                  value={countsForm.viewCount}
-                  onChange={(e) => setCountsForm({ ...countsForm, viewCount: parseInt(e.target.value, 10) || 0 })}
-                  className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"
-                />
-              </div>
-            </div>
-
-            <div className="flex justify-end gap-2 border-t border-slate-200 px-4 py-3">
+            <div className="flex border-b border-slate-200 px-4 pt-2 gap-4">
               <button
-                onClick={() => setShowCountsModal(false)}
-                className="rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+                type="button"
+                onClick={() => setFollowersTab('followers')}
+                className={`border-b-2 pb-2 text-xs font-semibold transition ${
+                  followersTab === 'followers'
+                    ? 'border-primary text-primary'
+                    : 'border-transparent text-slate-500 hover:text-slate-700'
+                }`}
               >
-                Cancel
+                Followers ({followersList.length})
               </button>
               <button
-                onClick={handleUpdateCounts}
-                disabled={updatingCounts}
-                className="rounded-lg bg-primary px-3 py-1.5 text-xs font-semibold text-white hover:bg-primary-dark disabled:bg-primary/50 disabled:cursor-not-allowed"
+                type="button"
+                onClick={() => setFollowersTab('counts')}
+                className={`border-b-2 pb-2 text-xs font-semibold transition ${
+                  followersTab === 'counts'
+                    ? 'border-primary text-primary'
+                    : 'border-transparent text-slate-500 hover:text-slate-700'
+                }`}
               >
-                {updatingCounts ? 'Saving...' : 'Save Changes'}
+                Counts & Views
               </button>
             </div>
+
+            {followersTab === 'followers' ? (
+              <div className="flex-1 overflow-y-auto p-4 space-y-4">
+                <div className="rounded-lg border border-slate-200 bg-slate-50/70 p-3 space-y-2">
+                  <label className="block text-xs font-semibold text-slate-700">
+                    Add Follower (Referring User)
+                  </label>
+                  <div className="relative">
+                    <IoSearchOutline className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
+                    <input
+                      type="text"
+                      value={followerSearch}
+                      onChange={(e) => setFollowerSearch(e.target.value)}
+                      placeholder="Search by name, email, or phone..."
+                      className="w-full rounded-lg border border-slate-300 bg-white pl-9 pr-3 py-1.5 text-xs focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"
+                    />
+                  </div>
+                  <div className="max-h-36 overflow-y-auto space-y-1.5">
+                    {loadingCandidates ? (
+                      <p className="py-2 text-center text-xs text-slate-500">Searching users...</p>
+                    ) : candidateFollowers.length === 0 ? (
+                      <p className="py-2 text-center text-xs text-slate-400">
+                        {followerSearch ? 'No matching users found.' : 'No more users available to add.'}
+                      </p>
+                    ) : (
+                      candidateFollowers.map((candidate) => {
+                        const cid = candidate._id || candidate.id
+                        const roleLabel = REFERRER_TYPE_OPTIONS.find((o) => o.value === candidate.registeringAs)?.label || 'Doctor'
+                        const fullName = `${(candidate.registeringAs || 'doctor') === 'doctor' ? 'Dr. ' : ''}${candidate.firstName || ''} ${candidate.lastName || ''}`.trim()
+                        return (
+                          <div
+                            key={cid}
+                            className="flex items-center justify-between gap-2 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5"
+                          >
+                            <div className="min-w-0">
+                              <p className="truncate text-xs font-semibold text-slate-800">{fullName}</p>
+                              <p className="truncate text-[11px] text-slate-500">
+                                {roleLabel} · {candidate.phone || candidate.email}
+                              </p>
+                            </div>
+                            <button
+                              type="button"
+                              onClick={() => handleAddFollower(candidate)}
+                              disabled={followerActionId === cid}
+                              className="shrink-0 flex items-center gap-1 rounded-md bg-primary px-2.5 py-1 text-[11px] font-semibold text-white hover:bg-primary-dark disabled:opacity-50"
+                            >
+                              <IoAddOutline className="h-3.5 w-3.5" />
+                              {followerActionId === cid ? 'Adding...' : 'Add'}
+                            </button>
+                          </div>
+                        )
+                      })
+                    )}
+                  </div>
+                </div>
+
+                <div>
+                  <h3 className="mb-2 text-xs font-semibold uppercase tracking-wide text-slate-500">
+                    Current Followers ({followersList.length})
+                  </h3>
+                  {loadingFollowers ? (
+                    <p className="py-6 text-center text-xs text-slate-500">Loading followers...</p>
+                  ) : followersList.length === 0 ? (
+                    <p className="rounded-lg border border-dashed border-slate-200 py-6 text-center text-xs text-slate-400">
+                      No followers recorded yet for this doctor.
+                    </p>
+                  ) : (
+                    <div className="space-y-2">
+                      {followersList.map((follower) => {
+                        const fid = follower._id || follower.id
+                        const roleLabel = REFERRER_TYPE_OPTIONS.find((o) => o.value === follower.registeringAs)?.label || 'Doctor'
+                        const fullName = `${(follower.registeringAs || 'doctor') === 'doctor' ? 'Dr. ' : ''}${follower.firstName || ''} ${follower.lastName || ''}`.trim()
+                        return (
+                          <div
+                            key={fid}
+                            className="flex items-center justify-between gap-2 rounded-lg border border-slate-200 bg-white px-3 py-2"
+                          >
+                            <div className="min-w-0">
+                              <div className="flex items-center gap-2">
+                                <p className="truncate text-xs font-semibold text-slate-900">{fullName}</p>
+                                <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-semibold text-slate-600">
+                                  {roleLabel}
+                                </span>
+                              </div>
+                              <p className="truncate text-[11px] text-slate-500">
+                                {[follower.phone, follower.email].filter(Boolean).join(' · ')}
+                              </p>
+                            </div>
+                            <button
+                              type="button"
+                              onClick={() => handleRemoveFollower(follower)}
+                              disabled={followerActionId === fid}
+                              className="shrink-0 flex items-center gap-1 rounded-md border border-red-200 bg-red-50 px-2.5 py-1 text-[11px] font-semibold text-red-600 hover:bg-red-100 disabled:opacity-50"
+                            >
+                              <IoTrashOutline className="h-3.5 w-3.5" />
+                              {followerActionId === fid ? 'Removing...' : 'Remove'}
+                            </button>
+                          </div>
+                        )
+                      })}
+                    </div>
+                  )}
+                </div>
+              </div>
+            ) : (
+              <>
+                <div className="p-4 space-y-4">
+                  <p className="text-sm text-slate-600">
+                    Manually update follower count and profile view count for this doctor.
+                  </p>
+
+                  <div>
+                    <label className="block text-sm font-medium text-slate-700 mb-2">
+                      Follower Count
+                    </label>
+                    <input
+                      type="number"
+                      min="0"
+                      value={countsForm.followerCount}
+                      onChange={(e) => setCountsForm({ ...countsForm, followerCount: parseInt(e.target.value, 10) || 0 })}
+                      className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block text-sm font-medium text-slate-700 mb-2">
+                      Profile Views
+                    </label>
+                    <input
+                      type="number"
+                      min="0"
+                      value={countsForm.viewCount}
+                      onChange={(e) => setCountsForm({ ...countsForm, viewCount: parseInt(e.target.value, 10) || 0 })}
+                      className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"
+                    />
+                  </div>
+                </div>
+
+                <div className="flex justify-end gap-2 border-t border-slate-200 px-4 py-3">
+                  <button
+                    onClick={() => setShowCountsModal(false)}
+                    className="rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    onClick={handleUpdateCounts}
+                    disabled={updatingCounts}
+                    className="rounded-lg bg-primary px-3 py-1.5 text-xs font-semibold text-white hover:bg-primary-dark disabled:bg-primary/50 disabled:cursor-not-allowed"
+                  >
+                    {updatingCounts ? 'Saving...' : 'Save Changes'}
+                  </button>
+                </div>
+              </>
+            )}
           </div>
         </div>
       )}

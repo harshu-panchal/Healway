@@ -1,6 +1,8 @@
 const asyncHandler = require('../../middleware/asyncHandler');
 const { ROLES, APPROVAL_STATUS, DOCTOR_ACCESS_MODES, PROVIDER_TYPES } = require('../../utils/constants');
 const Doctor = require('../../models/Doctor');
+const Follow = require('../../models/Follow');
+const GeneralPractitioner = require('../../models/GeneralPractitioner');
 const { getDoctorApprovalMissingFields } = require('../../utils/doctorApproval');
 const { saveBuffer } = require('../../services/fileUploadService');
 
@@ -1006,6 +1008,174 @@ exports.updateDoctorCounts = asyncHandler(async (req, res) => {
     data: {
       followerCount: doctor.followerCount,
       viewCount: doctor.viewCount,
+    },
+  });
+});
+
+// GET /api/admin/doctors/:id/followers
+exports.getDoctorFollowers = asyncHandler(async (req, res) => {
+  const { id } = req.params;
+  const doctor = await Doctor.findById(id).select('firstName lastName followerCount viewCount').lean();
+
+  if (!doctor) {
+    return res.status(404).json({
+      success: false,
+      message: 'Doctor not found.',
+    });
+  }
+
+  const follows = await Follow.find({ doctorId: id })
+    .populate('patientId', 'firstName lastName email phone registeringAs degree profession profileImage isActive')
+    .sort({ createdAt: -1 })
+    .lean();
+
+  const followers = follows
+    .filter((f) => f.patientId)
+    .map((f) => ({
+      followId: f._id,
+      _id: f.patientId._id,
+      firstName: f.patientId.firstName,
+      lastName: f.patientId.lastName,
+      email: f.patientId.email,
+      phone: f.patientId.phone,
+      registeringAs: f.patientId.registeringAs || 'doctor',
+      degree: f.patientId.degree,
+      profession: f.patientId.profession,
+      profileImage: f.patientId.profileImage,
+      isActive: f.patientId.isActive,
+      followedAt: f.createdAt,
+    }));
+
+  return res.status(200).json({
+    success: true,
+    data: {
+      doctor,
+      followers,
+    },
+  });
+});
+
+// GET /api/admin/doctors/:id/followers/candidates?search=...
+exports.getAvailableFollowerCandidates = asyncHandler(async (req, res) => {
+  const { id } = req.params;
+  const search = String(req.query.search || '').trim();
+
+  const doctorExists = await Doctor.exists({ _id: id });
+  if (!doctorExists) {
+    return res.status(404).json({
+      success: false,
+      message: 'Doctor not found.',
+    });
+  }
+
+  const existingFollowerIds = await Follow.find({ doctorId: id }).distinct('patientId');
+  const filter = { _id: { $nin: existingFollowerIds } };
+
+  if (search) {
+    const escaped = search.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    const regex = new RegExp(escaped, 'i');
+    filter.$or = [
+      { firstName: regex },
+      { lastName: regex },
+      { email: regex },
+      { phone: regex },
+    ];
+  }
+
+  const candidates = await GeneralPractitioner.find(filter)
+    .select('firstName lastName email phone registeringAs degree profession profileImage isActive')
+    .sort({ firstName: 1, lastName: 1 })
+    .limit(25)
+    .lean();
+
+  return res.status(200).json({
+    success: true,
+    data: { candidates },
+  });
+});
+
+// POST /api/admin/doctors/:id/followers
+exports.addDoctorFollower = asyncHandler(async (req, res) => {
+  const { id } = req.params;
+  const { patientId } = req.body;
+
+  if (!patientId) {
+    return res.status(400).json({
+      success: false,
+      message: 'Follower user ID is required.',
+    });
+  }
+
+  const [doctor, patient] = await Promise.all([
+    Doctor.findById(id).select('_id followerCount').lean(),
+    GeneralPractitioner.findById(patientId)
+      .select('firstName lastName email phone registeringAs degree profession profileImage isActive')
+      .lean(),
+  ]);
+
+  if (!doctor) {
+    return res.status(404).json({ success: false, message: 'Doctor not found.' });
+  }
+  if (!patient) {
+    return res.status(404).json({ success: false, message: 'User not found.' });
+  }
+
+  const key = { patientId: patient._id, doctorId: doctor._id };
+  const result = await Follow.updateOne(key, { $setOnInsert: key }, { upsert: true });
+
+  let followerCount = doctor.followerCount || 0;
+  if (result.upsertedCount > 0) {
+    const updated = await Doctor.findOneAndUpdate(
+      { _id: doctor._id },
+      [{ $set: { followerCount: { $max: [0, { $add: [{ $ifNull: ['$followerCount', 0] }, 1] }] } } }],
+      { new: true, projection: { followerCount: 1 } }
+    ).lean();
+    followerCount = updated?.followerCount || 0;
+  }
+
+  return res.status(result.upsertedCount > 0 ? 201 : 200).json({
+    success: true,
+    message: result.upsertedCount > 0 ? 'Follower added successfully.' : 'User is already following this doctor.',
+    data: {
+      followerCount,
+      added: result.upsertedCount > 0,
+      follower: {
+        ...patient,
+        registeringAs: patient.registeringAs || 'doctor',
+        followedAt: new Date(),
+      },
+    },
+  });
+});
+
+// DELETE /api/admin/doctors/:id/followers/:patientId
+exports.removeDoctorFollower = asyncHandler(async (req, res) => {
+  const { id, patientId } = req.params;
+
+  const doctorExists = await Doctor.exists({ _id: id });
+  if (!doctorExists) {
+    return res.status(404).json({ success: false, message: 'Doctor not found.' });
+  }
+
+  const removed = await Follow.findOneAndDelete({ patientId, doctorId: id });
+  if (!removed) {
+    return res.status(404).json({
+      success: false,
+      message: 'Follower not found for this doctor.',
+    });
+  }
+
+  const updated = await Doctor.findOneAndUpdate(
+    { _id: id },
+    [{ $set: { followerCount: { $max: [0, { $add: [{ $ifNull: ['$followerCount', 0] }, -1] }] } } }],
+    { new: true, projection: { followerCount: 1 } }
+  ).lean();
+
+  return res.status(200).json({
+    success: true,
+    message: 'Follower removed successfully.',
+    data: {
+      followerCount: updated?.followerCount || 0,
     },
   });
 });

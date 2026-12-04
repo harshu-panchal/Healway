@@ -16,24 +16,30 @@ exports.getAnnouncements = asyncHandler(async (req, res) => {
   const announcements = await Announcement.find({
     isActive: true,
     approvalStatus: 'approved',
-    $or: [
-      { targetType: 'all' },
-      { targetType: 'both' },
-      { targetType: 'patients' },
+    $and: [
       {
-        targetType: 'my_patients',
-        senderRole: 'Doctor',
-        senderId: { $in: doctorIds }
+        $or: [
+          { targetType: 'all' },
+          { targetType: 'both' },
+          { targetType: 'patients' },
+          {
+            targetType: 'my_patients',
+            senderRole: 'Doctor',
+            senderId: { $in: doctorIds }
+          },
+          {
+            targetType: 'specific_patients',
+            targetPatients: patientId
+          }
+        ]
       },
       {
-        targetType: 'specific_patients',
-        targetPatients: patientId
+        $or: [
+          { expiryDate: { $exists: false } },
+          { expiryDate: null },
+          { expiryDate: { $gt: new Date() } }
+        ]
       }
-    ],
-    $or: [
-      { expiryDate: { $exists: false } },
-      { expiryDate: null },
-      { expiryDate: { $gt: new Date() } }
     ]
   })
     .populate('senderId', 'firstName lastName name specialization profileImage')

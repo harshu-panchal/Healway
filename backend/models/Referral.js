@@ -37,7 +37,7 @@ const referralSchema = new mongoose.Schema(
     status: {
       type: String,
       enum: Object.values(REFERRAL_STATUS),
-      default: REFERRAL_STATUS.PENDING,
+      default: REFERRAL_STATUS.ACCEPTED,
       index: true,
     },
     statusHistory: [

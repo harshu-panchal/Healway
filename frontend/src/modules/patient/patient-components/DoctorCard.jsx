@@ -9,6 +9,7 @@ const DoctorCard = ({ doctor, className = '' }) => {
   const navigate = useNavigate()
   const name = [doctor.firstName, doctor.lastName].filter(Boolean).join(' ')
   const place = [doctor.clinicDetails?.name, doctor.clinicDetails?.address?.city].filter(Boolean).join(', ')
+  const opdCharge = Number(doctor.fees?.inPerson?.final ?? doctor.consultationFee) || 0
   const canRefer = canBookDoctor(doctor)
 
   return (
@@ -22,6 +23,11 @@ const DoctorCard = ({ doctor, className = '' }) => {
         </span>
       </button>
       {place && <p className="mt-3 flex items-center gap-1 text-xs text-slate-500"><IoLocationOutline className="shrink-0" /> <span className="truncate">{place}</span></p>}
+      {opdCharge > 0 && (
+        <p className="mt-2 inline-flex w-fit items-center rounded-full bg-slate-100 px-2.5 py-1 text-xs font-semibold text-slate-700">
+          OPD Charges: ₹{opdCharge}
+        </p>
+      )}
       <div className="mt-auto pt-3">
         <button
           type="button"

@@ -1,11 +1,9 @@
 import { useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { IoArrowForwardOutline, IoChevronBackOutline, IoChevronForwardOutline, IoDocumentTextOutline, IoTimeOutline, IoThumbsUpOutline, IoWalkOutline, IoCheckmarkDoneOutline } from 'react-icons/io5'
-import { getPatientProfile, getReferrals, getActiveBanners } from '../patient-services/patientService'
-import { REFERRAL_CATEGORIES } from '../../../utils/providerCategories'
+import { IoChevronBackOutline, IoChevronForwardOutline, IoDocumentTextOutline, IoTimeOutline, IoThumbsUpOutline, IoWalkOutline, IoCheckmarkDoneOutline } from 'react-icons/io5'
+import { getReferrals, getActiveBanners } from '../patient-services/patientService'
 import { REFERRAL_STATUS_META, formatReferralDate } from '../../../utils/referralStatus'
 import { getProviderTypeLabel } from '../../../utils/providerTypes'
-import { useBranding } from '../../../contexts/BrandingContext'
 import ReferralStatusBadge from '../../../components/ReferralStatusBadge'
 import { Card, EmptyState } from '../../../components/ui'
 import PageLoader from '../../../components/PageLoader'
@@ -73,7 +71,7 @@ const BannerCarousel = ({ banners }) => {
           <div
             key={b._id || i}
             onClick={() => open(b.link)}
-            className={`relative aspect-[3/1] min-w-full snap-start overflow-hidden bg-slate-100 ${b.link ? 'cursor-pointer' : ''}`}
+            className={`relative aspect-[16/9] sm:aspect-[3/1] min-w-full snap-start overflow-hidden bg-slate-100 ${b.link ? 'cursor-pointer' : ''}`}
           >
             <img src={b.imageUrl} alt={b.title || 'Banner'} className="absolute inset-0 h-full w-full object-cover" />
             {b.title && (
@@ -119,22 +117,15 @@ const BannerCarousel = ({ banners }) => {
 
 const PatientDashboard = () => {
   const navigate = useNavigate()
-  const { appName, tagline } = useBranding()
-  const [name, setName] = useState('')
-  const [isDoctor, setIsDoctor] = useState(true)
   const [banners, setBanners] = useState([])
+  const [selectedSpeciality, setSelectedSpeciality] = useState('')
   const [referrals, setReferrals] = useState({ items: [], counts: {} })
   const [loading, setLoading] = useState(true)
 
   useEffect(() => {
     let active = true
-    Promise.allSettled([getPatientProfile(), getActiveBanners(), getReferrals({ limit: 5 })]).then(([profile, bn, refs]) => {
+    Promise.allSettled([getActiveBanners(), getReferrals({ limit: 5 })]).then(([bn, refs]) => {
       if (!active) return
-      if (profile.status === 'fulfilled') {
-        const p = profile.value?.data?.patient || profile.value?.data || {}
-        setName([p.firstName, p.lastName].filter(Boolean).join(' '))
-        setIsDoctor((p.registeringAs || 'doctor') === 'doctor')
-      }
       if (bn.status === 'fulfilled') setBanners(Array.isArray(bn.value) ? bn.value : [])
       if (refs.status === 'fulfilled') setReferrals({ items: refs.value.items || [], counts: refs.value.counts || {} })
       setLoading(false)
@@ -150,95 +141,38 @@ const PatientDashboard = () => {
     <div className="space-y-6 lg:space-y-8">
       {banners.length > 0 && <BannerCarousel banners={banners} />}
 
-      {/* Welcome card */}
-      <div className="relative overflow-hidden rounded-2xl shadow-lg sm:rounded-3xl bg-gradient-to-br from-secondary-dark via-secondary to-secondary-light p-4 text-white sm:px-10 sm:py-8">
-        <div className="pointer-events-none absolute -right-16 -top-16 h-64 w-64 rounded-full bg-primary/25 blur-3xl" />
-        <div className="pointer-events-none absolute -bottom-20 left-1/3 h-56 w-56 rounded-full bg-white/10 blur-3xl" />
-        <div className="relative flex flex-col gap-3 sm:gap-6 md:flex-row md:items-center md:justify-between">
-          <div className="max-w-xl">
-            <p className="text-xs font-medium text-white/70 sm:text-sm">Welcome back</p>
-            <h1 className="text-lg font-bold tracking-tight sm:mt-1 sm:text-3xl">{name ? `${isDoctor ? 'Dr. ' : ''}${name}` : 'Welcome'}</h1>
-            <p className="mt-1 text-xs leading-snug text-white/80 sm:mt-2 sm:text-base sm:leading-relaxed">
-              {tagline ? `${appName} · ${tagline}.` : appName} Refer patients to verified consultants and diagnostic centres, and follow every outcome.
-            </p>
-            <div className="mt-3 flex gap-2 sm:mt-5 sm:flex-wrap sm:gap-3">
-              <button onClick={() => navigate('/patient/doctors')} className="inline-flex items-center gap-2 flex-1 justify-center rounded-lg bg-primary px-3 py-2 text-xs sm:flex-none sm:rounded-xl sm:px-5 sm:py-3 sm:text-sm font-semibold text-white shadow-md transition hover:bg-primary-dark">
-                Refer a patient <IoArrowForwardOutline />
-              </button>
-              <button onClick={() => navigate('/patient/referrals')} className="inline-flex items-center gap-2 flex-1 justify-center rounded-lg border border-white/30 px-3 py-2 text-xs sm:flex-none sm:rounded-xl sm:px-5 sm:py-3 sm:text-sm font-semibold text-white transition hover:bg-white/10">
-                View referrals
-              </button>
-            </div>
-          </div>
-          <div className="grid grid-cols-2 gap-2 sm:gap-3 md:w-72">
-            <div className="flex items-center gap-2 rounded-xl bg-white/10 px-3 py-2 sm:block sm:rounded-2xl sm:p-4 backdrop-blur ring-1 ring-white/15">
-              <p className="text-lg font-extrabold sm:text-3xl">{total}</p>
-              <p className="text-[10px] font-medium uppercase leading-tight tracking-wide text-white/70 sm:text-xs">Total referrals</p>
-            </div>
-            <div className="flex items-center gap-2 rounded-xl bg-white/10 px-3 py-2 sm:block sm:rounded-2xl sm:p-4 backdrop-blur ring-1 ring-white/15">
-              <p className="text-lg font-extrabold sm:text-3xl">{referrals.counts.completed || 0}</p>
-              <p className="text-[10px] font-medium uppercase leading-tight tracking-wide text-white/70 sm:text-xs">Completed</p>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      {/* Refer to */}
-      <section>
+      {/* Status overview */}
+      <Card className="p-4 sm:p-5">
         <div className="mb-3 flex items-center justify-between">
-          <h2 className="text-lg font-bold text-secondary">Refer to</h2>
-          <button onClick={() => navigate('/patient/doctors')} className="flex items-center gap-0.5 text-sm font-semibold text-primary hover:text-primary-dark">All categories <IoChevronForwardOutline /></button>
+          <h2 className="text-lg font-bold text-secondary">Referral status</h2>
+          <span className="rounded-full bg-secondary/10 px-3 py-1 text-xs font-semibold text-secondary">
+            {total} total
+          </span>
         </div>
-        <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
-          {REFERRAL_CATEGORIES.map(({ type, label, text, icon: Icon, accent }) => (
-            <button
-              key={type}
-              onClick={() => navigate(`/patient/doctors/list?type=${type}`)}
-              className="group flex flex-col items-start gap-3 rounded-2xl border border-slate-200 bg-white p-4 text-left shadow-sm transition hover:-translate-y-0.5 hover:border-primary hover:shadow-md sm:p-5"
-            >
-              <span className={`flex h-12 w-12 items-center justify-center rounded-xl bg-gradient-to-br text-2xl ${accent}`}><Icon /></span>
-              <span>
-                <span className="block font-bold text-secondary">{label}</span>
-                <span className="mt-0.5 hidden text-sm text-slate-500 sm:block">{text}</span>
-              </span>
-            </button>
-          ))}
+        <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+          {STAT_ORDER.map((s) => {
+            const { Icon: StatIcon, tile, chip } = STAT_STYLE[s]
+            return (
+              <button key={s} type="button" onClick={() => navigate('/patient/referrals')} className={`flex items-center gap-3 rounded-2xl bg-gradient-to-br p-3 text-left transition hover:-translate-y-0.5 hover:shadow-md ${tile}`}>
+                <span className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-white shadow-sm ${chip}`}>
+                  <StatIcon className="h-5 w-5" aria-hidden="true" />
+                </span>
+                <span className="min-w-0">
+                  <span className="block text-2xl font-extrabold leading-tight text-slate-900">{referrals.counts[s] || 0}</span>
+                  <span className="block text-xs font-semibold leading-tight text-slate-600">{REFERRAL_STATUS_META[s].label}</span>
+                </span>
+              </button>
+            )
+          })}
         </div>
-      </section>
+      </Card>
 
-      <ReferBySpeciality />
+      <ReferBySpeciality selected={selectedSpeciality} onSelect={setSelectedSpeciality} />
 
-      <FeaturedDoctors />
+      <FeaturedDoctors specialty={selectedSpeciality} />
 
-      <div className="grid gap-4 lg:grid-cols-2 lg:gap-6">
-        {/* Status overview */}
-        <Card className="p-4 sm:p-5">
-          <div className="mb-3 flex items-center justify-between">
-            <h2 className="text-lg font-bold text-secondary">Referral status</h2>
-            <span className="rounded-full bg-secondary/10 px-3 py-1 text-xs font-semibold text-secondary">
-              {Object.values(referrals.counts).reduce((sum, n) => sum + n, 0)} total
-            </span>
-          </div>
-          <div className="grid grid-cols-2 gap-3">
-            {STAT_ORDER.map((s) => {
-              const { Icon: StatIcon, tile, chip } = STAT_STYLE[s]
-              return (
-                <button key={s} type="button" onClick={() => navigate('/patient/referrals')} className={`flex items-center gap-3 rounded-2xl bg-gradient-to-br p-3 text-left transition hover:-translate-y-0.5 hover:shadow-md ${tile}`}>
-                  <span className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-white shadow-sm ${chip}`}>
-                    <StatIcon className="h-5 w-5" aria-hidden="true" />
-                  </span>
-                  <span className="min-w-0">
-                    <span className="block text-2xl font-extrabold leading-tight text-slate-900">{referrals.counts[s] || 0}</span>
-                    <span className="block text-xs font-semibold leading-tight text-slate-600">{REFERRAL_STATUS_META[s].label}</span>
-                  </span>
-                </button>
-              )
-            })}
-          </div>
-        </Card>
-
-        {/* Recent */}
-        <Card className="p-4 sm:p-5">
+      {/* Recent */}
+      <Card className="p-4 sm:p-5">
           <div className="mb-2 flex items-center justify-between">
             <h2 className="text-lg font-bold text-secondary">Recent referrals</h2>
             {referrals.items.length > 0 && (
@@ -271,8 +205,7 @@ const PatientDashboard = () => {
               })}
             </ul>
           )}
-        </Card>
-      </div>
+      </Card>
     </div>
   )
 }

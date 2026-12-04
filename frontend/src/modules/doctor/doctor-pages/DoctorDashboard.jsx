@@ -59,7 +59,7 @@ const DoctorDashboard = () => {
           {!viewOnly && (
             <div className="grid grid-cols-2 gap-3 md:w-72">
               <div className="rounded-2xl bg-white/10 p-4 ring-1 ring-white/15 backdrop-blur"><p className="text-3xl font-extrabold">{total}</p><p className="text-xs font-medium uppercase tracking-wide text-white/70">Total referrals</p></div>
-              <div className="rounded-2xl bg-white/10 p-4 ring-1 ring-white/15 backdrop-blur"><p className="text-3xl font-extrabold">{referrals.counts.pending || 0}</p><p className="text-xs font-medium uppercase tracking-wide text-white/70">Awaiting you</p></div>
+              <div className="rounded-2xl bg-white/10 p-4 ring-1 ring-white/15 backdrop-blur"><p className="text-3xl font-extrabold">{(referrals.counts.pending || 0) + (referrals.counts.accepted || 0)}</p><p className="text-xs font-medium uppercase tracking-wide text-white/70">Awaiting you</p></div>
             </div>
           )}
         </div>

@@ -5,7 +5,7 @@ const Specialty = require('../../models/Specialty');
 const City = require('../../models/City');
 const State = require('../../models/State');
 const { APPROVAL_STATUS } = require('../../utils/constants');
-const { getReferralBlockReason } = require('../../utils/referralAccess');
+const { getReferralBlockReason, hasActiveSubscription } = require('../../utils/referralAccess');
 const { isDoctorVisibleToPatients, isDoctorBookableByPatients, getDoctorAccessMode } = require('../../utils/doctorAccess');
 
 /**
@@ -127,7 +127,15 @@ exports.getDoctors = asyncHandler(async (req, res) => {
   }
 
   if (specialty && specialty !== 'undefined' && specialty.trim()) {
-    filter.specialization = new RegExp(specialty.trim(), 'i');
+    const trimmedSpecialty = specialty.trim();
+    filter.specialization = new RegExp(trimmedSpecialty, 'i');
+    if (page === 1) {
+      const escaped = trimmedSpecialty.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+      Specialty.updateOne(
+        { name: new RegExp(`^${escaped}$`, 'i'), isActive: true },
+        { $inc: { searchCount: 1 } }
+      ).catch(() => {});
+    }
   }
 
   // Symptom subcategory: doctors whose specialization lists this symptom
@@ -365,6 +373,10 @@ exports.getDoctorById = asyncHandler(async (req, res) => {
     });
   }
 
+  // Increment real profile view count
+  await Doctor.updateOne({ _id: doctor._id }, { $inc: { viewCount: 1 } });
+  doctor.viewCount = (doctor.viewCount || 0) + 1;
+
   // Get specialization search count
   let specializationSearchCount = 0;
   if (doctor.specialization) {
@@ -384,6 +396,7 @@ exports.getDoctorById = asyncHandler(async (req, res) => {
         providerType: doctor.providerType || 'consultant_doctor',
         canRefer: !getReferralBlockReason(doctor),
         referBlockReason: getReferralBlockReason(doctor),
+        hasActiveSubscription: hasActiveSubscription(doctor),
         specializationSearchCount
       },
     },
@@ -428,6 +441,10 @@ exports.getSpecialtyDoctors = asyncHandler(async (req, res) => {
       success: false,
       message: 'Specialty not found',
     });
+  }
+
+  if (page === 1) {
+    Specialty.updateOne({ _id: specialty._id }, { $inc: { searchCount: 1 } }).catch(() => {});
   }
 
   const [doctors, total] = await Promise.all([

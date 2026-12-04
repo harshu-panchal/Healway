@@ -51,7 +51,7 @@ exports.registerPatient = asyncHandler(async (req, res) => {
 
   const resolvedName = parseName({ name, firstName, lastName });
 
-  if (!['doctor', 'marketing_person', 'insurance_agent', 'other'].includes(registeringAs)) {
+  if (!['doctor', 'marketing_person', 'insurance_agent', 'social_worker', 'other'].includes(registeringAs)) {
     return res.status(400).json({ success: false, message: 'Please choose what you are registering as.' });
   }
 

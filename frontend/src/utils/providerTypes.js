@@ -22,6 +22,7 @@ export const REFERRER_TYPE_OPTIONS = [
   { value: 'doctor', label: 'Doctor' },
   { value: 'marketing_person', label: 'Marketing Person' },
   { value: 'insurance_agent', label: 'Insurance Agent' },
+  { value: 'social_worker', label: 'Social Worker' },
   { value: 'other', label: 'Other' },
 ]
 
