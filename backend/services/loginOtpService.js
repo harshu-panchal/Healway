@@ -12,7 +12,7 @@ const {
   deleteOtpRecord,
 } = require('./otpStore');
 
-const DEFAULT_LOGIN_OTP_PHONE = '7724817688';
+const DEFAULT_LOGIN_OTP_PHONE = '6261265704';
 const DEFAULT_LOGIN_OTP_CODE = '1234';
 
 const findUserByPhone = async (role, phone) => {
