@@ -1,5 +1,5 @@
 import { useNavigate } from 'react-router-dom'
-import { IoLocationOutline } from 'react-icons/io5'
+import { IoBusinessOutline, IoLocationOutline } from 'react-icons/io5'
 import { canBookDoctor } from '../patient-utils/doctorAccess'
 import { Avatar } from '../../../components/shell/AppShell'
 import { Card } from '../../../components/ui'
@@ -8,7 +8,9 @@ import { Card } from '../../../components/ui'
 const DoctorCard = ({ doctor, className = '' }) => {
   const navigate = useNavigate()
   const name = [doctor.firstName, doctor.lastName].filter(Boolean).join(' ')
-  const place = [doctor.clinicDetails?.name, doctor.clinicDetails?.address?.city].filter(Boolean).join(', ')
+  const clinicName = doctor.clinicDetails?.name
+  const city = doctor.clinicDetails?.address?.city
+  const place = [clinicName, city].filter(Boolean).join(', ')
   const opdCharge = Number(doctor.fees?.inPerson?.final ?? doctor.consultationFee) || 0
   const canRefer = canBookDoctor(doctor)
 
@@ -18,7 +20,13 @@ const DoctorCard = ({ doctor, className = '' }) => {
         <Avatar name={name} src={doctor.profileImage} size="h-14 w-14" text="text-lg" />
         <span className="min-w-0">
           <span className="block break-words font-bold text-slate-900">Dr. {name}</span>
-          <span className="block truncate text-sm font-medium text-primary-dark">{doctor.specialization}</span>
+          {clinicName && (
+            <span className="mt-0.5 inline-flex max-w-full items-center gap-1 rounded-md bg-secondary/10 px-2 py-0.5 text-xs font-semibold text-secondary">
+              <IoBusinessOutline className="h-3.5 w-3.5 shrink-0" />
+              <span className="truncate">{clinicName}</span>
+            </span>
+          )}
+          <span className="mt-0.5 block truncate text-sm font-medium text-primary-dark">{doctor.specialization}</span>
           {doctor.experienceYears ? <span className="block text-xs text-slate-500">{doctor.experienceYears} yrs experience</span> : null}
         </span>
       </button>

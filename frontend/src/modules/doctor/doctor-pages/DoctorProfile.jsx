@@ -112,7 +112,6 @@ const PROFILE_SECTIONS = [
   { id: "clinic", label: "Clinic Information", title: "Clinic Information", description: "Clinic name, address and photos", icon: IoLocationOutline, editable: true },
   { id: "timings", label: "Sessions & Timings", title: "Sessions & Timings", description: "Availability days, time slots and consultation duration", icon: IoTimeOutline, editable: true },
   { id: "kyc", label: "KYC & Verification", title: "KYC & Verification", description: "Your account verification status", icon: IoShieldCheckmarkOutline, editable: false },
-  { id: "signature", label: "Digital Signature", title: "Digital Signature", description: "The signature used on your documents", icon: IoCreateOutline, editable: true },
   { id: "documents", label: "Documents", title: "Uploaded Documents", description: "Verification documents as PDF or images", icon: IoDocumentTextOutline, editable: true },
   { id: "support", label: "Support History", title: "Support History", description: "Your support requests and admin replies", icon: IoHelpCircleOutline, editable: false },
 ];
@@ -3656,106 +3655,6 @@ const DoctorProfile = () => {
                         : "Not Verified"}
                     </span>
                   </div>
-                </div>
-              )}
-            </div>
-
-            {/* Digital Signature */}
-            <div className={`rounded-xl sm:rounded-2xl border border-slate-200/80 bg-white shadow-md shadow-slate-200/50 overflow-hidden ${activeSection === "signature" ? "lg:shadow-lg" : "lg:hidden"}`}>
-              <button
-                type="button"
-                onClick={() =>
-                  setActiveSection(
-                    activeSection === "signature" ? null : "signature",
-                  )
-                }
-                className="lg:hidden w-full flex items-center justify-between px-3 sm:px-5 lg:px-4 py-3 sm:py-4 lg:py-3 hover:bg-slate-50/50 transition-colors"
-              >
-                <h2 className="text-sm sm:text-base lg:text-base font-bold text-slate-900">
-                  Digital Signature
-                </h2>
-                {activeSection === "signature" || isEditing ? (
-                  <IoChevronUpOutline className="h-4 w-4 sm:h-5 sm:w-5 text-slate-500 shrink-0" />
-                ) : (
-                  <IoChevronDownOutline className="h-4 w-4 sm:h-5 sm:w-5 text-slate-500 shrink-0" />
-                )}
-              </button>
-
-              {(activeSection === "signature" || isEditing) && (
-                <div className="px-3 sm:px-5 pb-4 sm:pb-5 border-t border-slate-100 lg:border-t-0 lg:p-6 space-y-3 sm:space-y-4 pt-4 sm:pt-5">
-                  {formData.digitalSignature?.imageUrl ? (
-                    <div className="space-y-3 sm:space-y-4">
-                      {/* Signature Preview */}
-                      <div className="rounded-lg border-2 border-slate-200 bg-slate-50/50 p-4 sm:p-6">
-                        <div className="flex flex-col items-center justify-center">
-                          <div className="relative mb-3">
-                            <img
-                              onClick={() => openFileViewer(formData.digitalSignature.imageUrl, "Digital Signature")}
-                              src={formData.digitalSignature.imageUrl}
-                              alt="Digital Signature"
-                              className="max-w-full h-auto max-h-48 sm:max-h-64 rounded-lg shadow-md bg-white p-2 border border-slate-200"
-                              style={{ imageRendering: "crisp-edges", cursor: "zoom-in" }}
-                            />
-                          </div>
-                          {formData.digitalSignature.uploadedAt && (
-                            <p className="text-xs text-slate-500 mt-2">
-                              Uploaded:{" "}
-                              {formatDate(formData.digitalSignature.uploadedAt)}
-                            </p>
-                          )}
-                        </div>
-                      </div>
-
-                      {/* Edit Options */}
-                      {isEditing && (
-                        <div className="space-y-2">
-                          <p className="text-[10px] sm:text-xs font-semibold uppercase tracking-wide text-slate-500">
-                            Update Signature
-                          </p>
-                          <ImagePicker onChange={handleSignatureUpload} maxBytes={450 * 1024} />
-                          <button
-                            type="button"
-                            onClick={handleRemoveSignature}
-                            className="w-full flex items-center justify-center gap-2 rounded-lg border border-red-300 bg-white px-3 sm:px-4 py-2 text-xs sm:text-sm font-semibold text-red-600 transition hover:border-red-400 hover:bg-red-50"
-                          >
-                            <IoTrashOutline className="h-4 w-4 sm:h-5 sm:w-5" />
-                            Remove Signature
-                          </button>
-                        </div>
-                      )}
-                    </div>
-                  ) : (
-                    <div className="space-y-3 sm:space-y-4">
-                      {/* Empty State */}
-                      <div className="rounded-lg border-2 border-dashed border-slate-300 bg-slate-50/50 p-6 sm:p-8 text-center">
-                        <IoImageOutline className="h-10 w-10 sm:h-14 sm:w-14 text-slate-400 mx-auto mb-3" />
-                        <p className="text-sm sm:text-base font-semibold text-slate-700 mb-1">
-                          No signature uploaded
-                        </p>
-                        <p className="text-xs sm:text-sm text-slate-500">
-                          Upload your digital signature image
-                        </p>
-                      </div>
-
-                      {/* Upload Options */}
-                      {isEditing && (
-                        <div className="space-y-2">
-                          <p className="text-[10px] sm:text-xs font-semibold uppercase tracking-wide text-slate-500">
-                            Choose Upload Method
-                          </p>
-                          <ImagePicker onChange={handleSignatureUpload} maxBytes={450 * 1024} />
-                        </div>
-                      )}
-                    </div>
-                  )}
-                  {!isEditing && formData.digitalSignature?.imageUrl && (
-                    <div className="pt-2 border-t border-slate-200">
-                      <p className="text-[10px] sm:text-xs text-slate-500">
-                        Click "Edit Profile" to change or remove your digital
-                        signature
-                      </p>
-                    </div>
-                  )}
                 </div>
               )}
             </div>

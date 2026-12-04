@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
-import { IoArrowBackOutline, IoSearchOutline, IoLocationOutline } from 'react-icons/io5'
+import { IoArrowBackOutline, IoBusinessOutline, IoSearchOutline, IoLocationOutline } from 'react-icons/io5'
 import { getDiscoveryDoctors, getSpecialties } from '../patient-services/patientService'
 import { getCategory } from '../../../utils/providerCategories'
 import { Avatar } from '../../../components/shell/AppShell'
@@ -124,14 +124,20 @@ const PatientProviderList = () => {
               const name = [p.firstName, p.lastName].filter(Boolean).join(' ')
               const clinic = p.clinicDetails
               const city = clinic?.address?.city
-              const fee = p.fees?.inPerson ?? p.consultationFee
+              const fee = p.fees?.inPerson?.final ?? p.consultationFee
               return (
                 <Card key={p._id} className="flex flex-col p-5 transition hover:shadow-md">
                   <div className="flex gap-3">
                     <Avatar name={name} src={p.profileImage} size="h-14 w-14" text="text-lg" />
                     <div className="min-w-0 flex-1">
                       <p className="truncate font-bold text-slate-900">{isConsultant ? `Dr. ${name}` : name}</p>
-                      {isConsultant && p.specialization && <p className="truncate text-sm font-medium text-primary-dark">{p.specialization}</p>}
+                      {clinic?.name && (
+                        <p className="mt-0.5 inline-flex max-w-full items-center gap-1 rounded-md bg-secondary/10 px-2 py-0.5 text-xs font-semibold text-secondary">
+                          <IoBusinessOutline className="h-3.5 w-3.5 shrink-0" />
+                          <span className="truncate">{clinic.name}</span>
+                        </p>
+                      )}
+                      {isConsultant && p.specialization && <p className="mt-0.5 truncate text-sm font-medium text-primary-dark">{p.specialization}</p>}
                       {(clinic?.name || city) && (
                         <p className="mt-0.5 flex items-center gap-1 truncate text-xs text-slate-500"><IoLocationOutline className="shrink-0" /> {[clinic?.name, city].filter(Boolean).join(', ')}</p>
                       )}
