@@ -5,6 +5,7 @@ import AdminSidebar from './AdminSidebar'
 import { logoutAdmin } from '../admin-services/adminService'
 import { useToast } from '../../../contexts/ToastContext'
 import NotificationBell from '../../../components/NotificationBell'
+import { registerFCMToken, unregisterFCMToken } from '../../../services/pushNotificationService'
 
 const AdminNavbar = () => {
   const navigate = useNavigate()
@@ -16,8 +17,15 @@ const AdminNavbar = () => {
   
   const isLoginPage = location.pathname === '/admin/login'
 
+  useEffect(() => {
+    if (!isLoginPage) {
+      registerFCMToken('admin').catch(() => {})
+    }
+  }, [isLoginPage])
+
   const handleLogout = async () => {
     try {
+      await unregisterFCMToken('admin').catch(() => {})
       await logoutAdmin()
       toast.success('Logged out successfully')
       navigate('/admin/login', { replace: true })

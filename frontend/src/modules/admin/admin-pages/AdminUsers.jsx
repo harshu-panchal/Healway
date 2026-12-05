@@ -221,7 +221,7 @@ const AdminUsers = () => {
       <div className="grid gap-x-5 gap-y-9 pt-5 sm:grid-cols-3">
         <StatCard label="Referring Doctors" value={allUsers.length} icon={IoPersonOutline} hint="All accounts" hintIcon={IoCalendarOutline} tone="navy" selected={statusFilter === 'all'} onClick={() => setStatusFilter('all')} />
         <StatCard label="Active" value={allUsers.filter((u) => u.status === 'active').length} icon={IoCheckmarkCircleOutline} hint="Can sign in and refer" hintIcon={IoCheckmarkCircleOutline} tone="green" selected={statusFilter === 'active'} onClick={() => setStatusFilter('active')} />
-        <StatCard label="Suspended" value={allUsers.filter((u) => u.status === 'suspended').length} icon={IoCloseCircleOutline} hint="Access blocked" hintIcon={IoCloseCircleOutline} tone="red" />
+        <StatCard label="Suspended" value={allUsers.filter((u) => u.status !== 'active').length} icon={IoCloseCircleOutline} hint="Access blocked" hintIcon={IoCloseCircleOutline} tone="red" selected={statusFilter === 'suspended'} onClick={() => setStatusFilter('suspended')} />
       </div>
 
       {/* Users List */}

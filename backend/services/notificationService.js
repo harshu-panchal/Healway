@@ -360,8 +360,50 @@ const createSupportTicketNotification = async ({ userId, userType, ticket, event
   });
 };
 
+/**
+ * Notify all active admins (in-app, Socket.IO, and FCM push)
+ */
+const notifyAllAdmins = async ({
+  type = 'system',
+  title,
+  message,
+  data = {},
+  priority = 'medium',
+  actionUrl = null,
+  icon = null,
+  sendEmail = false,
+}) => {
+  try {
+    const Admin = require('../models/Admin');
+    const admins = await Admin.find({ isActive: true }).select('_id').lean();
+    if (!admins.length) return [];
+
+    return Promise.allSettled(
+      admins.map((admin) =>
+        createNotification({
+          userId: admin._id,
+          userType: 'admin',
+          type,
+          title,
+          message,
+          data,
+          priority,
+          actionUrl,
+          icon,
+          sendEmail,
+          emitSocket: true,
+        })
+      )
+    );
+  } catch (error) {
+    console.error('Error notifying admins:', error);
+    return [];
+  }
+};
+
 module.exports = {
   createNotification,
+  notifyAllAdmins,
   sendNotificationEmail,
   sendEmail,
   sendRoleApprovalEmail,

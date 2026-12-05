@@ -73,7 +73,7 @@ const SpecialitySlider = ({ specialties, selected, totalCount, onSelect }) => {
 }
 
 /** Speciality slider with the consultant doctors of the chosen speciality below. */
-const ReferBySpeciality = ({ paginated = false, selected: controlledSelected, onSelect }) => {
+const ReferBySpeciality = ({ paginated = false, selected: controlledSelected, onSelect, children }) => {
   const [page, setPage] = useState(1)
   const limit = paginated ? PAGE_SIZE : PREVIEW
   const navigate = useNavigate()
@@ -140,6 +140,8 @@ const ReferBySpeciality = ({ paginated = false, selected: controlledSelected, on
       <div className="mb-3">
         <SpecialitySlider specialties={specialties} selected={selected} totalCount={totalCount} onSelect={choose} />
       </div>
+
+      {children && <div className="my-5">{children}</div>}
 
       {loading ? (
         <p className="py-6 text-center text-sm text-slate-400">Loading doctors…</p>

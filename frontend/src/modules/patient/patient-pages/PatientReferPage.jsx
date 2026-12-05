@@ -245,7 +245,7 @@ const PatientReferPage = () => {
                   </select>
                 </Field>
                 <div className="sm:col-span-2">
-                  <Field label="Mobile number" required hint="The provider may contact the patient on this number.">
+                  <Field label="Mobile number (Patient WhatsApp Number)" required hint="The provider may contact the patient on this number.">
                     <input className={fieldClass} value={form.mobile} onChange={set('mobile', (v) => v.replace(/\D/g, '').slice(0, 10))} inputMode="numeric" placeholder="10-digit mobile number" />
                   </Field>
                 </div>

@@ -20,8 +20,10 @@ async function sendNotificationToUser(userId, userType, payload, includeMobile =
             case 'doctor':
                 UserModel = require('../models/Doctor');
                 break;
+            case 'admin':
+                UserModel = require('../models/Admin');
+                break;
             default:
-                // Admin model doesn't have FCM tokens yet
                 return;
         }
 

@@ -16,6 +16,7 @@ export const REFERRAL_NEXT_ACTIONS = {
   ],
   accepted: [
     { status: 'visited', label: 'Patient Visited', primary: true },
+    { status: 'pending', label: 'Consultation Pending' },
     { status: 'cancelled', label: 'Cancel', danger: true },
   ],
   visited: [{ status: 'completed', label: 'Mark Completed', primary: true }],

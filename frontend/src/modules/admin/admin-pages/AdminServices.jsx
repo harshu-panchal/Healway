@@ -17,6 +17,8 @@ import PageLoader from '../../../components/PageLoader'
 
 const AdminServices = () => {
     const [services, setServices] = useState([])
+    const [specialties, setSpecialties] = useState([])
+    const [specialtyFilter, setSpecialtyFilter] = useState('')
     const [loading, setLoading] = useState(true)
     const [showModal, setShowModal] = useState(false)
     const [submitting, setSubmitting] = useState(false)
@@ -27,12 +29,25 @@ const AdminServices = () => {
 
     const [formData, setFormData] = useState({
         name: '',
-        description: ''
+        description: '',
+        specialty: ''
     })
 
     useEffect(() => {
         fetchServices()
+        fetchSpecialties()
     }, [])
+
+    const fetchSpecialties = async () => {
+        try {
+            const response = await adminService.getAllSpecialties()
+            if (response && response.success) {
+                setSpecialties(response.data || [])
+            }
+        } catch (error) {
+            // Specialties dropdown falls back to empty list if request fails
+        }
+    }
 
     // Prevent background scrolling when modals are open
     useEffect(() => {
@@ -70,7 +85,8 @@ const AdminServices = () => {
         setEditingService(service)
         setFormData({
             name: service.name,
-            description: service.description || ''
+            description: service.description || '',
+            specialty: service.specialty?._id || service.specialty || ''
         })
         setShowModal(true)
     }
@@ -120,13 +136,16 @@ const AdminServices = () => {
     const closeModal = () => {
         setShowModal(false)
         setEditingService(null)
-        setFormData({ name: '', description: '' })
+        setFormData({ name: '', description: '', specialty: '' })
     }
 
-    const filteredServices = services.filter(s =>
-        s.name.toLowerCase().includes(searchQuery.trim().toLowerCase())
-    )
-    const paged = usePagination(filteredServices, 10, searchQuery)
+    const filteredServices = services.filter((s) => {
+        const matchesSearch = s.name.toLowerCase().includes(searchQuery.trim().toLowerCase())
+        const serviceSpecialtyId = s.specialty?._id || s.specialty || ''
+        const matchesSpecialty = !specialtyFilter || (specialtyFilter === 'general' ? !serviceSpecialtyId : serviceSpecialtyId === specialtyFilter)
+        return matchesSearch && matchesSpecialty
+    })
+    const paged = usePagination(filteredServices, 10, `${searchQuery}|${specialtyFilter}`)
 
     if (loading && services.length === 0) return <PageLoader />
 
@@ -146,7 +165,7 @@ const AdminServices = () => {
                 </button>
             </div>
 
-            {/* Search */}
+            {/* Search & Specialty Filter */}
             <div className="flex flex-col md:flex-row gap-4 mb-6">
                 <div className="flex-1 bg-white p-2 rounded-2xl border border-slate-200 shadow-sm">
                     <div className="relative">
@@ -160,6 +179,20 @@ const AdminServices = () => {
                         />
                     </div>
                 </div>
+                <div className="md:w-64 bg-white p-2 rounded-2xl border border-slate-200 shadow-sm">
+                    <select
+                        aria-label="Filter by specialty"
+                        value={specialtyFilter}
+                        onChange={(e) => setSpecialtyFilter(e.target.value)}
+                        className="w-full px-3 py-2.5 rounded-xl border-none bg-transparent text-sm text-slate-700 focus:ring-0 outline-none"
+                    >
+                        <option value="">All Specialties</option>
+                        <option value="general">General (No Specialty)</option>
+                        {specialties.map((sp) => (
+                            <option key={sp._id} value={sp._id}>{sp.name}</option>
+                        ))}
+                    </select>
+                </div>
             </div>
 
             {/* Content View */}
@@ -169,6 +202,7 @@ const AdminServices = () => {
                         <thead className="bg-slate-50 border-b border-slate-200">
                             <tr>
                                 <th className="px-6 py-4 text-xs font-bold text-slate-500 uppercase tracking-wider">Service Name</th>
+                                <th className="px-6 py-4 text-xs font-bold text-slate-500 uppercase tracking-wider">Specialty</th>
                                 <th className="px-6 py-4 text-xs font-bold text-slate-500 uppercase tracking-wider">Description</th>
                                 <th className="px-6 py-4 text-xs font-bold text-slate-500 uppercase tracking-wider text-center">Status</th>
                                 <th className="px-6 py-4 text-xs font-bold text-slate-500 uppercase tracking-wider text-right">Actions</th>
@@ -186,6 +220,11 @@ const AdminServices = () => {
                                         </div>
                                     </td>
                                     <td className="px-6 py-4">
+                                        <span className="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-medium bg-slate-100 text-slate-700">
+                                            {service.specialty?.name || 'General'}
+                                        </span>
+                                    </td>
+                                    <td className="px-6 py-4">
                                         <p className="text-sm text-slate-500 max-w-md truncate">{service.description || 'N/A'}</p>
                                     </td>
                                     <td className="px-6 py-4 text-center">
@@ -201,7 +240,7 @@ const AdminServices = () => {
                                         </button>
                                     </td>
                                     <td className="px-6 py-4 text-right">
-                                        <div className="flex gap-2 justify-end opacity-0 group-hover:opacity-100 transition-opacity">
+                                        <div className="flex gap-2 justify-end opacity-100 sm:opacity-0 sm:group-hover:opacity-100 transition-opacity">
                                             <button
                                                 onClick={() => handleEdit(service)}
                                                 className="p-2 text-primary hover:bg-primary-surface rounded-lg transition-colors shadow-sm bg-white"
@@ -251,6 +290,19 @@ const AdminServices = () => {
                             </button>
                         </div>
                         <form onSubmit={handleSubmit} className="p-6 space-y-5">
+                            <div>
+                                <label className="block text-sm font-semibold text-slate-700 mb-1.5">Specialty (Optional)</label>
+                                <select
+                                    value={formData.specialty}
+                                    onChange={(e) => setFormData({ ...formData, specialty: e.target.value })}
+                                    className="w-full px-4 py-2.5 rounded-xl border border-slate-200 bg-white focus:ring-2 focus:ring-primary/20 focus:border-primary transition-all outline-none"
+                                >
+                                    <option value="">General (All Specialties)</option>
+                                    {specialties.map((sp) => (
+                                        <option key={sp._id} value={sp._id}>{sp.name}</option>
+                                    ))}
+                                </select>
+                            </div>
                             <div>
                                 <label className="block text-sm font-semibold text-slate-700 mb-1.5">Service Name</label>
                                 <input

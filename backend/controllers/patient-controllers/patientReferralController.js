@@ -3,7 +3,7 @@ const Referral = require('../../models/Referral');
 const { REFERRAL_STATUS } = Referral;
 const Doctor = require('../../models/Doctor');
 const { getReferralBlockReason } = require('../../utils/referralAccess');
-const { createNotification } = require('../../services/notificationService');
+const { createNotification, notifyAllAdmins } = require('../../services/notificationService');
 
 const GENDERS = ['male', 'female', 'other'];
 const PROVIDER_SELECT = 'firstName lastName specialization providerType profileImage clinicDetails.name clinicDetails.address.city';
@@ -75,6 +75,18 @@ exports.createReferral = asyncHandler(async (req, res) => {
     sendEmail: false,
   }).catch((e) => console.error('Referral notification error:', e.message));
 
+  const providerLabel = [provider.firstName, provider.lastName].filter(Boolean).join(' ').trim();
+  const providerDisplay = (provider.providerType || 'consultant_doctor') === 'consultant_doctor' ? `Dr. ${providerLabel}` : providerLabel;
+  notifyAllAdmins({
+    type: 'referral',
+    title: 'New Referral Sent',
+    message: `${referrerName(gp)} referred ${details.name} to ${providerDisplay}.`,
+    data: { referralId: referral._id.toString(), providerId: provider._id.toString() },
+    priority: 'medium',
+    actionUrl: '/admin/referrals',
+    icon: 'referral',
+  }).catch((e) => console.error('Admin referral notification error:', e.message));
+
   return res.status(201).json({ success: true, message: 'Referral sent successfully.', data: { referral } });
 });
 
@@ -83,9 +95,14 @@ exports.getReferrals = asyncHandler(async (req, res) => {
   const page = Math.max(parseInt(req.query.page, 10) || 1, 1);
   const limit = Math.min(Math.max(parseInt(req.query.limit, 10) || 20, 1), 100);
   const filter = { referrerId: req.user._id };
+  const last24h = new Date(Date.now() - 24 * 60 * 60 * 1000);
 
   if (req.query.tab) {
     switch (req.query.tab) {
+      case 'new_reference':
+        filter.status = { $in: [REFERRAL_STATUS.PENDING, REFERRAL_STATUS.ACCEPTED] };
+        filter.createdAt = { $gte: last24h };
+        break;
       case 'consultation_pending':
         filter.status = { $in: [REFERRAL_STATUS.PENDING, REFERRAL_STATUS.ACCEPTED] };
         break;
@@ -102,7 +119,28 @@ exports.getReferrals = asyncHandler(async (req, res) => {
     filter.status = req.query.status;
   }
 
-  const [items, total, counts] = await Promise.all([
+  if (req.query.fromDate || req.query.toDate) {
+    const dateFilter = {};
+    if (req.query.fromDate) {
+      const start = new Date(req.query.fromDate);
+      if (!Number.isNaN(start.getTime())) {
+        start.setHours(0, 0, 0, 0);
+        dateFilter.$gte = start;
+      }
+    }
+    if (req.query.toDate) {
+      const end = new Date(req.query.toDate);
+      if (!Number.isNaN(end.getTime())) {
+        end.setHours(23, 59, 59, 999);
+        dateFilter.$lte = end;
+      }
+    }
+    if (Object.keys(dateFilter).length > 0) {
+      filter.createdAt = filter.createdAt ? { ...filter.createdAt, ...dateFilter } : dateFilter;
+    }
+  }
+
+  const [items, total, counts, newReferenceCount] = await Promise.all([
     Referral.find(filter)
       .populate('providerId', PROVIDER_SELECT)
       .sort({ createdAt: -1 })
@@ -111,12 +149,18 @@ exports.getReferrals = asyncHandler(async (req, res) => {
       .lean(),
     Referral.countDocuments(filter),
     Referral.aggregate([{ $match: { referrerId: req.user._id } }, { $group: { _id: '$status', n: { $sum: 1 } } }]),
+    Referral.countDocuments({
+      referrerId: req.user._id,
+      status: { $in: [REFERRAL_STATUS.PENDING, REFERRAL_STATUS.ACCEPTED] },
+      createdAt: { $gte: last24h },
+    }),
   ]);
 
   const countsMap = counts.reduce((acc, c) => ({ ...acc, [c._id]: c.n }), {});
   const totalAll = Object.values(countsMap).reduce((sum, n) => sum + n, 0);
   const tabCounts = {
     all: totalAll,
+    new_reference: newReferenceCount,
     consultation_pending: (countsMap.pending || 0) + (countsMap.accepted || 0),
     visited: (countsMap.visited || 0) + (countsMap.completed || 0),
     cancelled: countsMap.cancelled || 0,

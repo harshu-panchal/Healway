@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { IoChevronBackOutline, IoChevronForwardOutline, IoDocumentTextOutline, IoTimeOutline, IoThumbsUpOutline, IoWalkOutline, IoCheckmarkDoneOutline } from 'react-icons/io5'
+import { IoChevronBackOutline, IoChevronForwardOutline, IoCloseCircleOutline, IoDocumentTextOutline, IoFlashOutline, IoTimeOutline, IoWalkOutline } from 'react-icons/io5'
 import { getReferrals, getActiveBanners } from '../patient-services/patientService'
-import { REFERRAL_STATUS_META, formatReferralDate } from '../../../utils/referralStatus'
+import { formatReferralDate } from '../../../utils/referralStatus'
 import { getProviderTypeLabel } from '../../../utils/providerTypes'
 import ReferralStatusBadge from '../../../components/ReferralStatusBadge'
 import { Card, EmptyState } from '../../../components/ui'
@@ -10,13 +10,12 @@ import PageLoader from '../../../components/PageLoader'
 import ReferBySpeciality from '../patient-components/ReferBySpeciality'
 import FeaturedDoctors from '../patient-components/FeaturedDoctors'
 
-const STAT_ORDER = ['pending', 'accepted', 'visited', 'completed']
-const STAT_STYLE = {
-  pending: { Icon: IoTimeOutline, tile: 'from-amber-50 to-amber-100/60', chip: 'bg-amber-500' },
-  accepted: { Icon: IoThumbsUpOutline, tile: 'from-blue-50 to-blue-100/60', chip: 'bg-blue-500' },
-  visited: { Icon: IoWalkOutline, tile: 'from-indigo-50 to-indigo-100/60', chip: 'bg-indigo-500' },
-  completed: { Icon: IoCheckmarkDoneOutline, tile: 'from-emerald-50 to-emerald-100/60', chip: 'bg-emerald-500' },
-}
+const DASHBOARD_STATUS_BUTTONS = [
+  { key: 'new_reference', label: 'New Reference', Icon: IoFlashOutline, tile: 'from-blue-50 to-blue-100/60', chip: 'bg-blue-500' },
+  { key: 'consultation_pending', label: 'Consultation Pending', Icon: IoTimeOutline, tile: 'from-amber-50 to-amber-100/60', chip: 'bg-amber-500' },
+  { key: 'visited', label: 'Patient Visited', Icon: IoWalkOutline, tile: 'from-indigo-50 to-indigo-100/60', chip: 'bg-indigo-500' },
+  { key: 'cancelled', label: 'Cancelled', Icon: IoCloseCircleOutline, tile: 'from-red-50 to-red-100/60', chip: 'bg-red-500' },
+]
 
 /** Swipeable carousel of the admin managed banners. */
 const BannerCarousel = ({ banners }) => {
@@ -38,16 +37,22 @@ const BannerCarousel = ({ banners }) => {
 
   const onScroll = () => {
     const el = trackRef.current
-    if (!el) return
+    if (!el || !el.clientWidth) return
     const i = Math.round(el.scrollLeft / el.clientWidth)
     if (i !== index) setIndex(i)
   }
 
   useEffect(() => {
     if (count <= 1 || paused) return undefined
-    const t = setInterval(() => goTo(index + 1), 5000)
+    const t = setInterval(() => {
+      const el = trackRef.current
+      if (!el) return
+      const next = (index + 1) % count
+      el.scrollTo({ left: next * el.clientWidth, behavior: 'smooth' })
+      setIndex(next)
+    }, 3500)
     return () => clearInterval(t)
-  })
+  }, [count, paused, index])
 
   const open = (link) => {
     if (!link) return
@@ -61,6 +66,8 @@ const BannerCarousel = ({ banners }) => {
       onMouseEnter={() => setPaused(true)}
       onMouseLeave={() => setPaused(false)}
       onTouchStart={() => setPaused(true)}
+      onTouchEnd={() => setPaused(false)}
+      onTouchCancel={() => setPaused(false)}
     >
       <div
         ref={trackRef}
@@ -119,7 +126,7 @@ const PatientDashboard = () => {
   const navigate = useNavigate()
   const [banners, setBanners] = useState([])
   const [selectedSpeciality, setSelectedSpeciality] = useState('')
-  const [referrals, setReferrals] = useState({ items: [], counts: {} })
+  const [referrals, setReferrals] = useState({ items: [], counts: {}, tabCounts: {} })
   const [loading, setLoading] = useState(true)
 
   useEffect(() => {
@@ -127,7 +134,7 @@ const PatientDashboard = () => {
     Promise.allSettled([getActiveBanners(), getReferrals({ limit: 5 })]).then(([bn, refs]) => {
       if (!active) return
       if (bn.status === 'fulfilled') setBanners(Array.isArray(bn.value) ? bn.value : [])
-      if (refs.status === 'fulfilled') setReferrals({ items: refs.value.items || [], counts: refs.value.counts || {} })
+      if (refs.status === 'fulfilled') setReferrals({ items: refs.value.items || [], counts: refs.value.counts || {}, tabCounts: refs.value.tabCounts || {} })
       setLoading(false)
     })
     return () => { active = false }
@@ -150,26 +157,28 @@ const PatientDashboard = () => {
           </span>
         </div>
         <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-          {STAT_ORDER.map((s) => {
-            const { Icon: StatIcon, tile, chip } = STAT_STYLE[s]
-            return (
-              <button key={s} type="button" onClick={() => navigate('/patient/referrals')} className={`flex items-center gap-3 rounded-2xl bg-gradient-to-br p-3 text-left transition hover:-translate-y-0.5 hover:shadow-md ${tile}`}>
-                <span className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-white shadow-sm ${chip}`}>
-                  <StatIcon className="h-5 w-5" aria-hidden="true" />
-                </span>
-                <span className="min-w-0">
-                  <span className="block text-2xl font-extrabold leading-tight text-slate-900">{referrals.counts[s] || 0}</span>
-                  <span className="block text-xs font-semibold leading-tight text-slate-600">{REFERRAL_STATUS_META[s].label}</span>
-                </span>
-              </button>
-            )
-          })}
+          {DASHBOARD_STATUS_BUTTONS.map(({ key, label, Icon: StatIcon, tile, chip }) => (
+            <button
+              key={key}
+              type="button"
+              onClick={() => navigate(`/patient/referrals?tab=${key}`)}
+              className={`flex cursor-pointer items-center gap-3 rounded-2xl bg-gradient-to-br p-3 text-left transition hover:-translate-y-0.5 hover:shadow-md ${tile}`}
+            >
+              <span className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-white shadow-sm ${chip}`}>
+                <StatIcon className="h-5 w-5" aria-hidden="true" />
+              </span>
+              <span className="min-w-0">
+                <span className="block text-2xl font-extrabold leading-tight text-slate-900">{referrals.tabCounts[key] || 0}</span>
+                <span className="block text-xs font-semibold leading-tight text-slate-600">{label}</span>
+              </span>
+            </button>
+          ))}
         </div>
       </Card>
 
-      <ReferBySpeciality selected={selectedSpeciality} onSelect={setSelectedSpeciality} />
-
-      <FeaturedDoctors specialty={selectedSpeciality} />
+      <ReferBySpeciality selected={selectedSpeciality} onSelect={setSelectedSpeciality}>
+        <FeaturedDoctors specialty={selectedSpeciality} />
+      </ReferBySpeciality>
 
       {/* Recent */}
       <Card className="p-4 sm:p-5">

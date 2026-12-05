@@ -7,6 +7,7 @@ const REFERRER_SELECT = 'registeringAs firstName lastName phone degree professio
 const fullName = (u) => [u?.firstName, u?.lastName].filter(Boolean).join(' ').trim();
 
 const STATUS_COPY = {
+  [REFERRAL_STATUS.PENDING]: 'marked the consultation as pending',
   [REFERRAL_STATUS.ACCEPTED]: 'accepted your referral',
   [REFERRAL_STATUS.VISITED]: 'marked the patient as visited',
   [REFERRAL_STATUS.COMPLETED]: 'marked the referral as completed',
@@ -40,6 +41,27 @@ exports.getReferrals = asyncHandler(async (req, res) => {
     }
   } else if (req.query.status && Object.values(REFERRAL_STATUS).includes(req.query.status)) {
     filter.status = req.query.status;
+  }
+
+  if (req.query.fromDate || req.query.toDate) {
+    const dateFilter = {};
+    if (req.query.fromDate) {
+      const start = new Date(req.query.fromDate);
+      if (!Number.isNaN(start.getTime())) {
+        start.setHours(0, 0, 0, 0);
+        dateFilter.$gte = start;
+      }
+    }
+    if (req.query.toDate) {
+      const end = new Date(req.query.toDate);
+      if (!Number.isNaN(end.getTime())) {
+        end.setHours(23, 59, 59, 999);
+        dateFilter.$lte = end;
+      }
+    }
+    if (Object.keys(dateFilter).length > 0) {
+      filter.createdAt = filter.createdAt ? { ...filter.createdAt, ...dateFilter } : dateFilter;
+    }
   }
 
   const [items, total, counts, newReferenceCount] = await Promise.all([

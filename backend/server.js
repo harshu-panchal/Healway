@@ -167,6 +167,10 @@ app.use(
   require("./routes/admin-routes/notification.routes")
 );
 app.use(
+  "/api/admin/fcm-tokens",
+  require("./routes/admin-routes/fcmToken.routes")
+);
+app.use(
   "/api/admin/announcements",
   require("./routes/admin-routes/announcement.routes")
 );
@@ -251,6 +255,11 @@ const server = http.createServer(app);
 
 // Initialize Socket.IO for real-time updates
 initializeSocket(server);
+
+// Periodically check for ended subscriptions and notify admins
+const { checkExpiredSubscriptions } = require("./services/subscriptionService");
+checkExpiredSubscriptions();
+setInterval(checkExpiredSubscriptions, 60 * 60 * 1000);
 
 // Listen on all network interfaces (0.0.0.0) to allow network access
 server.listen(PORT, () => {

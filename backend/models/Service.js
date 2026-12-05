@@ -13,6 +13,12 @@ const serviceSchema = new mongoose.Schema(
             type: String,
             trim: true,
         },
+        specialty: {
+            type: mongoose.Schema.Types.ObjectId,
+            ref: 'Specialty',
+            default: null,
+            index: true,
+        },
         isActive: {
             type: Boolean,
             default: true,

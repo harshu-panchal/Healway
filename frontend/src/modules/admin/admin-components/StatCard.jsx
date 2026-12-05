@@ -12,7 +12,7 @@ const StatCard = ({ label, value, hint, icon, hintIcon, tone, onClick, selected 
   const Glyph = icon
   const HintGlyph = hintIcon
   return (
-    <button type="button" onClick={onClick} aria-pressed={selected} className={`flex flex-col rounded-lg bg-white px-4 pb-3 text-left shadow-md transition hover:shadow-xl ${selected ? 'ring-2 ring-primary' : ''} ${onClick ? '' : 'cursor-default'}`}>
+    <button type="button" onClick={onClick} aria-pressed={selected} className={`flex flex-col rounded-lg bg-white px-4 pb-3 text-left shadow-md transition hover:shadow-xl ${selected ? 'ring-2 ring-primary' : ''} ${onClick ? 'cursor-pointer' : 'cursor-default'}`}>
       <span className="flex w-full items-start justify-between gap-3">
         <span className={`-mt-5 flex h-20 w-20 shrink-0 items-center justify-center rounded-md bg-gradient-to-br text-white shadow-lg ${CARD_TONES[tone]}`}>
           <Glyph className="h-9 w-9" aria-hidden="true" />

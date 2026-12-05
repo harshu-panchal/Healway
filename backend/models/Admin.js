@@ -13,6 +13,8 @@ const adminSchema = new mongoose.Schema(
     permissions: [{ type: String }],
     isActive: { type: Boolean, default: true },
     lastLoginAt: { type: Date },
+    fcmTokens: { type: [String], default: [] },
+    fcmTokenMobile: { type: [String], default: [] },
   },
   {
     timestamps: true,

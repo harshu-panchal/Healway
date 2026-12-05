@@ -1,10 +1,20 @@
 import { useEffect, useState } from 'react'
-import { IoDocumentTextOutline, IoMicOutline, IoSearchOutline } from 'react-icons/io5'
+import {
+  IoCalendarOutline,
+  IoCheckmarkCircleOutline,
+  IoCloseCircleOutline,
+  IoDocumentTextOutline,
+  IoFlashOutline,
+  IoMicOutline,
+  IoSearchOutline,
+  IoTimeOutline,
+} from 'react-icons/io5'
 import Pagination from '../../../components/Pagination'
 import { useToast } from '../../../contexts/ToastContext'
 import { openFileViewer } from '../../../utils/fileViewer'
 import { REFERRAL_STATUS_META, formatReferralDate } from '../../../utils/referralStatus'
 import { REFERRER_TYPE_OPTIONS, getProviderTypeLabel } from '../../../utils/providerTypes'
+import StatCard from '../admin-components/StatCard'
 import { getAdminReferrals } from '../admin-services/adminService'
 
 const PER_PAGE = 10
@@ -70,10 +80,12 @@ const providerRows = (p, providerType) => {
 const AdminReferrals = () => {
   const toast = useToast()
   const [items, setItems] = useState([])
+  const [counts, setCounts] = useState({ total: 0, newReference: 0, pendingConsultation: 0, patientVisited: 0, cancelled: 0 })
   const [meta, setMeta] = useState({ total: 0, totalPages: 1 })
   const [loading, setLoading] = useState(true)
   const [search, setSearch] = useState('')
   const [status, setStatus] = useState('')
+  const [tab, setTab] = useState('')
   const [page, setPage] = useState(1)
   const [openId, setOpenId] = useState('')
 
@@ -82,9 +94,10 @@ const AdminReferrals = () => {
     // Small delay so typing does not send a request per letter
     const timer = setTimeout(async () => {
       try {
-        const data = await getAdminReferrals({ page, limit: PER_PAGE, status, search: search.trim() })
+        const data = await getAdminReferrals({ page, limit: PER_PAGE, status, tab, search: search.trim() })
         if (!active) return
         setItems(data.items)
+        if (data.counts) setCounts(data.counts)
         setMeta(data.pagination)
       } catch (error) {
         if (active) toast.error(error.message || 'Failed to load referrals')
@@ -93,7 +106,13 @@ const AdminReferrals = () => {
       }
     }, 300)
     return () => { active = false; clearTimeout(timer) }
-  }, [page, status, search, toast])
+  }, [page, status, tab, search, toast])
+
+  const selectTab = (nextTab) => {
+    setTab(nextTab)
+    setStatus('')
+    setPage(1)
+  }
 
   return (
     <section className="space-y-4 pb-20">
@@ -102,12 +121,65 @@ const AdminReferrals = () => {
         <p className="text-sm text-slate-600">Every referral sent from Referring Doctors to consultants and centres</p>
       </header>
 
+      <div className="grid gap-x-5 gap-y-9 pt-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
+        <StatCard
+          label="Total Referred Patient"
+          value={counts.total}
+          hint="All referrals"
+          hintIcon={IoCalendarOutline}
+          icon={IoDocumentTextOutline}
+          tone="navy"
+          selected={!tab && !status}
+          onClick={() => selectTab('')}
+        />
+        <StatCard
+          label="New Reference"
+          value={counts.newReference}
+          hint="Last 24 hours"
+          hintIcon={IoCalendarOutline}
+          icon={IoFlashOutline}
+          tone="cyan"
+          selected={tab === 'new_reference'}
+          onClick={() => selectTab('new_reference')}
+        />
+        <StatCard
+          label="Pending Consultation"
+          value={counts.pendingConsultation}
+          hint="Awaiting visit"
+          hintIcon={IoTimeOutline}
+          icon={IoTimeOutline}
+          tone="orange"
+          selected={tab === 'pending_consultation'}
+          onClick={() => selectTab('pending_consultation')}
+        />
+        <StatCard
+          label="Patient Visited"
+          value={counts.patientVisited}
+          hint="Visited & completed"
+          hintIcon={IoCheckmarkCircleOutline}
+          icon={IoCheckmarkCircleOutline}
+          tone="green"
+          selected={tab === 'visited'}
+          onClick={() => selectTab('visited')}
+        />
+        <StatCard
+          label="Cancelled"
+          value={counts.cancelled}
+          hint="Cancelled referrals"
+          hintIcon={IoCloseCircleOutline}
+          icon={IoCloseCircleOutline}
+          tone="red"
+          selected={tab === 'cancelled'}
+          onClick={() => selectTab('cancelled')}
+        />
+      </div>
+
       <div className="flex flex-col gap-3 sm:flex-row">
         <div className="relative flex-1">
           <IoSearchOutline className="absolute left-3 top-1/2 h-5 w-5 -translate-y-1/2 text-slate-400" />
           <input value={search} onChange={(e) => { setSearch(e.target.value); setPage(1) }} placeholder="Search patient, referring doctor or consultant (name or phone)" className="w-full rounded-lg border border-slate-300 bg-white py-2.5 pl-10 pr-3 text-sm focus:border-primary focus:outline-none" />
         </div>
-        <select aria-label="Filter by status" value={status} onChange={(e) => { setStatus(e.target.value); setPage(1) }} className="rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm sm:w-56">
+        <select aria-label="Filter by status" value={status} onChange={(e) => { setStatus(e.target.value); setTab(''); setPage(1) }} className="rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm sm:w-56">
           <option value="">All statuses</option>
           {Object.entries(REFERRAL_STATUS_META).map(([key, m]) => <option key={key} value={key}>{m.label}</option>)}
         </select>

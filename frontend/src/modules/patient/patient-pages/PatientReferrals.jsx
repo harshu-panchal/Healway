@@ -1,6 +1,6 @@
 import { confirmDialog } from '../../../utils/dialog'
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { useNavigate, useSearchParams } from 'react-router-dom'
 import { IoDocumentTextOutline, IoPersonOutline, IoSearchOutline } from 'react-icons/io5'
 import { getReferrals, cancelReferral } from '../patient-services/patientService'
 import { formatReferralDate } from '../../../utils/referralStatus'
@@ -17,16 +17,29 @@ const STRIPE = { pending: 'bg-amber-400', accepted: 'bg-blue-500', visited: 'bg-
 
 const GP_TABS = [
   { id: 'all', label: 'All' },
+  { id: 'new_reference', label: 'New Reference' },
   { id: 'consultation_pending', label: 'Consultation Pending' },
   { id: 'visited', label: 'Patient Visited' },
   { id: 'cancelled', label: 'Cancelled' },
 ]
 
+const VALID_TABS = new Set(GP_TABS.map((t) => t.id))
+
 const PatientReferrals = () => {
   const navigate = useNavigate()
   const toast = useToast()
-  const [tab, setTab] = useState('all')
+  const [searchParams, setSearchParams] = useSearchParams()
+  const initialTab = searchParams.get('tab')
+  const [tab, setTab] = useState(VALID_TABS.has(initialTab) ? initialTab : 'all')
+
+  const selectTab = (nextTab) => {
+    setTab(nextTab)
+    if (nextTab === 'all') setSearchParams({}, { replace: true })
+    else setSearchParams({ tab: nextTab }, { replace: true })
+  }
   const [query, setQuery] = useState('')
+  const [fromDate, setFromDate] = useState('')
+  const [toDate, setToDate] = useState('')
   const [items, setItems] = useState([])
   const [tabCounts, setTabCounts] = useState({})
   const [loading, setLoading] = useState(true)
@@ -35,7 +48,12 @@ const PatientReferrals = () => {
 
   const load = useCallback(async () => {
     try {
-      const filters = { limit: 100, ...(tab === 'all' ? {} : { tab }) }
+      const filters = {
+        limit: 100,
+        ...(tab === 'all' ? {} : { tab }),
+        ...(fromDate ? { fromDate } : {}),
+        ...(toDate ? { toDate } : {}),
+      }
       const data = await getReferrals(filters)
       // Fetch the remaining batches too, so search and pages cover every referral
       const all = [...(data.items || [])]
@@ -49,7 +67,7 @@ const PatientReferrals = () => {
     } finally {
       setLoading(false)
     }
-  }, [tab, toast])
+  }, [tab, fromDate, toDate, toast])
 
   useEffect(() => { setLoading(true); load() }, [load])
 
@@ -70,7 +88,7 @@ const PatientReferrals = () => {
     return items.filter((r) => `${r.patient?.name} ${r.providerId?.firstName} ${r.providerId?.lastName}`.toLowerCase().includes(q))
   }, [items, query])
   // The API lists the newest referral first
-  const paged = usePagination(visible, 9, `${tab}|${query}`)
+  const paged = usePagination(visible, 9, `${tab}|${query}|${fromDate}|${toDate}`)
 
   return (
     <div>
@@ -80,21 +98,42 @@ const PatientReferrals = () => {
         action={<PrimaryButton onClick={() => navigate('/patient/doctors')}>New referral</PrimaryButton>}
       />
 
-      <div className="mb-5 flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+      <div className="mb-5 space-y-3">
         <div className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 sm:mx-0 sm:px-0">
           {GP_TABS.map((t) => (
             <button
               key={t.id}
-              onClick={() => setTab(t.id)}
+              onClick={() => selectTab(t.id)}
               className={`shrink-0 rounded-full border px-4 py-1.5 text-sm font-semibold transition ${tab === t.id ? 'border-primary bg-primary text-white shadow-sm' : 'border-slate-200 bg-white text-slate-600 hover:border-primary hover:text-primary'}`}
             >
               {`${t.label} (${tabCounts[t.id] ?? 0})`}
             </button>
           ))}
         </div>
-        <div className="relative w-full lg:w-72">
-          <IoSearchOutline className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
-          <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search patient or provider" className={`${fieldClass} !py-2.5 pl-10`} aria-label="Search referrals" />
+        <div className="flex flex-col gap-3 lg:flex-row lg:items-center">
+          <div className="relative flex-1">
+            <IoSearchOutline className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+            <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search patient or provider" className={`${fieldClass} !py-2.5 pl-10`} aria-label="Search referrals" />
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
+            <label className="flex flex-1 items-center gap-1.5 text-xs font-medium text-slate-500 sm:flex-initial">
+              <span>From</span>
+              <input type="date" value={fromDate} max={toDate || undefined} onChange={(e) => setFromDate(e.target.value)} aria-label="From date" className={`${fieldClass} !w-auto !px-3 !py-2 text-xs`} />
+            </label>
+            <label className="flex flex-1 items-center gap-1.5 text-xs font-medium text-slate-500 sm:flex-initial">
+              <span>To</span>
+              <input type="date" value={toDate} min={fromDate || undefined} onChange={(e) => setToDate(e.target.value)} aria-label="To date" className={`${fieldClass} !w-auto !px-3 !py-2 text-xs`} />
+            </label>
+            {(fromDate || toDate) && (
+              <button
+                type="button"
+                onClick={() => { setFromDate(''); setToDate('') }}
+                className="rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-600 transition hover:border-primary hover:text-primary"
+              >
+                Clear
+              </button>
+            )}
+          </div>
         </div>
       </div>
 

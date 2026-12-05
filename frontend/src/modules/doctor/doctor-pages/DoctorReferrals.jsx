@@ -1,6 +1,6 @@
 import { confirmDialog } from '../../../utils/dialog'
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useSearchParams } from 'react-router-dom'
 import { IoCallOutline, IoDocumentTextOutline, IoPersonOutline, IoSearchOutline } from 'react-icons/io5'
 import { getDoctorReferrals, updateReferralStatus, getSubscriptionOverview } from '../doctor-services/doctorService'
 import { REFERRAL_NEXT_ACTIONS, formatReferralDate } from '../../../utils/referralStatus'
@@ -19,10 +19,22 @@ const CONSULTANT_TABS = [
   { id: 'cancelled', label: 'Cancel' },
 ]
 
+const VALID_TABS = new Set(CONSULTANT_TABS.map((t) => t.id))
+
 const DoctorReferrals = () => {
   const toast = useToast()
-  const [tab, setTab] = useState('all')
+  const [searchParams, setSearchParams] = useSearchParams()
+  const initialTab = searchParams.get('tab')
+  const [tab, setTab] = useState(VALID_TABS.has(initialTab) ? initialTab : 'all')
+
+  const selectTab = (nextTab) => {
+    setTab(nextTab)
+    if (nextTab === 'all') setSearchParams({}, { replace: true })
+    else setSearchParams({ tab: nextTab }, { replace: true })
+  }
   const [query, setQuery] = useState('')
+  const [fromDate, setFromDate] = useState('')
+  const [toDate, setToDate] = useState('')
   const [items, setItems] = useState([])
   const [tabCounts, setTabCounts] = useState({})
   const [loading, setLoading] = useState(true)
@@ -33,7 +45,12 @@ const DoctorReferrals = () => {
 
   const load = useCallback(async () => {
     try {
-      const data = await getDoctorReferrals(tab === 'all' ? {} : { tab })
+      const params = {
+        ...(tab === 'all' ? {} : { tab }),
+        ...(fromDate ? { fromDate } : {}),
+        ...(toDate ? { toDate } : {}),
+      }
+      const data = await getDoctorReferrals(params)
       setItems(data.items || [])
       setTabCounts(data.tabCounts || {})
     } catch (error) {
@@ -41,7 +58,7 @@ const DoctorReferrals = () => {
     } finally {
       setLoading(false)
     }
-  }, [tab, toast])
+  }, [tab, fromDate, toDate, toast])
 
   useEffect(() => { setLoading(true); load() }, [load])
 
@@ -76,17 +93,38 @@ const DoctorReferrals = () => {
         </div>
       )}
 
-      <div className="mb-5 flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+      <div className="mb-5 space-y-3">
         <div className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 sm:mx-0 sm:px-0">
           {CONSULTANT_TABS.map((t) => (
-            <button key={t.id} onClick={() => setTab(t.id)} className={`shrink-0 rounded-full border px-4 py-1.5 text-sm font-semibold transition ${tab === t.id ? 'border-primary bg-primary text-white shadow-sm' : 'border-slate-200 bg-white text-slate-600 hover:border-primary hover:text-primary'}`}>
+            <button key={t.id} onClick={() => selectTab(t.id)} className={`shrink-0 rounded-full border px-4 py-1.5 text-sm font-semibold transition ${tab === t.id ? 'border-primary bg-primary text-white shadow-sm' : 'border-slate-200 bg-white text-slate-600 hover:border-primary hover:text-primary'}`}>
               {`${t.label} (${tabCounts[t.id] ?? 0})`}
             </button>
           ))}
         </div>
-        <div className="relative w-full lg:w-72">
-          <IoSearchOutline className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
-          <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search patient or referring doctor" className={`${fieldClass} !py-2.5 pl-10`} aria-label="Search referrals" />
+        <div className="flex flex-col gap-3 lg:flex-row lg:items-center">
+          <div className="relative flex-1">
+            <IoSearchOutline className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+            <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search patient or referring doctor" className={`${fieldClass} !py-2.5 pl-10`} aria-label="Search referrals" />
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
+            <label className="flex flex-1 items-center gap-1.5 text-xs font-medium text-slate-500 sm:flex-initial">
+              <span>From</span>
+              <input type="date" value={fromDate} max={toDate || undefined} onChange={(e) => setFromDate(e.target.value)} aria-label="From date" className={`${fieldClass} !w-auto !px-3 !py-2 text-xs`} />
+            </label>
+            <label className="flex flex-1 items-center gap-1.5 text-xs font-medium text-slate-500 sm:flex-initial">
+              <span>To</span>
+              <input type="date" value={toDate} min={fromDate || undefined} onChange={(e) => setToDate(e.target.value)} aria-label="To date" className={`${fieldClass} !w-auto !px-3 !py-2 text-xs`} />
+            </label>
+            {(fromDate || toDate) && (
+              <button
+                type="button"
+                onClick={() => { setFromDate(''); setToDate('') }}
+                className="rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-600 transition hover:border-primary hover:text-primary"
+              >
+                Clear
+              </button>
+            )}
+          </div>
         </div>
       </div>
 

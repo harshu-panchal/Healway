@@ -43,6 +43,8 @@ function getUserModel(role) {
             return require('../models/GeneralPractitioner');
         case 'doctor':
             return require('../models/Doctor');
+        case 'admin':
+            return require('../models/Admin');
         default:
             return null;
     }

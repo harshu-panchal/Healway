@@ -12,9 +12,18 @@ const SW_PATH = '/firebase-messaging-sw.js';
 // Module-specific API clients
 const patientApi = new ApiClient('patient');
 const doctorApi = new ApiClient('doctor');
+const adminApi = new ApiClient('admin');
 
 function getApiClient(module) {
-    return module === 'doctor' ? doctorApi : patientApi;
+    if (module === 'doctor') return doctorApi;
+    if (module === 'admin') return adminApi;
+    return patientApi;
+}
+
+function getTokenEndpointBase(module) {
+    if (module === 'doctor') return '/doctors/fcm-tokens';
+    if (module === 'admin') return '/admin/fcm-tokens';
+    return '/patients/fcm-tokens';
 }
 
 /**
@@ -136,7 +145,7 @@ async function registerFCMToken(module = 'patient', forceUpdate = false) {
 
         // Save to backend
         const api = getApiClient(module);
-        await api.post(`/${module === 'doctor' ? 'doctors' : 'patients'}/fcm-tokens/save`, {
+        await api.post(`${getTokenEndpointBase(module)}/save`, {
             token,
             platform: 'web',
         });
@@ -162,7 +171,7 @@ async function unregisterFCMToken(module = 'patient') {
         if (!token) return;
 
         const api = getApiClient(module);
-        await api.delete(`/${module === 'doctor' ? 'doctors' : 'patients'}/fcm-tokens/remove`, {
+        await api.delete(`${getTokenEndpointBase(module)}/remove`, {
             token,
             platform: 'web',
         });

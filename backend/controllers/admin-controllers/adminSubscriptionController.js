@@ -5,6 +5,7 @@ const Subscription = require('../../models/Subscription');
 const Doctor = require('../../models/Doctor');
 const { ensureDefaults, computePrice } = require('../../utils/subscriptionPricing');
 const { activateSubscription } = require('../../services/subscriptionService');
+const { notifyAllAdmins } = require('../../services/notificationService');
 
 const planFields = (b) => ({
   code: b.code,
@@ -117,8 +118,23 @@ exports.cancelSubscription = asyncHandler(async (req, res) => {
 
   // Fall back to the latest still-valid subscription, if any
   const latest = await Subscription.findOne({ doctorId: subscription.doctorId, status: 'active', expiresAt: { $gt: new Date() } }).sort({ expiresAt: -1 });
-  await Doctor.findByIdAndUpdate(subscription.doctorId, {
-    subscription: latest ? { planCode: latest.planCode, startedAt: latest.startsAt, expiresAt: latest.expiresAt } : {},
-  });
+  const doctor = await Doctor.findByIdAndUpdate(
+    subscription.doctorId,
+    { subscription: latest ? { planCode: latest.planCode, startedAt: latest.startsAt, expiresAt: latest.expiresAt } : {} },
+    { new: false }
+  ).select('firstName lastName providerType').lean();
+
+  const full = [doctor?.firstName, doctor?.lastName].filter(Boolean).join(' ').trim();
+  const docDisplay = doctor?.providerType === 'consultant_doctor' ? `Dr. ${full}` : full || 'Provider';
+  notifyAllAdmins({
+    type: 'system',
+    title: 'Subscription Ended',
+    message: `${docDisplay}'s ${subscription.planCode} subscription was cancelled.`,
+    data: { subscriptionId: subscription._id.toString(), doctorId: subscription.doctorId.toString(), planCode: subscription.planCode },
+    priority: 'medium',
+    actionUrl: '/admin/subscriptions',
+    icon: 'system',
+  }).catch((e) => console.error('Admin subscription cancel notification error:', e.message));
+
   res.status(200).json({ success: true, message: 'Subscription cancelled.' });
 });

@@ -2,20 +2,24 @@ import { useEffect, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { IoAlertCircleOutline, IoArrowForwardOutline, IoCheckmarkCircle, IoChevronForwardOutline, IoDocumentTextOutline } from 'react-icons/io5'
 import { getDoctorProfile, getDoctorReferrals, getSubscriptionOverview } from '../doctor-services/doctorService'
-import { REFERRAL_STATUS_META, formatReferralDate } from '../../../utils/referralStatus'
+import { formatReferralDate } from '../../../utils/referralStatus'
 import { getProviderTypeLabel, PROVIDER_TYPES } from '../../../utils/providerTypes'
 import ReferralStatusBadge from '../../../components/ReferralStatusBadge'
 import { Card, EmptyState } from '../../../components/ui'
 import PageLoader from '../../../components/PageLoader'
 import FollowStats from '../doctor-components/FollowStats'
 
-const STAT_ORDER = ['pending', 'accepted', 'visited', 'completed']
-const STAT_DOT = { pending: 'bg-amber-500', accepted: 'bg-blue-500', visited: 'bg-indigo-500', completed: 'bg-emerald-500' }
+const DASHBOARD_STATUS_BUTTONS = [
+  { key: 'new_reference', label: 'New Reference', dot: 'bg-blue-500' },
+  { key: 'consultation_pending', label: 'Consultation Pending', dot: 'bg-amber-500' },
+  { key: 'visited', label: 'Patient Visited', dot: 'bg-indigo-500' },
+  { key: 'cancelled', label: 'Cancelled', dot: 'bg-red-500' },
+]
 
 const DoctorDashboard = () => {
   const navigate = useNavigate()
   const [doctor, setDoctor] = useState(null)
-  const [referrals, setReferrals] = useState({ items: [], counts: {} })
+  const [referrals, setReferrals] = useState({ items: [], counts: {}, tabCounts: {} })
   const [plan, setPlan] = useState(null)
   const [loading, setLoading] = useState(true)
 
@@ -24,7 +28,7 @@ const DoctorDashboard = () => {
     Promise.allSettled([getDoctorProfile(), getDoctorReferrals({ limit: 5 }), getSubscriptionOverview()]).then(([p, r, s]) => {
       if (!active) return
       if (p.status === 'fulfilled') setDoctor(p.value?.doctor || p.value)
-      if (r.status === 'fulfilled') setReferrals({ items: r.value.items || [], counts: r.value.counts || {} })
+      if (r.status === 'fulfilled') setReferrals({ items: r.value.items || [], counts: r.value.counts || {}, tabCounts: r.value.tabCounts || {} })
       if (s.status === 'fulfilled') setPlan(s.value)
       setLoading(false)
     })
@@ -88,10 +92,18 @@ const DoctorDashboard = () => {
             <section className="lg:col-span-1">
               <h2 className="mb-3 text-lg font-bold text-secondary">Referral status</h2>
               <div className="grid grid-cols-2 gap-3 sm:gap-4">
-                {STAT_ORDER.map((s) => (
-                  <button key={s} onClick={() => navigate('/doctor/referrals')} className="rounded-2xl border border-slate-200 bg-white p-4 text-left shadow-sm transition hover:border-primary hover:shadow-md">
-                    <span className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wide text-slate-500"><span className={`h-2 w-2 rounded-full ${STAT_DOT[s]}`} /> {REFERRAL_STATUS_META[s].label}</span>
-                    <p className="mt-2 text-3xl font-extrabold text-secondary">{referrals.counts[s] || 0}</p>
+                {DASHBOARD_STATUS_BUTTONS.map((s) => (
+                  <button
+                    key={s.key}
+                    type="button"
+                    onClick={() => navigate(`/doctor/referrals?tab=${s.key}`)}
+                    className="cursor-pointer rounded-2xl border border-slate-200 bg-white p-4 text-left shadow-sm transition hover:border-primary hover:shadow-md"
+                  >
+                    <span className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wide text-slate-500">
+                      <span className={`h-2 w-2 shrink-0 rounded-full ${s.dot}`} />
+                      <span className="truncate">{s.label}</span>
+                    </span>
+                    <p className="mt-2 text-3xl font-extrabold text-secondary">{referrals.tabCounts[s.key] || 0}</p>
                   </button>
                 ))}
               </div>

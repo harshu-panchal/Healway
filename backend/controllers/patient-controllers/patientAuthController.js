@@ -4,6 +4,7 @@ const { createAccessToken, createRefreshToken, verifyRefreshToken, blacklistToke
 const { sendSignupAcknowledgementEmail } = require('../../services/emailService');
 const { requestLoginOtp, verifyLoginOtp } = require('../../services/loginOtpService');
 const { getProfileByRoleAndId, updateProfileByRoleAndId } = require('../../services/profileService');
+const { notifyAllAdmins } = require('../../services/notificationService');
 const { ROLES } = require('../../utils/constants');
 
 const parseName = ({ firstName, lastName, name }) => {
@@ -102,6 +103,16 @@ exports.registerPatient = asyncHandler(async (req, res) => {
     profession: String(profession || '').trim(),
   });
 
+  const fullName = `${patient.firstName} ${patient.lastName || ''}`.trim();
+  notifyAllAdmins({
+    type: 'system',
+    title: 'New Referring Doctor Joined',
+    message: `${registeringAs === 'doctor' ? `Dr. ${fullName}` : fullName} registered as a referring doctor.`,
+    data: { userId: patient._id.toString(), registeringAs },
+    priority: 'medium',
+    actionUrl: '/admin/users',
+    icon: 'user',
+  }).catch((e) => console.error('Admin signup notification error:', e.message));
 
   return res.status(201).json({
     success: true,
