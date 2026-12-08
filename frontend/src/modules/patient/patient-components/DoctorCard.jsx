@@ -41,7 +41,7 @@ const DoctorCard = ({ doctor, className = '' }) => {
           type="button"
           onClick={() => navigate(`/patient/refer/${doctor._id}`)}
           disabled={!canRefer}
-          className="w-full rounded-xl bg-primary py-2 text-sm font-semibold text-white transition hover:bg-primary-dark disabled:cursor-not-allowed disabled:opacity-50"
+          className="inline-flex w-fit items-center justify-center rounded-lg bg-primary px-4 py-1.5 text-xs font-semibold text-white transition hover:bg-primary-dark disabled:cursor-not-allowed disabled:opacity-50"
         >
           {canRefer ? 'Refer now' : 'Not accepting referrals'}
         </button>

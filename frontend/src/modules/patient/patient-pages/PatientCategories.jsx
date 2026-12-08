@@ -32,7 +32,7 @@ const PatientCategories = () => {
         />
       </form>
 
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
         {REFERRAL_CATEGORIES.map(({ type, label, text, icon: Icon, accent }) => (
           <button
             key={type}

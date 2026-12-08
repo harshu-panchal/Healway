@@ -78,7 +78,7 @@ const BannerCarousel = ({ banners }) => {
           <div
             key={b._id || i}
             onClick={() => open(b.link)}
-            className={`relative aspect-[16/9] sm:aspect-[3/1] min-w-full snap-start overflow-hidden bg-slate-100 ${b.link ? 'cursor-pointer' : ''}`}
+            className={`relative aspect-[11/5] sm:aspect-[3/1] min-w-full snap-start overflow-hidden bg-slate-100 ${b.link ? 'cursor-pointer' : ''}`}
           >
             <img src={b.imageUrl} alt={b.title || 'Banner'} className="absolute inset-0 h-full w-full object-cover" />
             {b.title && (

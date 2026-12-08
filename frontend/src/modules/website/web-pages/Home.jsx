@@ -263,12 +263,12 @@ const HeroBanner = ({ appName, onJoin, onHow }) => {
                   </span>
                 )}
                 {i === 0 ? (
-                  <h1 className="text-4xl font-bold leading-tight text-secondary sm:text-5xl">
+                  <h1 className="text-3xl font-bold leading-tight text-secondary sm:text-5xl">
                     {slide.headline[0]}
                     <span className="block text-primary">{slide.headline[1]}</span>
                   </h1>
                 ) : (
-                  <h2 className="text-4xl font-bold leading-tight text-secondary sm:text-5xl">
+                  <h2 className="text-3xl font-bold leading-tight text-secondary sm:text-5xl">
                     {slide.headline[0]}
                     <span className="block text-primary">{slide.headline[1]}</span>
                   </h2>
