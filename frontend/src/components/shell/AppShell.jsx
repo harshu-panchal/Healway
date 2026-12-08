@@ -112,11 +112,12 @@ const AppShell = ({ role, children, bare = false }) => {
 
   // Focused flows (e.g. the refer form) hide the bottom tab bar
   const hideTabBar = pathname.startsWith('/patient/refer/')
+  const isAndroid = typeof navigator !== 'undefined' && /Android/i.test(navigator.userAgent)
 
   return (
     <div className="flex min-h-screen flex-col bg-slate-50">
       {/* Header */}
-      <header className="sticky top-0 z-40 border-b border-slate-200 bg-white/90 pt-[env(safe-area-inset-top,0px)] backdrop-blur supports-[backdrop-filter]:bg-white/80">
+      <header className={`sticky top-0 z-40 border-b border-slate-200 bg-white/90 backdrop-blur supports-[backdrop-filter]:bg-white/80 ${isAndroid ? 'pt-0' : 'pt-[env(safe-area-inset-top,0px)]'}`}>
         <div className="mx-auto flex h-14 max-w-6xl items-center gap-4 px-4 sm:h-16 sm:px-6 lg:px-8">
           <Link to={meta.home} className="flex shrink-0 items-center gap-2" aria-label={`${appName} home`}>
             <BrandLogo className="h-8 w-8 object-contain sm:h-9 sm:w-9" />
@@ -175,7 +176,7 @@ const AppShell = ({ role, children, bare = false }) => {
       </header>
 
       {/* Page */}
-      <main className={`mx-auto w-full max-w-6xl flex-1 px-4 pt-4 sm:px-6 sm:pt-6 lg:px-8 lg:pt-8 ${hideTabBar ? 'pb-10' : 'pb-[calc(4.5rem+env(safe-area-inset-bottom,0px))] md:pb-10'}`}>
+      <main className={`mx-auto w-full max-w-6xl flex-1 px-4 pt-4 sm:px-6 sm:pt-6 lg:px-8 lg:pt-8 ${hideTabBar ? 'pb-10' : isAndroid ? 'pb-[4.5rem] md:pb-10' : 'pb-[calc(4.5rem+env(safe-area-inset-bottom,0px))] md:pb-10'}`}>
         {children}
       </main>
 
@@ -200,7 +201,7 @@ const AppShell = ({ role, children, bare = false }) => {
 
       {/* Bottom tab bar (mobile) */}
       {!hideTabBar && (
-        <nav className="fixed inset-x-0 bottom-0 z-40 border-t border-slate-200 bg-white/95 pb-[env(safe-area-inset-bottom,0px)] shadow-[0_-4px_16px_rgba(15,23,42,0.06)] backdrop-blur md:hidden" aria-label="Primary">
+        <nav className={`fixed inset-x-0 bottom-0 z-40 border-t border-slate-200 bg-white/95 shadow-[0_-4px_16px_rgba(15,23,42,0.06)] backdrop-blur md:hidden ${isAndroid ? 'pb-0' : 'pb-[env(safe-area-inset-bottom,0px)]'}`} aria-label="Primary">
           <ul className="mx-auto grid max-w-md grid-cols-5">
             {items.map((item) => {
               const active = isNavActive(item, pathname)

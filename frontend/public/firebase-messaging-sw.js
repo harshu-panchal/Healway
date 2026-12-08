@@ -6,13 +6,13 @@ importScripts('https://www.gstatic.com/firebasejs/10.7.1/firebase-app-compat.js'
 importScripts('https://www.gstatic.com/firebasejs/10.7.1/firebase-messaging-compat.js');
 
 const firebaseConfig = {
-    apiKey: 'AIzaSyDxpwSq-JxBSmUzhNm_qE6fnL76sO4uwC8',
-    authDomain: 'healway-16134.firebaseapp.com',
-    projectId: 'healway-16134',
-    storageBucket: 'healway-16134.firebasestorage.app',
-    messagingSenderId: '276142838633',
-    appId: '1:276142838633:web:1eb69b0ed503d61978a3f8',
-    measurementId: 'G-P60G0WRQ6N',
+    apiKey: 'AIzaSyCd-podebEMmOxVVgvnvaA3df9qvU79M04',
+    authDomain: 'refnex-db1f7.firebaseapp.com',
+    projectId: 'refnex-db1f7',
+    storageBucket: 'refnex-db1f7.firebasestorage.app',
+    messagingSenderId: '991698944136',
+    appId: '1:991698944136:web:27b10201da87ae84ab1f3d',
+    measurementId: 'G-B1NCXLV20K',
 };
 
 try {
