@@ -18,19 +18,20 @@ const { UPLOAD_ROOT } = require("./services/fileUploadService");
 const app = express();
 app.set("trust proxy", 1); // Trust first proxy (required for rate limiter behind proxy)
 
+const corsOptions = {
+  origin: createCorsOriginChecker({ label: "HTTP CORS" }),
+  credentials: true,
+};
+
 // Middleware
+app.use(cors(corsOptions));
+app.options("*", cors(corsOptions));
 app.use(compression()); // Compress all responses
 app.use(
   helmet({
     crossOriginResourcePolicy: { policy: "cross-origin" },
   })
 ); // Security headers (includes XSS protection)
-app.use(
-  cors({
-    origin: createCorsOriginChecker({ label: "HTTP CORS" }),
-    credentials: true,
-  })
-);
 app.use(
   morgan("dev", {
     skip: (req, res) => {
@@ -252,11 +253,6 @@ const server = http.createServer(app);
 
 // Initialize Socket.IO for real-time updates
 initializeSocket(server);
-
-// Periodically check for ended subscriptions and notify admins
-const { checkExpiredSubscriptions } = require("./services/subscriptionService");
-checkExpiredSubscriptions();
-setInterval(checkExpiredSubscriptions, 60 * 60 * 1000);
 
 server.on("listening", () => {
   const networkInterfaces = os.networkInterfaces();
