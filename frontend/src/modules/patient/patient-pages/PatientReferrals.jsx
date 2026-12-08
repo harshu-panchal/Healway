@@ -1,7 +1,7 @@
 import { confirmDialog } from '../../../utils/dialog'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { IoDocumentTextOutline, IoPersonOutline, IoSearchOutline } from 'react-icons/io5'
+import { IoCallOutline, IoDocumentTextOutline, IoPersonOutline, IoSearchOutline } from 'react-icons/io5'
 import { getReferrals, cancelReferral } from '../patient-services/patientService'
 import { formatReferralDate } from '../../../utils/referralStatus'
 import { getProviderTypeLabel } from '../../../utils/providerTypes'
@@ -139,6 +139,19 @@ const PatientReferrals = () => {
                       <span className="shrink-0 text-xs text-slate-500">{[r.patient?.age != null ? `${r.patient.age}y` : null, r.patient?.gender].filter(Boolean).join(' · ')}</span>
                       {r.forSelf && <span className="ml-auto rounded bg-primary/10 px-2 py-0.5 text-xs font-semibold text-primary-dark">Self</span>}
                     </div>
+
+                    {r.patient?.mobile && (
+                      <div className="mt-2.5">
+                        <a
+                          href={`tel:${r.patient.mobile}`}
+                          onClick={(e) => e.stopPropagation()}
+                          className="inline-flex items-center gap-1.5 rounded-xl border border-primary/30 bg-primary/10 px-3 py-1.5 text-xs font-semibold text-primary-dark shadow-sm transition hover:bg-primary hover:text-white"
+                        >
+                          <IoCallOutline className="h-3.5 w-3.5 shrink-0" />
+                          Call to Patient
+                        </a>
+                      </div>
+                    )}
 
                     <div className="mt-2 flex items-center justify-between gap-2 border-t border-slate-100 pt-2 text-xs text-slate-400">
                       <span className="truncate">{formatReferralDate(r.createdAt)}</span>

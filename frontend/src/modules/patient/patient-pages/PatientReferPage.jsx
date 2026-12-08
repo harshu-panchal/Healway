@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
-import { IoArrowBackOutline, IoLocationOutline, IoShieldCheckmarkOutline } from 'react-icons/io5'
+import { IoArrowBackOutline, IoCheckmarkOutline, IoChevronDownOutline, IoLocationOutline, IoShieldCheckmarkOutline } from 'react-icons/io5'
 import { createReferral, getDoctorById, getReferralById, updateReferral, uploadVoiceNote } from '../patient-services/patientService'
 import { getProviderTypeLabel } from '../../../utils/providerTypes'
 import VoiceRecorder from '../patient-components/VoiceRecorder'
@@ -13,6 +13,79 @@ import PageLoader from '../../../components/PageLoader'
 import { useToast } from '../../../contexts/ToastContext'
 
 const cleanName = (v) => v.replace(/[^a-zA-Z\s.]/g, '').slice(0, 100)
+
+const GENDER_OPTIONS = [
+  { value: '', label: 'Select gender' },
+  { value: 'male', label: 'Male' },
+  { value: 'female', label: 'Female' },
+  { value: 'other', label: 'Other' },
+]
+
+const GenderSelect = ({ value, onChange }) => {
+  const [open, setOpen] = useState(false)
+  const containerRef = useRef(null)
+  const selected = GENDER_OPTIONS.find((o) => o.value === value) || GENDER_OPTIONS[0]
+
+  useEffect(() => {
+    if (!open) return undefined
+    const handleOutside = (e) => {
+      if (containerRef.current && !containerRef.current.contains(e.target)) {
+        setOpen(false)
+      }
+    }
+    const handleEsc = (e) => {
+      if (e.key === 'Escape') setOpen(false)
+    }
+    document.addEventListener('mousedown', handleOutside)
+    document.addEventListener('keydown', handleEsc)
+    return () => {
+      document.removeEventListener('mousedown', handleOutside)
+      document.removeEventListener('keydown', handleEsc)
+    }
+  }, [open])
+
+  return (
+    <div ref={containerRef} className="relative w-full">
+      <button
+        type="button"
+        onClick={() => setOpen((prev) => !prev)}
+        aria-haspopup="listbox"
+        aria-expanded={open}
+        className={`${fieldClass} flex items-center justify-between text-left ${value ? 'text-slate-900' : 'text-slate-500'}`}
+      >
+        <span className="truncate">{selected.label}</span>
+        <IoChevronDownOutline className={`h-4 w-4 shrink-0 text-slate-500 transition-transform ${open ? 'rotate-180' : ''}`} />
+      </button>
+      {open && (
+        <ul
+          role="listbox"
+          className="absolute left-0 right-0 z-30 mt-1 w-full overflow-hidden rounded-xl border border-slate-200 bg-white py-1 shadow-lg"
+        >
+          {GENDER_OPTIONS.map((opt) => {
+            const isSelected = opt.value === value
+            return (
+              <li key={opt.label}>
+                <button
+                  type="button"
+                  role="option"
+                  aria-selected={isSelected}
+                  onClick={() => {
+                    onChange(opt.value)
+                    setOpen(false)
+                  }}
+                  className={`flex w-full items-center justify-between px-3.5 py-2 text-left text-sm transition ${isSelected ? 'bg-primary/10 font-semibold text-primary-dark' : 'text-slate-700 hover:bg-slate-50'}`}
+                >
+                  <span>{opt.label}</span>
+                  {isSelected && opt.value && <IoCheckmarkOutline className="h-4 w-4 shrink-0 text-primary" />}
+                </button>
+              </li>
+            )
+          })}
+        </ul>
+      )}
+    </div>
+  )
+}
 
 const PatientReferPage = () => {
   const { id, referralId } = useParams()
@@ -237,12 +310,13 @@ const PatientReferPage = () => {
                   <input className={fieldClass} value={form.age} onChange={set('age', (v) => v.replace(/\D/g, '').slice(0, 3))} inputMode="numeric" placeholder="Years" />
                 </Field>
                 <Field label="Gender" required>
-                  <select className={fieldClass} value={form.gender} onChange={set('gender')}>
-                    <option value="">Select gender</option>
-                    <option value="male">Male</option>
-                    <option value="female">Female</option>
-                    <option value="other">Other</option>
-                  </select>
+                  <GenderSelect
+                    value={form.gender}
+                    onChange={(gender) => {
+                      dirty.current = true
+                      setForm((prev) => ({ ...prev, gender }))
+                    }}
+                  />
                 </Field>
                 <div className="sm:col-span-2">
                   <Field label="Mobile number" required hint="The provider may contact the patient on this number.">

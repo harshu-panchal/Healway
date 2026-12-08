@@ -245,21 +245,26 @@ app.use((err, req, res, next) => {
   });
 });
 
-const PORT = process.env.PORT || 5000;
+const INITIAL_PORT = parseInt(process.env.PORT, 10) || 5000;
+let currentPort = INITIAL_PORT;
 
 const server = http.createServer(app);
 
 // Initialize Socket.IO for real-time updates
 initializeSocket(server);
 
-// Listen on all network interfaces (0.0.0.0) to allow network access
-server.listen(PORT, () => {
+// Periodically check for ended subscriptions and notify admins
+const { checkExpiredSubscriptions } = require("./services/subscriptionService");
+checkExpiredSubscriptions();
+setInterval(checkExpiredSubscriptions, 60 * 60 * 1000);
+
+server.on("listening", () => {
   const networkInterfaces = os.networkInterfaces();
   const addresses = [];
 
   // Get localhost address
-  addresses.push(`http://localhost:${PORT}`);
-  addresses.push(`http://127.0.0.1:${PORT}`);
+  addresses.push(`http://localhost:${currentPort}`);
+  addresses.push(`http://127.0.0.1:${currentPort}`);
 
   // Get network IP addresses
   Object.keys(networkInterfaces).forEach((interfaceName) => {
@@ -268,7 +273,7 @@ server.listen(PORT, () => {
       // Handle both string 'IPv4' and number 4 (Windows compatibility)
       const isIPv4 = iface.family === "IPv4" || iface.family === 4;
       if (isIPv4 && !iface.internal) {
-        const address = `http://${iface.address}:${PORT}`;
+        const address = `http://${iface.address}:${currentPort}`;
         // Avoid duplicates
         if (!addresses.includes(address)) {
           addresses.push(address);
@@ -277,7 +282,7 @@ server.listen(PORT, () => {
     });
   });
 
-  console.log(`\n🚀 Server is running on port ${PORT}`);
+  console.log(`\n🚀 Server is running on port ${currentPort}`);
   console.log(`\n📍 Available at:`);
   addresses.forEach((address) => {
     console.log(`   ${address}`);
@@ -285,14 +290,23 @@ server.listen(PORT, () => {
   console.log("");
 });
 
-server.on('error', (error) => {
-  if (error.code === 'EADDRINUSE') {
-    console.error(`\n❌ Error: Port ${PORT} is already in use!\n`);
-    process.exit(1);
+server.on("error", (error) => {
+  if (error.code === "EADDRINUSE") {
+    const nextPort = currentPort + 1;
+    if (nextPort > 65535) {
+      console.error(`\n❌ Error: No available ports found starting from ${INITIAL_PORT}.\n`);
+      process.exit(1);
+    }
+    console.warn(`⚠️ Port ${currentPort} is already in use, trying port ${nextPort}...`);
+    currentPort = nextPort;
+    server.listen(currentPort);
   } else {
-    console.error('\n❌ Server error:', error);
+    console.error("\n❌ Server error:", error);
     process.exit(1);
   }
 });
+
+// Listen on all network interfaces (0.0.0.0) to allow network access
+server.listen(currentPort);
 
 module.exports = app;

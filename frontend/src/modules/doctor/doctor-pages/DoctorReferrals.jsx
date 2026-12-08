@@ -123,14 +123,27 @@ const DoctorReferrals = () => {
                       <p>Referred by <span className="font-semibold text-slate-700">{(gp?.registeringAs || 'doctor') === 'doctor' ? 'Dr. ' : ''}{gpName}</span>{gp?.degree ? ` (${gp.degree})` : ''}</p>
                       <p className="mt-1 text-xs text-slate-400">{formatReferralDate(r.createdAt)}</p>
                     </div>
-                    {r.patient?.mobile && (
-                      <a
-                        href={`tel:${r.patient.mobile}`}
-                        className="inline-flex shrink-0 items-center gap-1.5 rounded-xl border border-primary/30 bg-primary/10 px-3.5 py-2 text-xs font-semibold text-primary-dark shadow-sm transition hover:bg-primary hover:text-white"
-                      >
-                        <IoCallOutline className="h-4 w-4 shrink-0" />
-                        Call to Patient
-                      </a>
+                    {(r.patient?.mobile || gp?.phone) && (
+                      <div className="flex flex-wrap items-center gap-2">
+                        {r.patient?.mobile && (
+                          <a
+                            href={`tel:${r.patient.mobile}`}
+                            className="inline-flex shrink-0 items-center gap-1.5 rounded-xl border border-primary/30 bg-primary/10 px-3.5 py-2 text-xs font-semibold text-primary-dark shadow-sm transition hover:bg-primary hover:text-white"
+                          >
+                            <IoCallOutline className="h-4 w-4 shrink-0" />
+                            Call to Patient
+                          </a>
+                        )}
+                        {gp?.phone && (
+                          <a
+                            href={`tel:${gp.phone}`}
+                            className="inline-flex shrink-0 items-center gap-1.5 rounded-xl border border-secondary/30 bg-secondary/10 px-3.5 py-2 text-xs font-semibold text-secondary shadow-sm transition hover:bg-secondary hover:text-white"
+                          >
+                            <IoCallOutline className="h-4 w-4 shrink-0" />
+                            Call to Referring Doctor
+                          </a>
+                        )}
+                      </div>
                     )}
                   </div>
 
