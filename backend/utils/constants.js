@@ -7,6 +7,8 @@ const ROLES = {
 // Fixed list of provider types a Consultant account can be
 const PROVIDER_TYPES = {
   CONSULTANT_DOCTOR: 'consultant_doctor',
+  RADIOLOGY_CENTRE: 'radiology_centre',
+  LABORATORY: 'laboratory',
   SONOGRAPHY_CENTRE: 'sonography_centre',
   XRAY_CENTRE: 'xray_centre',
   MRI_CENTRE: 'mri_centre',
@@ -17,6 +19,8 @@ const PROVIDER_TYPES = {
 // Types that can receive referrals and are listed to GPs
 const REFERRABLE_PROVIDER_TYPES = [
   PROVIDER_TYPES.CONSULTANT_DOCTOR,
+  PROVIDER_TYPES.RADIOLOGY_CENTRE,
+  PROVIDER_TYPES.LABORATORY,
   PROVIDER_TYPES.SONOGRAPHY_CENTRE,
   PROVIDER_TYPES.XRAY_CENTRE,
   PROVIDER_TYPES.MRI_CENTRE,
