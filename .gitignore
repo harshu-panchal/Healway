@@ -4,3 +4,5 @@ temp_interactive_push.bat
 
 # Uploaded files
 backend/uploads/
+config.bat
+node_modules

@@ -116,11 +116,11 @@ const AppShell = ({ role, children, bare = false }) => {
   return (
     <div className="flex min-h-screen flex-col bg-slate-50">
       {/* Header */}
-      <header className="sticky top-0 z-40 border-b border-slate-200 bg-white/90 pt-[var(--app-safe-top)] backdrop-blur supports-[backdrop-filter]:bg-white/80">
-        <div className="mx-auto flex h-16 max-w-6xl items-center gap-4 px-4 sm:px-6 lg:px-8">
-          <Link to={meta.home} className="flex shrink-0 items-center gap-2.5" aria-label={`${appName} home`}>
-            <BrandLogo className="h-9 w-9 object-contain" />
-            <span className="text-lg font-bold tracking-tight text-secondary">{appName}</span>
+      <header className="sticky top-0 z-40 border-b border-slate-200 bg-white/90 pt-[env(safe-area-inset-top,0px)] backdrop-blur supports-[backdrop-filter]:bg-white/80">
+        <div className="mx-auto flex h-14 max-w-6xl items-center gap-4 px-4 sm:h-16 sm:px-6 lg:px-8">
+          <Link to={meta.home} className="flex shrink-0 items-center gap-2" aria-label={`${appName} home`}>
+            <BrandLogo className="h-8 w-8 object-contain sm:h-9 sm:w-9" />
+            <span className="text-base font-bold tracking-tight text-secondary sm:text-lg">{appName}</span>
           </Link>
 
           <nav className="ml-6 hidden items-center gap-1 lg:flex" aria-label="Primary">
@@ -175,7 +175,7 @@ const AppShell = ({ role, children, bare = false }) => {
       </header>
 
       {/* Page */}
-      <main className={`mx-auto w-full max-w-6xl flex-1 px-4 pt-6 sm:px-6 lg:px-8 lg:pt-8 ${hideTabBar ? 'pb-10' : 'pb-[calc(5.5rem+var(--app-safe-bottom))] md:pb-10'}`}>
+      <main className={`mx-auto w-full max-w-6xl flex-1 px-4 pt-4 sm:px-6 sm:pt-6 lg:px-8 lg:pt-8 ${hideTabBar ? 'pb-10' : 'pb-[calc(4.5rem+env(safe-area-inset-bottom,0px))] md:pb-10'}`}>
         {children}
       </main>
 
@@ -200,17 +200,17 @@ const AppShell = ({ role, children, bare = false }) => {
 
       {/* Bottom tab bar (mobile) */}
       {!hideTabBar && (
-        <nav className="fixed inset-x-0 bottom-0 z-40 border-t border-slate-200 bg-white/95 pb-[var(--app-safe-bottom)] shadow-[0_-4px_16px_rgba(15,23,42,0.06)] backdrop-blur md:hidden" aria-label="Primary">
+        <nav className="fixed inset-x-0 bottom-0 z-40 border-t border-slate-200 bg-white/95 pb-[env(safe-area-inset-bottom,0px)] shadow-[0_-4px_16px_rgba(15,23,42,0.06)] backdrop-blur md:hidden" aria-label="Primary">
           <ul className="mx-auto grid max-w-md grid-cols-5">
             {items.map((item) => {
               const active = isNavActive(item, pathname)
               const Icon = active ? item.activeIcon : item.icon
               return (
                 <li key={item.to}>
-                  <NavLink to={item.to} className="relative flex flex-col items-center gap-0.5 px-1 pb-2 pt-2.5" aria-current={active ? 'page' : undefined}>
+                  <NavLink to={item.to} className="relative flex flex-col items-center gap-0.5 px-1 py-1.5" aria-current={active ? 'page' : undefined}>
                     {active && <span className="absolute inset-x-6 top-0 h-0.5 rounded-b-full bg-primary" />}
-                    <Icon className={`h-6 w-6 ${active ? 'text-primary' : 'text-slate-400'}`} aria-hidden="true" />
-                    <span className={`text-[11px] font-semibold ${active ? 'text-primary-dark' : 'text-slate-500'}`}>{item.label}</span>
+                    <Icon className={`h-5 w-5 ${active ? 'text-primary' : 'text-slate-400'}`} aria-hidden="true" />
+                    <span className={`text-[11px] font-semibold leading-tight ${active ? 'text-primary-dark' : 'text-slate-500'}`}>{item.label}</span>
                   </NavLink>
                 </li>
               )

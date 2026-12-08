@@ -2,7 +2,7 @@ import Pagination from '../../../components/Pagination'
 import { usePagination } from '../../../utils/usePagination'
 import { confirmDialog } from '../../../utils/dialog'
 import React, { useState, useEffect } from 'react'
-import { IoMegaphoneOutline, IoPeopleOutline, IoStatsChartOutline, IoTimeOutline, IoAddOutline, IoImageOutline, IoMenuOutline, IoCloseOutline, IoPencilOutline, IoTrashOutline } from 'react-icons/io5'
+import { IoMegaphoneOutline, IoPeopleOutline, IoStatsChartOutline, IoTimeOutline, IoAddOutline, IoImageOutline, IoMenuOutline, IoCloseOutline, IoPencilOutline, IoTrashOutline, IoToggle, IoToggleOutline } from 'react-icons/io5'
 import StatCard from '../admin-components/StatCard'
 import { Reorder } from 'framer-motion'
 import { useToast } from '../../../contexts/ToastContext'
@@ -134,6 +134,17 @@ const AdminAnnouncements = () => {
     }
   }
 
+  const handleToggleActive = async (ann) => {
+    try {
+      const nextActive = !ann.isActive
+      await updateAdminAnnouncement(ann._id, { isActive: nextActive })
+      toast.success(nextActive ? 'Announcement activated' : 'Announcement deactivated')
+      fetchData()
+    } catch (error) {
+      toast.error(error.response?.data?.message || 'Failed to update announcement status')
+    }
+  }
+
   const handleReorder = async (newOrder) => {
     const updatedAnnouncements = [...announcements]
     const indices = paged.items.map(fa => announcements.findIndex(a => a._id === fa._id))
@@ -163,6 +174,7 @@ const AdminAnnouncements = () => {
   const filteredAnnouncements = announcements.filter(ann => {
     if (filter === 'pending') return ann.approvalStatus === 'pending'
     if (filter === 'active') return ann.approvalStatus === 'approved' && ann.isActive
+    if (filter === 'inactive') return !ann.isActive
     if (filter === 'rejected') return ann.approvalStatus === 'rejected'
     return true
   })
@@ -196,8 +208,8 @@ const AdminAnnouncements = () => {
 
       {/* Announcements Table/List */}
       <div className="bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-sm">
-        <div className="flex border-b border-slate-100 px-6">
-          {['all', 'pending', 'active', 'rejected'].map((f) => (
+        <div className="flex overflow-x-auto border-b border-slate-100 px-4 sm:px-6">
+          {['all', 'pending', 'active', 'inactive', 'rejected'].map((f) => (
             <button
               key={f}
               onClick={() => setFilter(f)}
@@ -287,14 +299,24 @@ const AdminAnnouncements = () => {
                         }`}>
                         {ann.approvalStatus}
                       </span>
-                      {ann.approvalStatus === 'approved' && !ann.isActive && (
-                        <span className="text-[10px] text-slate-500 font-medium ml-1">Expired</span>
-                      )}
+                      <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider w-fit ${ann.isActive ? 'bg-emerald-50 text-emerald-700' : 'bg-slate-100 text-slate-600'}`}>
+                        {ann.isActive ? 'Active' : 'Inactive'}
+                      </span>
                     </div>
                   </td>
                   <td className="px-6 py-4">
                     <div className="flex items-center gap-2" onClick={(e) => e.stopPropagation()}>
                       <button
+                        type="button"
+                        onClick={() => handleToggleActive(ann)}
+                        className={`flex items-center gap-1 rounded-lg px-2.5 py-1.5 text-xs font-semibold transition-colors ${ann.isActive ? 'bg-emerald-50 text-emerald-700 hover:bg-emerald-100' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'}`}
+                        title={ann.isActive ? 'Set Inactive' : 'Set Active'}
+                      >
+                        {ann.isActive ? <IoToggle className="text-lg" /> : <IoToggleOutline className="text-lg" />}
+                        <span>{ann.isActive ? 'Active' : 'Inactive'}</span>
+                      </button>
+                      <button
+                        type="button"
                         onClick={() => handleEditClick(ann)}
                         className="p-2 text-indigo-600 hover:text-indigo-900 rounded-lg hover:bg-indigo-50 transition-colors"
                         title="Edit"
@@ -302,6 +324,7 @@ const AdminAnnouncements = () => {
                         <IoPencilOutline className="text-lg" />
                       </button>
                       <button
+                        type="button"
                         onClick={() => handleDeleteClick(ann._id)}
                         className="p-2 text-red-600 hover:text-red-900 rounded-lg hover:bg-red-50 transition-colors"
                         title="Delete"

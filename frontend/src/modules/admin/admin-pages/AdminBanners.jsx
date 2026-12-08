@@ -144,7 +144,7 @@ const AdminBanners = () => {
           <div key={banner._id} className="bg-white rounded-3xl overflow-hidden border border-slate-200 shadow-sm flex flex-col hover:shadow-md transition-shadow">
             {/* Banner Image Preview */}
             <div 
-              className="h-44 bg-slate-100 relative cursor-pointer group overflow-hidden border-b border-slate-100"
+              className="aspect-[3/1] bg-slate-100 relative cursor-pointer group overflow-hidden border-b border-slate-100"
               onClick={() => setSelectedImage(banner.imageUrl)}
             >
               <img 
@@ -244,10 +244,12 @@ const AdminBanners = () => {
 
               <div>
                 <label className="block text-sm font-semibold text-slate-700 mb-1.5">Banner Image *</label>
-                <p className="mb-2 text-xs text-slate-500">Recommended size 1500 × 500 px (3:1). Other shapes are cropped to fit. Plain strips on the left and right are removed automatically.</p>
+                <div className="mb-2.5 rounded-xl border border-indigo-100 bg-indigo-50/70 px-3 py-2 text-xs text-indigo-900">
+                  <span className="font-semibold">Recommended size: 1500 × 500 px (3:1 ratio)</span> — displays cleanly without cropping on both desktop and mobile views.
+                </div>
                 <div className="flex items-center gap-2">
                   {formData.imageUrl && (
-                    <div className="w-16 h-12 rounded-lg bg-slate-100 shrink-0 overflow-hidden border border-slate-200">
+                    <div className="w-24 aspect-[3/1] rounded-lg bg-slate-100 shrink-0 overflow-hidden border border-slate-200">
                       <img src={formData.imageUrl} alt="Preview" className="w-full h-full object-cover" />
                     </div>
                   )}

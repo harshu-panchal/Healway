@@ -39,11 +39,11 @@ const AccountActions = ({ onSignOut, onDelete, className = '' }) => {
   }
 
   return (
-    <div className={`flex flex-col gap-3 sm:flex-row sm:justify-start ${className}`}>
-      <button type="button" onClick={onSignOut} className="flex items-center justify-center gap-2 rounded-xl border border-slate-300 bg-white px-6 py-2.5 text-sm font-semibold text-slate-700 transition hover:bg-slate-50">
+    <div className={`flex flex-wrap items-center gap-2.5 ${className}`}>
+      <button type="button" onClick={onSignOut} className="inline-flex w-fit items-center justify-center gap-1.5 rounded-lg border border-slate-300 bg-white px-4 py-1.5 text-xs font-semibold text-slate-700 transition hover:bg-slate-50">
         <IoLogOutOutline className="h-4 w-4" /> Sign out
       </button>
-      <button type="button" onClick={remove} disabled={deleting} className="flex items-center justify-center gap-2 rounded-xl border border-red-200 bg-white px-6 py-2.5 text-sm font-semibold text-red-600 transition hover:bg-red-50 disabled:opacity-50">
+      <button type="button" onClick={remove} disabled={deleting} className="inline-flex w-fit items-center justify-center gap-1.5 rounded-lg border border-red-200 bg-white px-4 py-1.5 text-xs font-semibold text-red-600 transition hover:bg-red-50 disabled:opacity-50">
         <IoTrashOutline className="h-4 w-4" /> {deleting ? 'Deleting…' : 'Delete profile'}
       </button>
     </div>

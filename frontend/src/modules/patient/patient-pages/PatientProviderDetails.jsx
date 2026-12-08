@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
-import { IoArrowBackOutline, IoHeart, IoHeartOutline, IoLocationOutline, IoMedicalOutline, IoShieldCheckmarkOutline, IoTimeOutline } from 'react-icons/io5'
+import { IoArrowBackOutline, IoCloseOutline, IoHeart, IoHeartOutline, IoImagesOutline, IoLocationOutline, IoMedicalOutline, IoShieldCheckmarkOutline, IoTimeOutline } from 'react-icons/io5'
 import { getDoctorById, getFollowStatus, toggleFollowDoctor } from '../patient-services/patientService'
 import { getProviderTypeLabel } from '../../../utils/providerTypes'
 import { Avatar } from '../../../components/shell/AppShell'
@@ -9,6 +9,7 @@ import { canBookDoctor } from '../patient-utils/doctorAccess'
 import PageLoader from '../../../components/PageLoader'
 import { useToast } from '../../../contexts/ToastContext'
 import { buildSchedule } from '../../../utils/opdSchedule'
+import { getFileUrl } from '../../../utils/apiClient'
 
 const buildAddress = (clinic) => {
   const a = clinic?.address || {}
@@ -30,6 +31,7 @@ const PatientProviderDetails = () => {
   const [loading, setLoading] = useState(true)
   const [isFollowing, setIsFollowing] = useState(false)
   const [followBusy, setFollowBusy] = useState(false)
+  const [previewImage, setPreviewImage] = useState(null)
 
   useEffect(() => {
     let active = true
@@ -76,6 +78,9 @@ const PatientProviderDetails = () => {
   const name = isConsultant ? `Dr. ${fullName}` : fullName
   const subtitle = isConsultant ? provider.specialization : getProviderTypeLabel(provider.providerType)
   const address = buildAddress(provider.clinicDetails)
+  const clinicImages = Array.isArray(provider.clinicDetails?.images)
+    ? provider.clinicDetails.images.map((img) => getFileUrl(img?.url || img)).filter(Boolean)
+    : []
   const fees = provider.fees || {}
   const schedule = isConsultant ? buildSchedule(provider.availabilitySlots) : []
   const feeRows = isConsultant
@@ -171,10 +176,37 @@ const PatientProviderDetails = () => {
             </Card>
           )}
 
-          {address && (
+          {(address || clinicImages.length > 0) && (
             <Card className="p-5 sm:p-6">
-              <h2 className="mb-2 flex items-center gap-2 text-base font-bold text-secondary"><IoLocationOutline className="text-primary" /> Location</h2>
-              <p className="text-sm leading-relaxed text-slate-600">{address}</p>
+              {address && (
+                <>
+                  <h2 className="mb-2 flex items-center gap-2 text-base font-bold text-secondary"><IoLocationOutline className="text-primary" /> Location</h2>
+                  <p className="text-sm leading-relaxed text-slate-600">{address}</p>
+                </>
+              )}
+              {clinicImages.length > 0 && (
+                <div className={address ? 'mt-4 border-t border-slate-100 pt-4' : ''}>
+                  <h3 className="mb-3 flex items-center gap-2 text-sm font-bold text-secondary">
+                    <IoImagesOutline className="text-primary" /> Clinic / Hospital Images
+                  </h3>
+                  <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+                    {clinicImages.map((src, idx) => (
+                      <button
+                        key={`${src}-${idx}`}
+                        type="button"
+                        onClick={() => setPreviewImage(src)}
+                        className="group aspect-[4/3] overflow-hidden rounded-xl border border-slate-200 bg-slate-100 focus:outline-none focus:ring-2 focus:ring-primary"
+                      >
+                        <img
+                          src={src}
+                          alt={`${name} clinic ${idx + 1}`}
+                          className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
+                        />
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              )}
             </Card>
           )}
         </div>
@@ -207,6 +239,27 @@ const PatientProviderDetails = () => {
           </Card>
         </aside>
       </div>
+      {previewImage && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/80 p-4 backdrop-blur-sm"
+          onClick={() => setPreviewImage(null)}
+        >
+          <button
+            type="button"
+            onClick={() => setPreviewImage(null)}
+            aria-label="Close image preview"
+            className="absolute right-4 top-4 flex h-10 w-10 items-center justify-center rounded-full bg-white/15 text-white transition hover:bg-white/25"
+          >
+            <IoCloseOutline className="h-6 w-6" />
+          </button>
+          <img
+            src={previewImage}
+            alt="Clinic preview"
+            onClick={(e) => e.stopPropagation()}
+            className="max-h-[85vh] max-w-full rounded-2xl object-contain shadow-2xl"
+          />
+        </div>
+      )}
     </div>
   )
 }

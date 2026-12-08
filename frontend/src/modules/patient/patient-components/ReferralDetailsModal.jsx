@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { IoCloseOutline } from 'react-icons/io5'
+import { IoCallOutline, IoCloseOutline } from 'react-icons/io5'
 import { getDoctorById } from '../patient-services/patientService'
 import ReferralStatusBadge from '../../../components/ReferralStatusBadge'
 import { buildSchedule } from '../../../utils/opdSchedule'
@@ -68,6 +68,17 @@ const ReferralDetailsModal = ({ referral, onClose }) => {
               <Line label="Mobile" value={patient.mobile} />
               <Line label="Referred for" value={referral.forSelf ? 'Myself' : ''} />
             </dl>
+            {patient.mobile && (
+              <div className="mt-3">
+                <a
+                  href={`tel:${patient.mobile}`}
+                  className="inline-flex items-center gap-1.5 rounded-xl border border-primary/30 bg-primary/10 px-3.5 py-2 text-xs font-semibold text-primary-dark shadow-sm transition hover:bg-primary hover:text-white"
+                >
+                  <IoCallOutline className="h-4 w-4 shrink-0" />
+                  Call to Patient
+                </a>
+              </div>
+            )}
             {referral.clinicalNote && <p className="mt-2 whitespace-pre-wrap break-words rounded-lg bg-slate-50 p-2 text-slate-600">{referral.clinicalNote}</p>}
             {referral.voiceNoteUrl && <audio controls preload="none" src={referral.voiceNoteUrl} className="mt-2 h-9 w-full" />}
           </Section>
