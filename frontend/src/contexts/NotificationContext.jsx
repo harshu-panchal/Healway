@@ -2,7 +2,9 @@ import { createContext, useContext, useState, useEffect, useCallback } from 'rea
 import { useNavigate, useLocation } from 'react-router-dom'
 import { initSocket } from '../utils/socketClient'
 import { useToast } from './ToastContext'
-import { ApiClient } from '../utils/apiClient'
+import { ApiClient, getAuthToken } from '../utils/apiClient'
+import { playNotificationSound } from '../utils/notificationSound'
+import { registerFCMToken } from '../services/pushNotificationService'
 
 const NotificationContext = createContext()
 
@@ -200,6 +202,7 @@ export const NotificationProvider = ({ children, module = 'patient' }) => {
     if (notification) {
       setNotifications((prev) => [notification, ...prev])
       setUnreadCount((prev) => prev + 1)
+      playNotificationSound()
 
       // Show toast notification
       toast.info(notification.message || notification.title, {
@@ -224,6 +227,7 @@ export const NotificationProvider = ({ children, module = 'patient' }) => {
 
     // Show toast only to doctor/patient modules
     if (currentModule === 'doctor' || currentModule === 'patient') {
+      playNotificationSound()
       toast.info(announcement.title || 'New announcement', {
         onClick: () => {
           navigate(`/${currentModule}/announcements`)
@@ -270,6 +274,11 @@ export const NotificationProvider = ({ children, module = 'patient' }) => {
 
       // Fetch initial notifications
       fetchNotifications()
+
+      // Ensure FCM push token is registered for authenticated patient/doctor sessions
+      if ((currentModule === 'patient' || currentModule === 'doctor') && getAuthToken(currentModule)) {
+        registerFCMToken(currentModule).catch(() => {})
+      }
     } catch (error) {
       console.error('Error initializing socket:', error)
     }

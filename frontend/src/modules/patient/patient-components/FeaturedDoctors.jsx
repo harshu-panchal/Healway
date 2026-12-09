@@ -4,7 +4,7 @@ import { getFeaturedDoctors } from '../patient-services/patientService'
 import DoctorCard from './DoctorCard'
 
 /** Doctors the admin has starred, optionally filtered by speciality. Hidden when there are none. */
-const FeaturedDoctors = ({ specialty = '' }) => {
+const FeaturedDoctors = ({ specialty = '', className = '' }) => {
   const [doctors, setDoctors] = useState([])
 
   useEffect(() => {
@@ -23,7 +23,7 @@ const FeaturedDoctors = ({ specialty = '' }) => {
   if (!visible.length) return null
 
   return (
-    <section className="min-w-0">
+    <section className={`min-w-0 ${className}`.trim()}>
       <h2 className="mb-3 flex items-center gap-2 text-lg font-bold text-secondary">
         <IoStar className="h-5 w-5 text-amber-500" /> Featured Doctors
       </h2>

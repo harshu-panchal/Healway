@@ -153,6 +153,8 @@ const PatientSupport = () => {
       case 'open':
       case 'pending':
         return <IoHourglassOutline className="h-5 w-5 text-yellow-600" />
+      case 'in_progress':
+        return <IoTimeOutline className="h-5 w-5 text-blue-600" />
       case 'rejected':
         return <IoCloseCircle className="h-5 w-5 text-red-600" />
       default:
@@ -168,6 +170,8 @@ const PatientSupport = () => {
       case 'open':
       case 'pending':
         return 'bg-yellow-100 text-yellow-700'
+      case 'in_progress':
+        return 'bg-blue-100 text-blue-700'
       case 'rejected':
         return 'bg-red-100 text-red-700'
       default:
@@ -352,7 +356,11 @@ const PatientSupport = () => {
                       {getStatusIcon(ticket.status)}
                       <h3 className="text-lg font-bold text-slate-900">{ticket.subject || 'Support Request'}</h3>
                       <span className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ${getStatusColor(ticket.status)}`}>
-                        {ticket.status === 'open' ? 'Pending' : ticket.status.charAt(0).toUpperCase() + ticket.status.slice(1)}
+                        {ticket.status === 'open'
+                          ? 'Pending'
+                          : ticket.status === 'in_progress'
+                            ? 'In Progress'
+                            : ticket.status.charAt(0).toUpperCase() + ticket.status.slice(1)}
                       </span>
                     </div>
                     <p className="mb-3 text-sm text-slate-600">{ticket.message}</p>
@@ -365,6 +373,12 @@ const PatientSupport = () => {
                         <span className="capitalize">Priority: {ticket.priority}</span>
                       )}
                     </div>
+                    {ticket.adminNote && (
+                      <div className="mt-3 rounded-lg bg-blue-50 p-3">
+                        <p className="mb-1 text-xs font-semibold text-blue-900">Admin Note:</p>
+                        <p className="text-sm text-blue-800">{ticket.adminNote}</p>
+                      </div>
+                    )}
                     {ticket.responses && ticket.responses.length > 0 && (
                       <div className="mt-4 rounded-lg bg-blue-50 p-3">
                         <p className="mb-2 text-xs font-semibold text-blue-900">Admin Response:</p>

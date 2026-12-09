@@ -7,6 +7,7 @@ import { NotificationProvider } from './contexts/NotificationContext'
 import PageLoader from './components/PageLoader'
 import ProtectedRoute from './components/ProtectedRoute'
 import { initializePushNotifications, setupForegroundNotificationHandler } from './services/pushNotificationService'
+import { playNotificationSound } from './utils/notificationSound'
 
 import ScrollToTop from './components/ScrollToTop'
 
@@ -540,11 +541,8 @@ function App() {
     initializePushNotifications()
 
     // Handle foreground push notifications (app is open)
-    setupForegroundNotificationHandler((payload) => {
-      // Foreground notifications are shown as browser Notification objects
-      // by setupForegroundNotificationHandler itself.
-      // Add any custom in-app toast or UI update here if needed.
-      console.log('ðŸ“¬ Push notification received while app is open:', payload?.notification?.title)
+    setupForegroundNotificationHandler(() => {
+      playNotificationSound()
     })
   }, [])
 

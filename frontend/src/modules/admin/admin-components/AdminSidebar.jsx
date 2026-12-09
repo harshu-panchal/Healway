@@ -1,9 +1,8 @@
+import { useCallback, useEffect, useState } from 'react'
 import { NavLink, useLocation } from 'react-router-dom'
 import { IoLogOutOutline, IoBarChartOutline, IoCloseOutline, IoImageOutline } from 'react-icons/io5'
 import {
   IoPeopleOutline,
-  IoMedicalOutline,
-  IoWalletOutline,
   IoShieldCheckmarkOutline,
   IoHelpCircleOutline,
   IoMegaphoneOutline,
@@ -12,6 +11,8 @@ import {
 } from 'react-icons/io5'
 import { TbStethoscope } from 'react-icons/tb'
 import BrandLogo from '../../../components/BrandLogo'
+import { getSupportTickets } from '../admin-services/adminService'
+import { initSocket } from '../../../utils/socketClient'
 
 const sidebarNavItems = [
   { id: 'overview', label: 'Overview', to: '/admin/dashboard', Icon: IoBarChartOutline },
@@ -34,6 +35,48 @@ const sidebarNavItems = [
 const AdminSidebar = ({ isOpen, onClose, onLogout }) => {
   const location = useLocation()
   const isLoginPage = location.pathname === '/admin/login'
+  const [openSupportCount, setOpenSupportCount] = useState(0)
+
+  const refreshSupportCount = useCallback(async () => {
+    if (isLoginPage) return
+    try {
+      const response = await getSupportTickets({ status: 'open', page: 1, limit: 1 })
+      if (response?.success) {
+        setOpenSupportCount(response?.data?.pagination?.total || 0)
+      }
+    } catch {
+      // Ignore transient errors when polling/refreshing badge count
+    }
+  }, [isLoginPage])
+
+  useEffect(() => {
+    if (isLoginPage) return
+    refreshSupportCount()
+
+    const onSupportUpdated = () => refreshSupportCount()
+    window.addEventListener('refnex:support-updated', onSupportUpdated)
+
+    let socket = null
+    try {
+      socket = initSocket('admin')
+      if (socket) {
+        socket.on('support:ticket:created', onSupportUpdated)
+        socket.on('support:ticket:status:updated', onSupportUpdated)
+        socket.on('support:ticket:responded', onSupportUpdated)
+      }
+    } catch {
+      // Ignore socket initialization errors
+    }
+
+    return () => {
+      window.removeEventListener('refnex:support-updated', onSupportUpdated)
+      if (socket) {
+        socket.off('support:ticket:created', onSupportUpdated)
+        socket.off('support:ticket:status:updated', onSupportUpdated)
+        socket.off('support:ticket:responded', onSupportUpdated)
+      }
+    }
+  }, [isLoginPage, refreshSupportCount])
 
   if (isLoginPage) {
     return null
@@ -99,7 +142,12 @@ const AdminSidebar = ({ isOpen, onClose, onLogout }) => {
                   }`}
               >
                 {Icon && <Icon className="h-5 w-5 flex-shrink-0" aria-hidden="true" />}
-                <span>{label}</span>
+                <span className="flex-1">{label}</span>
+                {id === 'support' && openSupportCount > 0 && (
+                  <span className="ml-auto flex h-5 min-w-5 items-center justify-center rounded-full bg-rose-500 px-1.5 text-[11px] font-bold text-white">
+                    {openSupportCount > 99 ? '99+' : openSupportCount}
+                  </span>
+                )}
               </NavLink>
             )
           })}

@@ -231,11 +231,13 @@ exports.updateTicketStatus = asyncHandler(async (req, res) => {
   try {
     const { getIO } = require('../../config/socket');
     const io = getIO();
-    io.to(`${updatedTicket.userType}-${updatedTicket.userId}`).emit('support:ticket:status:updated', {
+    const payload = {
       ticketId: updatedTicket._id,
       status,
       ticket: updatedTicket.toObject(),
-    });
+    };
+    io.to(`${updatedTicket.userType}-${updatedTicket.userId}`).emit('support:ticket:status:updated', payload);
+    io.to('admins').emit('support:ticket:status:updated', payload);
   } catch (error) {
     console.error('Socket.IO error:', error);
   }

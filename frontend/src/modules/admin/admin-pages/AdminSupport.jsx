@@ -261,6 +261,7 @@ const AdminSupport = () => {
       setSelectedRequest(null)
       setNewStatus('')
       setAdminNote('')
+      window.dispatchEvent(new Event('refnex:support-updated'))
     } catch (err) {
       console.error('Error updating support ticket status:', err)
       toast.error(err.message || 'Failed to update status')

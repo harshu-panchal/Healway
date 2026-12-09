@@ -1,7 +1,7 @@
 import { confirmDialog } from '../../../utils/dialog'
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { useNavigate } from 'react-router-dom'
-import { IoCallOutline, IoDocumentTextOutline, IoPersonOutline, IoSearchOutline } from 'react-icons/io5'
+import { useNavigate, useSearchParams } from 'react-router-dom'
+import { IoCallOutline, IoDocumentTextOutline, IoEyeOutline, IoPersonOutline, IoSearchOutline } from 'react-icons/io5'
 import { getReferrals, cancelReferral } from '../patient-services/patientService'
 import { formatReferralDate } from '../../../utils/referralStatus'
 import { getProviderTypeLabel } from '../../../utils/providerTypes'
@@ -25,7 +25,9 @@ const GP_TABS = [
 const PatientReferrals = () => {
   const navigate = useNavigate()
   const toast = useToast()
-  const [tab, setTab] = useState('all')
+  const [searchParams] = useSearchParams()
+  const initialTab = searchParams.get('tab')
+  const [tab, setTab] = useState(GP_TABS.some((t) => t.id === initialTab) ? initialTab : 'all')
   const [query, setQuery] = useState('')
   const [items, setItems] = useState([])
   const [tabCounts, setTabCounts] = useState({})
@@ -157,11 +159,29 @@ const PatientReferrals = () => {
                       <span className="truncate">{formatReferralDate(r.createdAt)}</span>
                       {['pending', 'accepted'].includes(r.status) ? (
                         <div className="flex shrink-0 items-center gap-3" onClick={(e) => e.stopPropagation()}>
+                          <button
+                            type="button"
+                            onClick={() => setSelected(r)}
+                            aria-label="View referral details"
+                            title="View details"
+                            className="inline-flex items-center gap-1 font-semibold text-slate-600 hover:text-primary"
+                          >
+                            <IoEyeOutline className="h-4 w-4" />
+                            <span>View</span>
+                          </button>
                           <button type="button" onClick={() => navigate(`/patient/referrals/${r._id}/edit`)} className="font-semibold text-primary hover:underline">Modify</button>
                           <button type="button" onClick={() => handleCancel(r._id)} className="font-semibold text-red-600 hover:underline">Cancel</button>
                         </div>
                       ) : (
-                        <span className="shrink-0 font-semibold text-primary">View details</span>
+                        <button
+                          type="button"
+                          onClick={(e) => { e.stopPropagation(); setSelected(r) }}
+                          aria-label="View referral details"
+                          className="inline-flex shrink-0 items-center gap-1 font-semibold text-primary hover:underline"
+                        >
+                          <IoEyeOutline className="h-4 w-4" />
+                          <span>View details</span>
+                        </button>
                       )}
                     </div>
                   </div>

@@ -1,11 +1,15 @@
 import { confirmDialog } from '../../../utils/dialog'
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { Link } from 'react-router-dom'
-import { IoCallOutline, IoDocumentTextOutline, IoPersonOutline, IoSearchOutline } from 'react-icons/io5'
+import { Link, useSearchParams } from 'react-router-dom'
+import { IoCallOutline, IoDocumentTextOutline, IoEyeOutline, IoPersonOutline, IoSearchOutline } from 'react-icons/io5'
 import { getDoctorReferrals, updateReferralStatus, getSubscriptionOverview } from '../doctor-services/doctorService'
 import { REFERRAL_NEXT_ACTIONS, formatReferralDate } from '../../../utils/referralStatus'
 import ReferralStatusBadge from '../../../components/ReferralStatusBadge'
+import ReferralDetailsModal from '../../patient/patient-components/ReferralDetailsModal'
+import { getFileUrl } from '../../../utils/apiClient'
 import { Card, EmptyState, PageHeader, fieldClass } from '../../../components/ui'
+import Pagination from '../../../components/Pagination'
+import { usePagination } from '../../../utils/usePagination'
 import PageLoader from '../../../components/PageLoader'
 import { useToast } from '../../../contexts/ToastContext'
 
@@ -21,20 +25,29 @@ const CONSULTANT_TABS = [
 
 const DoctorReferrals = () => {
   const toast = useToast()
-  const [tab, setTab] = useState('all')
+  const [searchParams] = useSearchParams()
+  const initialTab = searchParams.get('tab')
+  const [tab, setTab] = useState(CONSULTANT_TABS.some((t) => t.id === initialTab) ? initialTab : 'all')
   const [query, setQuery] = useState('')
   const [items, setItems] = useState([])
   const [tabCounts, setTabCounts] = useState({})
   const [loading, setLoading] = useState(true)
   const [busyId, setBusyId] = useState(null)
   const [plan, setPlan] = useState(null)
+  const [selected, setSelected] = useState(null)
+  const closeDetails = useCallback(() => setSelected(null), [])
 
   useEffect(() => { getSubscriptionOverview().then(setPlan).catch(() => {}) }, [])
 
   const load = useCallback(async () => {
     try {
-      const data = await getDoctorReferrals(tab === 'all' ? {} : { tab })
-      setItems(data.items || [])
+      const filters = { limit: 100, ...(tab === 'all' ? {} : { tab }) }
+      const data = await getDoctorReferrals(filters)
+      const all = [...(data.items || [])]
+      for (let page = 2; page <= (data.pagination?.totalPages || 1); page += 1) {
+        all.push(...((await getDoctorReferrals({ ...filters, page })).items || []))
+      }
+      setItems(all)
       setTabCounts(data.tabCounts || {})
     } catch (error) {
       toast.error(error.message || 'Failed to load referrals')
@@ -64,6 +77,7 @@ const DoctorReferrals = () => {
     if (!q) return items
     return items.filter((r) => `${r.patient?.name} ${r.patient?.mobile} ${r.referrer?.firstName} ${r.referrer?.lastName}`.toLowerCase().includes(q))
   }, [items, query])
+  const paged = usePagination(visible, 8, `${tab}|${query}`)
 
   return (
     <div>
@@ -73,7 +87,11 @@ const DoctorReferrals = () => {
         <div className="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-amber-200 bg-amber-50 p-4 text-sm">
           <p className="text-amber-800"><span className="font-bold">No active plan.</span> General practitioners can’t send you new referrals until you subscribe.</p>
           <Link to="/doctor/subscription" className="rounded-xl bg-primary px-5 py-2.5 font-semibold text-white shadow-sm hover:bg-primary-dark">View plans</Link>
-        </div>
+          </div>
+          <div className="mt-5">
+            <Pagination {...paged.pager} />
+          </div>
+        </>
       )}
 
       <div className="mb-5 flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
@@ -95,13 +113,21 @@ const DoctorReferrals = () => {
       ) : visible.length === 0 ? (
         <EmptyState icon={IoDocumentTextOutline} title={query ? 'No matching referrals' : 'No referrals yet'} text={query ? 'Try a different name.' : 'Referrals from general practitioners will appear here.'} />
       ) : (
-        <div className="grid gap-4 lg:grid-cols-2">
-          {visible.map((r) => {
+        <>
+          <div className="grid gap-4 lg:grid-cols-2">
+            {paged.items.map((r) => {
             const gp = r.referrer
             const gpName = gp ? [gp.firstName, gp.lastName].filter(Boolean).join(' ') : 'Referring doctor'
             const actions = REFERRAL_NEXT_ACTIONS[r.status] || []
             return (
-              <Card key={r._id} className="relative overflow-hidden">
+              <Card
+                key={r._id}
+                role="button"
+                tabIndex={0}
+                onClick={() => setSelected(r)}
+                onKeyDown={(e) => e.key === 'Enter' && e.target === e.currentTarget && setSelected(r)}
+                className="relative cursor-pointer overflow-hidden transition hover:border-primary hover:shadow-md"
+              >
                 <span className={`absolute inset-y-0 left-0 w-1 ${STRIPE[r.status]}`} aria-hidden="true" />
                 <div className="p-5 pl-6">
                   <div className="mb-3 flex items-start justify-between gap-3">
@@ -112,11 +138,22 @@ const DoctorReferrals = () => {
                         <p className="text-xs text-slate-500">{[r.patient?.age != null ? `${r.patient.age}y` : null, r.patient?.gender].filter(Boolean).join(' · ')}{r.patient?.mobile ? ` · ${r.patient.mobile}` : ''}</p>
                       </div>
                     </div>
-                    <ReferralStatusBadge status={r.status} />
+                    <div className="flex items-center gap-2">
+                      <button
+                        type="button"
+                        onClick={(e) => { e.stopPropagation(); setSelected(r) }}
+                        aria-label="View referral details"
+                        title="View details"
+                        className="rounded-lg border border-slate-200 p-1.5 text-slate-600 transition hover:border-primary hover:text-primary"
+                      >
+                        <IoEyeOutline className="h-4 w-4" />
+                      </button>
+                      <ReferralStatusBadge status={r.status} />
+                    </div>
                   </div>
 
                   {r.clinicalNote && <p className="mb-3 rounded-xl bg-slate-50 p-3.5 text-sm leading-relaxed text-slate-700">{r.clinicalNote}</p>}
-                  {r.voiceNoteUrl && <audio controls preload="none" src={r.voiceNoteUrl} className="mb-3 h-10 w-full" />}
+                  {r.voiceNoteUrl && <audio controls preload="metadata" onClick={(e) => e.stopPropagation()} src={getFileUrl(r.voiceNoteUrl)} className="mb-3 h-10 w-full" />}
 
                   <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500">
                     <div>
@@ -124,7 +161,7 @@ const DoctorReferrals = () => {
                       <p className="mt-1 text-xs text-slate-400">{formatReferralDate(r.createdAt)}</p>
                     </div>
                     {(r.patient?.mobile || gp?.phone) && (
-                      <div className="flex flex-wrap items-center gap-2">
+                      <div className="flex flex-wrap items-center gap-2" onClick={(e) => e.stopPropagation()}>
                         {r.patient?.mobile && (
                           <a
                             href={`tel:${r.patient.mobile}`}
@@ -148,7 +185,7 @@ const DoctorReferrals = () => {
                   </div>
 
                   {actions.length > 0 && (
-                    <div className="mt-4 flex flex-wrap gap-2 border-t border-slate-100 pt-4">
+                    <div className="mt-4 flex flex-wrap gap-2 border-t border-slate-100 pt-4" onClick={(e) => e.stopPropagation()}>
                       {actions.map((a) => (
                         <button
                           key={a.status}
@@ -165,8 +202,14 @@ const DoctorReferrals = () => {
               </Card>
             )
           })}
-        </div>
+          </div>
+          <div className="mt-5">
+            <Pagination {...paged.pager} />
+          </div>
+        </>
       )}
+
+      {selected && <ReferralDetailsModal referral={selected} role="doctor" onClose={closeDetails} />}
     </div>
   )
 }
