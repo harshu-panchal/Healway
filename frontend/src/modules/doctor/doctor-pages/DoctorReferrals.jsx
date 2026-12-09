@@ -87,11 +87,7 @@ const DoctorReferrals = () => {
         <div className="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-amber-200 bg-amber-50 p-4 text-sm">
           <p className="text-amber-800"><span className="font-bold">No active plan.</span> General practitioners can’t send you new referrals until you subscribe.</p>
           <Link to="/doctor/subscription" className="rounded-xl bg-primary px-5 py-2.5 font-semibold text-white shadow-sm hover:bg-primary-dark">View plans</Link>
-          </div>
-          <div className="mt-5">
-            <Pagination {...paged.pager} />
-          </div>
-        </>
+        </div>
       )}
 
       <div className="mb-5 flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
