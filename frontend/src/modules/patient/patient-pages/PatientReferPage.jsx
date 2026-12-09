@@ -101,6 +101,7 @@ const PatientReferPage = () => {
   const [voiceBlob, setVoiceBlob] = useState(() => (draft?.voice ? dataUrlToBlob(draft.voice) : null))
   const [restoredVoice] = useState(voiceBlob)
   const voiceData = useRef(draft?.voice || '')
+  const voiceRecorderRef = useRef(null)
   const dirty = useRef(Boolean(draft))
   const [submitting, setSubmitting] = useState(false)
   const [existingVoice, setExistingVoice] = useState('')
@@ -113,8 +114,8 @@ const PatientReferPage = () => {
 
   const changeVoice = async (blob) => {
     dirty.current = true
-    voiceData.current = blob ? await blobToDataUrl(blob) : ''
     setVoiceBlob(blob)
+    voiceData.current = blob ? await blobToDataUrl(blob) : ''
   }
 
   useEffect(() => {
@@ -191,8 +192,12 @@ const PatientReferPage = () => {
     }
     setSubmitting(true)
     try {
+      let activeVoiceBlob = voiceBlob
+      if (!activeVoiceBlob && voiceRecorderRef.current?.isRecording()) {
+        activeVoiceBlob = await voiceRecorderRef.current.stopAndGetBlob()
+      }
       let voiceNoteUrl
-      if (voiceBlob) voiceNoteUrl = await uploadVoiceNote(voiceBlob)
+      if (activeVoiceBlob) voiceNoteUrl = await uploadVoiceNote(activeVoiceBlob)
       const details = {
         forSelf,
         patient: forSelf ? {} : { name: form.name.trim(), age: Number(form.age), gender: form.gender, mobile: form.mobile },
@@ -345,7 +350,7 @@ const PatientReferPage = () => {
                 <button type="button" onClick={() => { dirty.current = true; setRemovedVoice(true) }} className="mt-1 text-xs font-semibold text-red-600 hover:underline">Remove voice note</button>
               </div>
             )}
-            <div className="mt-5"><VoiceRecorder onChange={changeVoice} initialBlob={restoredVoice} /></div>
+            <div className="mt-5"><VoiceRecorder ref={voiceRecorderRef} onChange={changeVoice} initialBlob={restoredVoice} /></div>
           </Card>
 
           {/* Desktop actions */}

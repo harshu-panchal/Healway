@@ -148,7 +148,20 @@ const DoctorReferrals = () => {
                     </div>
                   </div>
 
-                  {r.clinicalNote && <p className="mb-3 rounded-xl bg-slate-50 p-3.5 text-sm leading-relaxed text-slate-700">{r.clinicalNote}</p>}
+                  {r.clinicalNote && (
+                    <div className="mb-3 rounded-xl bg-slate-50 p-3.5 text-sm leading-relaxed text-slate-700">
+                      <p className="line-clamp-3 whitespace-pre-wrap break-words">{r.clinicalNote}</p>
+                      {r.clinicalNote.length > 160 && (
+                        <button
+                          type="button"
+                          onClick={(e) => { e.stopPropagation(); setSelected(r) }}
+                          className="mt-1.5 text-xs font-semibold text-primary hover:underline"
+                        >
+                          Read full note
+                        </button>
+                      )}
+                    </div>
+                  )}
                   {r.voiceNoteUrl && <audio controls preload="metadata" onClick={(e) => e.stopPropagation()} src={getFileUrl(r.voiceNoteUrl)} className="mb-3 h-10 w-full" />}
 
                   <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500">
