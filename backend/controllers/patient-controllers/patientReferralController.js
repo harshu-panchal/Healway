@@ -12,8 +12,8 @@ const fullName = (u) => [u?.firstName, u?.lastName].filter(Boolean).join(' ').tr
 
 const referrerName = (u) => `${(u.registeringAs || 'doctor') === 'doctor' ? 'Dr. ' : ''}${fullName(u)}`;
 
-// Our own uploads may be served over http (local setup) or relative /uploads; anything else must be https
-const isVoiceNoteUrl = (url) => typeof url === 'string' && (/^https:\/\//.test(url) || /^http:\/\/[^/]+\/uploads\//.test(url) || /^\/uploads\//.test(url));
+// Our own uploads may be served over http (local/proxied setup) or relative /uploads; anything else must be https
+const isVoiceNoteUrl = (url) => typeof url === 'string' && (/^https?:\/\/.+\/uploads\//.test(url) || /^https:\/\//.test(url) || /^\/uploads\//.test(url));
 
 // "Myself" uses the GP's own details; otherwise patient details are required
 const readPatient = (gp, forSelf, patient = {}) => {

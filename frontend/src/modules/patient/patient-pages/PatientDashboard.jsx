@@ -143,7 +143,7 @@ const PatientDashboard = () => {
 
   useEffect(() => {
     let active = true
-    Promise.allSettled([getActiveBanners(), getReferrals({ limit: 5 })]).then(([bn, refs]) => {
+    Promise.allSettled([getActiveBanners(), getReferrals({ limit: 3 })]).then(([bn, refs]) => {
       if (!active) return
       if (bn.status === 'fulfilled') setBanners(Array.isArray(bn.value) ? bn.value : [])
       if (refs.status === 'fulfilled') setReferrals({ items: refs.value.items || [], counts: refs.value.counts || {}, tabCounts: refs.value.tabCounts || {} })
@@ -216,8 +216,8 @@ const PatientDashboard = () => {
           {referrals.items.length === 0 ? (
             <EmptyState icon={IoDocumentTextOutline} title="No referrals yet" text="Choose a category to refer your first patient." />
           ) : (
-            <ul className="max-h-72 space-y-2 overflow-y-auto">
-              {referrals.items.map((r) => {
+            <ul className="space-y-2">
+              {referrals.items.slice(0, 3).map((r) => {
                 const p = r.providerId || {}
                 const consultant = r.providerType === 'consultant_doctor'
                 const providerName = [p.firstName, p.lastName].filter(Boolean).join(' ') || 'Provider'

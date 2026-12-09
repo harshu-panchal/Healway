@@ -30,12 +30,15 @@ const ReferralDetailsModal = ({ referral, onClose, role = 'patient' }) => {
 
   useEffect(() => {
     let active = true
+    const prevOverflow = document.body.style.overflow
+    document.body.style.overflow = 'hidden'
     // A provider that is no longer listed cannot be fetched; the referral's own copy is shown then
     if (role === 'patient' && basic._id) getDoctorById(basic._id).then((data) => active && setDetails(data?.doctor || null)).catch(() => {})
     const onKey = (event) => event.key === 'Escape' && onClose()
     window.addEventListener('keydown', onKey)
     return () => {
       active = false
+      document.body.style.overflow = prevOverflow
       window.removeEventListener('keydown', onKey)
     }
   }, [basic._id, onClose, role])
@@ -63,7 +66,7 @@ const ReferralDetailsModal = ({ referral, onClose, role = 'patient' }) => {
           <button type="button" onClick={onClose} aria-label="Close" className="rounded-lg p-1 text-slate-500 hover:bg-slate-100"><IoCloseOutline className="h-5 w-5" /></button>
         </div>
 
-        <div className="space-y-3 overflow-y-auto p-4 pb-[calc(1rem+var(--app-safe-bottom))] text-sm">
+        <div className="space-y-3 overflow-y-auto overscroll-contain p-4 pb-[calc(1rem+var(--app-safe-bottom))] text-sm">
           <Section title="Patient">
             <dl className="space-y-1.5">
               <Line label="Name" value={patient.name} />
@@ -83,7 +86,7 @@ const ReferralDetailsModal = ({ referral, onClose, role = 'patient' }) => {
                 </a>
               </div>
             )}
-            {referral.clinicalNote && <p className="mt-2 whitespace-pre-wrap break-words rounded-lg bg-slate-50 p-2 text-slate-600">{referral.clinicalNote}</p>}
+            {referral.clinicalNote && <p className="mt-2 max-h-60 overflow-y-auto whitespace-pre-wrap break-words rounded-lg bg-slate-50 p-2 text-slate-600">{referral.clinicalNote}</p>}
             <div className="mt-2.5 rounded-lg border border-slate-100 bg-slate-50/70 p-2.5">
               <p className="mb-1 text-xs font-semibold uppercase tracking-wide text-slate-400">Voice note</p>
               {voiceUrl ? (

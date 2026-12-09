@@ -12,6 +12,7 @@ const SW_PATH = '/firebase-messaging-sw.js';
 // Module-specific API clients
 const patientApi = new ApiClient('patient');
 const doctorApi = new ApiClient('doctor');
+const syncedInSession = new Set();
 
 function getApiClient(module) {
     return module === 'doctor' ? doctorApi : patientApi;
@@ -109,10 +110,9 @@ async function getFCMToken(registration) {
  */
 async function registerFCMToken(module = 'patient', forceUpdate = false) {
     try {
-        // Check if already registered (skip if not forcing update)
+        // Skip duplicate calls within the same page session unless forced
         const cachedToken = localStorage.getItem(`fcm_token_${module}`);
-        if (cachedToken && !forceUpdate) {
-            console.log('ℹ️  FCM token already registered for', module);
+        if (cachedToken && syncedInSession.has(module) && !forceUpdate) {
             return cachedToken;
         }
 
@@ -141,8 +141,9 @@ async function registerFCMToken(module = 'patient', forceUpdate = false) {
             platform: 'web',
         });
 
-        // Cache the token locally
+        // Cache the token locally and mark synced for this session
         localStorage.setItem(`fcm_token_${module}`, token);
+        syncedInSession.add(module);
         console.log(`✅ FCM token registered with backend for ${module}`);
         return token;
     } catch (error) {
@@ -168,6 +169,7 @@ async function unregisterFCMToken(module = 'patient') {
         });
 
         localStorage.removeItem(`fcm_token_${module}`);
+        syncedInSession.delete(module);
         console.log(`✅ FCM token removed for ${module}`);
     } catch (error) {
         // Non-critical
