@@ -617,16 +617,103 @@ exports.rejectDoctor = asyncHandler(async (req, res) => {
   });
 });
 
+// Helper: sort featured doctors deterministically by featuredOrder (1, 2, 3...) with fallback for legacy 0/unset
+const sortFeaturedDoctorsList = (doctors = []) =>
+  [...doctors].sort((a, b) => {
+    const orderA = a.featuredOrder > 0 ? a.featuredOrder : Number.MAX_SAFE_INTEGER;
+    const orderB = b.featuredOrder > 0 ? b.featuredOrder : Number.MAX_SAFE_INTEGER;
+    if (orderA !== orderB) return orderA - orderB;
+    const sortA = a.sortOrder ?? 0;
+    const sortB = b.sortOrder ?? 0;
+    if (sortA !== sortB) return sortA - sortB;
+    return new Date(b.updatedAt || 0) - new Date(a.updatedAt || 0);
+  });
+
+// GET /api/admin/doctors/featured
+exports.getFeaturedDoctors = asyncHandler(async (req, res) => {
+  const doctors = await Doctor.find({ isFeatured: true })
+    .select('firstName lastName specialization profileImage clinicDetails status isActive accessMode isFeatured featuredOrder sortOrder updatedAt')
+    .lean();
+
+  return res.status(200).json({
+    success: true,
+    data: sortFeaturedDoctorsList(doctors),
+  });
+});
+
+// PATCH /api/admin/doctors/featured/reorder
+exports.reorderFeaturedDoctors = asyncHandler(async (req, res) => {
+  const { orders } = req.body; // Array of { id, featuredOrder }
+
+  if (!orders || !Array.isArray(orders)) {
+    return res.status(400).json({
+      success: false,
+      message: 'Orders array is required.',
+    });
+  }
+
+  if (orders.length === 0) {
+    return res.status(200).json({
+      success: true,
+      message: 'No featured doctors to reorder.',
+    });
+  }
+
+  const bulkOps = orders
+    .filter((item) => item.id && item.featuredOrder !== undefined)
+    .map((item) => ({
+      updateOne: {
+        filter: { _id: item.id },
+        update: { $set: { featuredOrder: Math.max(1, Number(item.featuredOrder) || 1) } },
+      },
+    }));
+
+  if (bulkOps.length === 0) {
+    return res.status(400).json({
+      success: false,
+      message: 'Invalid featured orders data provided.',
+    });
+  }
+
+  await Doctor.bulkWrite(bulkOps);
+
+  return res.status(200).json({
+    success: true,
+    message: 'Featured doctors order updated successfully.',
+  });
+});
+
 // PATCH /api/admin/doctors/:id/toggle-featured
 exports.toggleFeatured = asyncHandler(async (req, res) => {
   const { id } = req.params;
   const { isFeatured } = req.body;
+  const nextFeatured = Boolean(isFeatured);
+
+  let nextFeaturedOrder = 0;
+  if (nextFeatured) {
+    const existing = await Doctor.findById(id).select('featuredOrder').lean();
+    if (!existing) {
+      return res.status(404).json({
+        success: false,
+        message: 'Doctor not found.',
+      });
+    }
+    if (existing.featuredOrder > 0) {
+      nextFeaturedOrder = existing.featuredOrder;
+    } else {
+      const highest = await Doctor.findOne({ isFeatured: true, featuredOrder: { $gt: 0 } })
+        .sort({ featuredOrder: -1 })
+        .select('featuredOrder')
+        .lean();
+      nextFeaturedOrder = (highest?.featuredOrder || 0) + 1;
+    }
+  }
 
   // Use findByIdAndUpdate to avoid triggering full document validation on unrelated fields
   // which might have legacy invalid data (e.g. 'call' instead of 'voice_call' in consultationModes)
   const doctor = await Doctor.findByIdAndUpdate(
     id,
-    { $set: { isFeatured } },
+    { $set: { isFeatured: nextFeatured, featuredOrder: nextFeaturedOrder } },
     { new: true, runValidators: false }
   );
 
@@ -641,7 +728,7 @@ exports.toggleFeatured = asyncHandler(async (req, res) => {
 
   return res.status(200).json({
     success: true,
-    message: `Doctor ${isFeatured ? 'marked as featured' : 'removed from featured'} successfully.`,
+    message: `Doctor ${nextFeatured ? 'marked as featured' : 'removed from featured'} successfully.`,
     data: doctor,
   });
 });

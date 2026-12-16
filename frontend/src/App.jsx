@@ -23,6 +23,7 @@ import ApprovalGate from './modules/doctor/doctor-components/ApprovalGate'
 // Patient Pages
 const PatientDashboard = lazy(() => import('./modules/patient/patient-pages/PatientDashboard'))
 const PatientCategories = lazy(() => import('./modules/patient/patient-pages/PatientCategories'))
+const PatientSpecialities = lazy(() => import('./modules/patient/patient-pages/PatientSpecialities'))
 const PatientReferPage = lazy(() => import('./modules/patient/patient-pages/PatientReferPage'))
 const PatientProviderList = lazy(() => import('./modules/patient/patient-pages/PatientProviderList'))
 const PatientProviderDetails = lazy(() => import('./modules/patient/patient-pages/PatientProviderDetails'))
@@ -55,6 +56,7 @@ const AdminDashboard = lazy(() => import('./modules/admin/admin-pages/AdminDashb
 const AdminUsers = lazy(() => import('./modules/admin/admin-pages/AdminUsers'))
 const AdminUserForm = lazy(() => import('./modules/admin/admin-pages/AdminUserForm'))
 const AdminDoctors = lazy(() => import('./modules/admin/admin-pages/AdminDoctors'))
+const AdminFeaturedDoctors = lazy(() => import('./modules/admin/admin-pages/AdminFeaturedDoctors'))
 const AdminDoctorForm = lazy(() => import('./modules/admin/admin-pages/AdminDoctorForm'))
 const AdminReferrals = lazy(() => import('./modules/admin/admin-pages/AdminReferrals'))
 const AdminDeletedAccounts = lazy(() => import('./modules/admin/admin-pages/AdminDeletedAccounts'))
@@ -119,6 +121,9 @@ function PatientRoutes() {
           } />
           <Route path="/doctors" element={
             <Suspense fallback={<PageLoader />}><ProtectedRoute module="patient"><PatientCategories /></ProtectedRoute></Suspense>
+          } />
+          <Route path="/specialities" element={
+            <Suspense fallback={<PageLoader />}><ProtectedRoute module="patient"><PatientSpecialities /></ProtectedRoute></Suspense>
           } />
 
           <Route path="/profile" element={
@@ -201,6 +206,9 @@ function AdminRoutes() {
           } />
           <Route path="/doctors" element={
             <Suspense fallback={<PageLoader />}><ProtectedRoute module="admin"><AdminDoctors /></ProtectedRoute></Suspense>
+          } />
+          <Route path="/featured-doctors" element={
+            <Suspense fallback={<PageLoader />}><ProtectedRoute module="admin"><AdminFeaturedDoctors /></ProtectedRoute></Suspense>
           } />
           <Route path="/doctors/create" element={
             <Suspense fallback={<PageLoader />}><ProtectedRoute module="admin"><AdminDoctorForm /></ProtectedRoute></Suspense>

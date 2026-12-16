@@ -302,6 +302,10 @@ const doctorSchema = new mongoose.Schema(
       type: Boolean,
       default: false,
     },
+    featuredOrder: {
+      type: Number,
+      default: 0,
+    },
     rejectionReason: { type: String, trim: true },
     approvedAt: { type: Date },
     approvedBy: { type: mongoose.Schema.Types.ObjectId, ref: 'Admin' },

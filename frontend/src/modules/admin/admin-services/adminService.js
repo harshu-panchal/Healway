@@ -469,6 +469,33 @@ export const toggleDoctorFeatured = async (doctorId, isFeatured) => {
 }
 
 /**
+ * Get all featured doctors ordered by featuredOrder
+ */
+export const getFeaturedDoctorsAdmin = async () => {
+  try {
+    const response = await apiClient.get('/admin/doctors/featured')
+    return response
+  } catch (error) {
+    console.error('Error fetching featured doctors:', error)
+    throw error
+  }
+}
+
+/**
+ * Reorder featured doctors
+ * @param {Array} orders - Array of { id: string, featuredOrder: number }
+ */
+export const reorderFeaturedDoctors = async (orders) => {
+  try {
+    const response = await apiClient.patch('/admin/doctors/featured/reorder', { orders })
+    return response
+  } catch (error) {
+    console.error('Error reordering featured doctors:', error)
+    throw error
+  }
+}
+
+/**
  * Reorder doctors
  * @param {Array} orders - Array of { id: string, sortOrder: number }
  */

@@ -335,26 +335,30 @@ exports.getDoctorSearchSuggestions = asyncHandler(async (req, res) => {
 
 // GET /api/patients/doctors/featured
 exports.getFeaturedDoctors = asyncHandler(async (req, res) => {
-  const cacheKey = 'doctors:featured:all';
+  const doctorsList = await Doctor.find({
+    status: APPROVAL_STATUS.APPROVED,
+    isActive: true,
+    isFeatured: true,
+  })
+    .select('firstName lastName specialization profileImage consultationFee original_fees discount_amount fees clinicDetails bio experienceYears consultationModes isFeatured featuredOrder sortOrder updatedAt accessMode providerType status isActive subscription')
+    .lean();
 
-  const doctors = await (async () => {
-    const doctorsList = await Doctor.find({
-      status: APPROVAL_STATUS.APPROVED,
-      isActive: true,
-      isFeatured: true,
+  const sortedDoctors = [...doctorsList]
+    .sort((a, b) => {
+      const orderA = a.featuredOrder > 0 ? a.featuredOrder : Number.MAX_SAFE_INTEGER;
+      const orderB = b.featuredOrder > 0 ? b.featuredOrder : Number.MAX_SAFE_INTEGER;
+      if (orderA !== orderB) return orderA - orderB;
+      const sortA = a.sortOrder ?? 0;
+      const sortB = b.sortOrder ?? 0;
+      if (sortA !== sortB) return sortA - sortB;
+      return new Date(b.updatedAt || 0) - new Date(a.updatedAt || 0);
     })
-      .select('firstName lastName specialization profileImage consultationFee original_fees discount_amount fees clinicDetails bio experienceYears consultationModes isFeatured accessMode providerType status isActive subscription')
-      .sort({ sortOrder: 1, updatedAt: -1 })
-      .limit(10)
-      .lean(); // Use lean() for better performance and to get plain objects
-
-    // Transform doctors to ensure fees structure is correct
-    return doctorsList.map(withReferState);
-  })();
+    .slice(0, 10)
+    .map(withReferState);
 
   return res.status(200).json({
     success: true,
-    data: doctors,
+    data: sortedDoctors,
   });
 });
 

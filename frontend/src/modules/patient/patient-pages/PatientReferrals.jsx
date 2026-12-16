@@ -13,7 +13,7 @@ import ReferralDetailsModal from '../patient-components/ReferralDetailsModal'
 import PageLoader from '../../../components/PageLoader'
 import { useToast } from '../../../contexts/ToastContext'
 
-const STRIPE = { pending: 'bg-amber-400', accepted: 'bg-blue-500', visited: 'bg-indigo-500', completed: 'bg-emerald-500', cancelled: 'bg-red-400' }
+const STRIPE = { pending: 'bg-amber-400', accepted: 'bg-blue-500', consultation_pending: 'bg-amber-500', visited: 'bg-indigo-500', completed: 'bg-emerald-500', cancelled: 'bg-red-400' }
 
 const GP_TABS = [
   { id: 'all', label: 'All' },
@@ -157,7 +157,7 @@ const PatientReferrals = () => {
 
                     <div className="mt-2 flex items-center justify-between gap-2 border-t border-slate-100 pt-2 text-xs text-slate-400">
                       <span className="truncate">{formatReferralDate(r.createdAt)}</span>
-                      {['pending', 'accepted'].includes(r.status) ? (
+                      {['pending', 'accepted', 'consultation_pending'].includes(r.status) ? (
                         <div className="flex shrink-0 items-center gap-3" onClick={(e) => e.stopPropagation()}>
                           <button
                             type="button"

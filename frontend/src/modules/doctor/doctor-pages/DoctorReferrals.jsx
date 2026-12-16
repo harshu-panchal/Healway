@@ -13,7 +13,7 @@ import { usePagination } from '../../../utils/usePagination'
 import PageLoader from '../../../components/PageLoader'
 import { useToast } from '../../../contexts/ToastContext'
 
-const STRIPE = { pending: 'bg-amber-400', accepted: 'bg-blue-500', visited: 'bg-indigo-500', completed: 'bg-emerald-500', cancelled: 'bg-red-400' }
+const STRIPE = { pending: 'bg-amber-400', accepted: 'bg-blue-500', consultation_pending: 'bg-amber-500', visited: 'bg-indigo-500', completed: 'bg-emerald-500', cancelled: 'bg-red-400' }
 
 const CONSULTANT_TABS = [
   { id: 'all', label: 'All' },
@@ -200,7 +200,7 @@ const DoctorReferrals = () => {
                           key={a.status}
                           disabled={busyId === r._id}
                           onClick={() => changeStatus(r._id, a.status)}
-                          className={`rounded-xl px-4 py-2.5 text-sm font-semibold transition disabled:opacity-50 ${a.primary ? 'bg-primary text-white shadow-sm hover:bg-primary-dark' : a.danger ? 'border border-red-200 text-red-600 hover:bg-red-50' : 'border border-slate-200 text-slate-700 hover:border-primary hover:text-primary'}`}
+                          className={`rounded-xl px-4 py-2.5 text-sm font-semibold transition disabled:opacity-50 ${a.primary ? 'bg-primary text-white shadow-sm hover:bg-primary-dark' : a.warning ? 'border border-amber-200 bg-amber-50 text-amber-700 hover:bg-amber-100' : a.danger ? 'border border-red-200 text-red-600 hover:bg-red-50' : 'border border-slate-200 text-slate-700 hover:border-primary hover:text-primary'}`}
                         >
                           {a.label}
                         </button>

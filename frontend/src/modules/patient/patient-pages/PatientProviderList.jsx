@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
-import { useNavigate, useSearchParams } from 'react-router-dom'
+import { useLocation, useNavigate, useSearchParams } from 'react-router-dom'
 import { IoArrowBackOutline, IoBusinessOutline, IoSearchOutline, IoLocationOutline } from 'react-icons/io5'
 import { getDiscoveryDoctors, getSpecialties } from '../patient-services/patientService'
 import { getCategory } from '../../../utils/providerCategories'
@@ -21,6 +21,7 @@ const Chip = ({ active, onClick, children }) => (
 )
 
 const PatientProviderList = () => {
+  const location = useLocation()
   const navigate = useNavigate()
   const toast = useToast()
   const [params, setParams] = useSearchParams()
@@ -77,7 +78,7 @@ const PatientProviderList = () => {
   return (
     <div>
       <PageHeader
-        back={<button onClick={() => navigate('/patient/doctors')} className="mb-2 inline-flex items-center gap-1.5 text-sm font-semibold text-slate-600 hover:text-primary"><IoArrowBackOutline /> All categories</button>}
+        back={<button onClick={() => navigate(location.state?.fromSpecialities ? '/patient/specialities' : '/patient/doctors')} className="mb-2 inline-flex items-center gap-1.5 text-sm font-semibold text-slate-600 hover:text-primary"><IoArrowBackOutline /> All categories</button>}
         title={category.label}
         subtitle={isConsultant ? 'Filter by specialization or symptom, then refer your patient.' : 'Choose a centre and refer your patient.'}
       />

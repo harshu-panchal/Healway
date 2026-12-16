@@ -87,7 +87,7 @@ exports.getReferrals = asyncHandler(async (req, res) => {
   if (req.query.tab) {
     switch (req.query.tab) {
       case 'consultation_pending':
-        filter.status = { $in: [REFERRAL_STATUS.PENDING, REFERRAL_STATUS.ACCEPTED] };
+        filter.status = { $in: [REFERRAL_STATUS.PENDING, REFERRAL_STATUS.ACCEPTED, REFERRAL_STATUS.CONSULTATION_PENDING] };
         break;
       case 'visited':
         filter.status = { $in: [REFERRAL_STATUS.VISITED, REFERRAL_STATUS.COMPLETED] };
@@ -117,7 +117,7 @@ exports.getReferrals = asyncHandler(async (req, res) => {
   const totalAll = Object.values(countsMap).reduce((sum, n) => sum + n, 0);
   const tabCounts = {
     all: totalAll,
-    consultation_pending: (countsMap.pending || 0) + (countsMap.accepted || 0),
+    consultation_pending: (countsMap.pending || 0) + (countsMap.accepted || 0) + (countsMap.consultation_pending || 0),
     visited: (countsMap.visited || 0) + (countsMap.completed || 0),
     cancelled: countsMap.cancelled || 0,
   };
@@ -146,7 +146,7 @@ exports.getReferralById = asyncHandler(async (req, res) => {
 exports.cancelReferral = asyncHandler(async (req, res) => {
   const referral = await Referral.findOne({ _id: req.params.id, referrerId: req.user._id });
   if (!referral) return res.status(404).json({ success: false, message: 'Referral not found.' });
-  if (![REFERRAL_STATUS.PENDING, REFERRAL_STATUS.ACCEPTED].includes(referral.status)) {
+  if (![REFERRAL_STATUS.PENDING, REFERRAL_STATUS.ACCEPTED, REFERRAL_STATUS.CONSULTATION_PENDING].includes(referral.status)) {
     return res.status(400).json({ success: false, message: 'Only pending or accepted referrals can be cancelled.' });
   }
   referral.status = REFERRAL_STATUS.CANCELLED;
@@ -171,7 +171,7 @@ exports.cancelReferral = asyncHandler(async (req, res) => {
 exports.updateReferral = asyncHandler(async (req, res) => {
   const referral = await Referral.findOne({ _id: req.params.id, referrerId: req.user._id });
   if (!referral) return res.status(404).json({ success: false, message: 'Referral not found.' });
-  if (![REFERRAL_STATUS.PENDING, REFERRAL_STATUS.ACCEPTED].includes(referral.status)) {
+  if (![REFERRAL_STATUS.PENDING, REFERRAL_STATUS.ACCEPTED, REFERRAL_STATUS.CONSULTATION_PENDING].includes(referral.status)) {
     return res.status(400).json({ success: false, message: 'Only pending or accepted referrals can be modified.' });
   }
 

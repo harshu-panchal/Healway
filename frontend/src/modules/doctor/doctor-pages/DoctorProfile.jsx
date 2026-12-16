@@ -2097,10 +2097,10 @@ const DoctorProfile = () => {
         storage.setItem("doctorProfileActive", JSON.stringify(newActiveStatus));
 
         if (newActiveStatus) {
-          toast.success("Your profile is now active and visible to patients.");
+          toast.success("Your profile is now active and visible to doctors.");
         } else {
           toast.info(
-            "Your profile is now inactive and will not be visible to patients.",
+            "Your profile is now inactive and will not be visible to doctors.",
           );
         }
       } else {
@@ -2254,7 +2254,7 @@ const DoctorProfile = () => {
                     {formData.isActive ? "Active" : "Inactive"}
                   </p>
                   <p className="text-[11px] text-slate-500">
-                    {formData.isActive ? "Visible to patients" : "Hidden from patients"}
+                    {formData.isActive ? "Visible to Doctors" : "Hidden from Doctors"}
                   </p>
                 </div>
                 <button
@@ -2340,8 +2340,8 @@ const DoctorProfile = () => {
                 </button>
                 <p className="text-[10px] text-white/80 text-right whitespace-nowrap drop-shadow-md">
                   {formData.isActive
-                    ? "Visible to patients"
-                    : "Hidden from patients"}
+                    ? "Visible to Doctors"
+                    : "Hidden from Doctors"}
                 </p>
               </div>
 

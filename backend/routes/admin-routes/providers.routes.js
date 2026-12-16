@@ -10,6 +10,8 @@ const {
   verifyDoctor,
   rejectDoctor,
   toggleFeatured,
+  getFeaturedDoctors: getFeaturedDoctorsAdmin,
+  reorderFeaturedDoctors,
   getPendingVerifications,
   getDoctorPopularityStats,
   updateDoctorCounts,
@@ -29,6 +31,8 @@ router.use(protect(ROLES.ADMIN));
 
 // Doctors management
 router.get('/doctors/popularity', getDoctorPopularityStats);
+router.get('/doctors/featured', getFeaturedDoctorsAdmin);
+router.patch('/doctors/featured/reorder', sanitizeInput, reorderFeaturedDoctors);
 router.get('/doctors', getDoctors);
 router.post('/doctors', sanitizeInput, createDoctor);
 router.patch('/doctors/reorder', sanitizeInput, require('../../controllers/admin-controllers/adminProviderController').updateDoctorsOrder);

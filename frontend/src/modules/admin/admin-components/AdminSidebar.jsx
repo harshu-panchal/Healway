@@ -8,6 +8,7 @@ import {
   IoMegaphoneOutline,
   IoDocumentTextOutline,
   IoLocationOutline,
+  IoStarOutline,
 } from 'react-icons/io5'
 import { TbStethoscope } from 'react-icons/tb'
 import BrandLogo from '../../../components/BrandLogo'
@@ -18,6 +19,7 @@ const sidebarNavItems = [
   { id: 'overview', label: 'Overview', to: '/admin/dashboard', Icon: IoBarChartOutline },
   { id: 'verification', label: 'Verification', to: '/admin/verification', Icon: IoShieldCheckmarkOutline },
   { id: 'doctors', label: 'Consultant Doctors', to: '/admin/doctors', Icon: TbStethoscope },
+  { id: 'featured-doctors', label: 'Featured Doctors', to: '/admin/featured-doctors', Icon: IoStarOutline },
   { id: 'patients', label: 'Referring Doctors', to: '/admin/users', Icon: IoPeopleOutline },
   { id: 'referrals', label: 'Referrals', to: '/admin/referrals', Icon: IoDocumentTextOutline },
   { id: 'specialization', label: 'Specialization', to: '/admin/specialization', Icon: IoPeopleOutline },

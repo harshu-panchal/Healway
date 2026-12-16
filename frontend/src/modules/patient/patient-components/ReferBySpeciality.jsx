@@ -11,7 +11,7 @@ const PAGE_SIZE = 6 // two rows of three on desktop
 
 const iconUrl = (icon) => (/^(https?:|data:)/.test(icon) ? icon : `${(import.meta.env.VITE_API_BASE_URL || 'http://localhost:5000/api').replace(/\/api\/?$/, '')}${icon}`)
 
-const SpecialityIcon = ({ icon }) => {
+export const SpecialityIcon = ({ icon }) => {
   const [failed, setFailed] = useState(false)
   if (!icon || failed) return <IoMedkitOutline className="h-8 w-8 sm:h-9 sm:w-9" />
   return <img src={iconUrl(icon)} alt="" onError={() => setFailed(true)} className="h-full w-full rounded-full object-cover" />
@@ -129,7 +129,7 @@ const ReferBySpeciality = ({ paginated = false, selected: controlledSelected, on
         <h2 className="text-lg font-bold text-secondary">Refer by Speciality</h2>
         {!paginated && (
           <button
-            onClick={() => navigate(`/patient/doctors/list?type=consultant_doctor${selected ? `&specialty=${encodeURIComponent(selected)}` : ''}`)}
+            onClick={() => navigate('/patient/specialities')}
             className="flex shrink-0 items-center gap-0.5 text-sm font-semibold text-primary hover:text-primary-dark"
           >
             View all <IoChevronForwardOutline />

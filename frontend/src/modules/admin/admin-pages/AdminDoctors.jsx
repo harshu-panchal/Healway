@@ -2,7 +2,7 @@ import { confirmDialog } from '../../../utils/dialog'
 import ReferralStatusBadge from '../../../components/ReferralStatusBadge'
 import { PROVIDER_TYPE_OPTIONS, REFERRER_TYPE_OPTIONS } from '../../../utils/providerTypes'
 import { useState, useEffect } from 'react'
-import { useNavigate, Link } from 'react-router-dom'
+import { useNavigate, useLocation, Link } from 'react-router-dom'
 import { IoSearchOutline, IoMedicalOutline, IoMailOutline, IoCallOutline, IoLocationOutline, IoCheckmarkCircleOutline, IoTimeOutline, IoCloseCircleOutline, IoAddOutline, IoCloseOutline, IoEyeOutline, IoStarOutline, IoStar, IoMenuOutline, IoPeopleOutline, IoCalendarOutline, IoStatsChartOutline, IoChevronDownOutline, IoChevronUpOutline, IoPencilOutline, IoTrashOutline, IoToggleOutline, IoToggle, IoPersonOutline } from 'react-icons/io5'
 import StatCard from '../admin-components/StatCard'
 import { TbStethoscope } from 'react-icons/tb'
@@ -15,6 +15,8 @@ import {
   verifyDoctor,
   rejectDoctor,
   toggleDoctorFeatured,
+  getFeaturedDoctorsAdmin,
+  reorderFeaturedDoctors,
   reorderDoctors,
   deleteDoctor,
   toggleDoctorStatus,
@@ -40,6 +42,7 @@ const PlanBadge = ({ subscription }) => {
 const AdminDoctors = () => {
   const toast = useToast()
   const navigate = useNavigate()
+  const location = useLocation()
   const [searchTerm, setSearchTerm] = useState('')
   const [statusFilter, setStatusFilter] = useState('all')
   const [typeFilter, setTypeFilter] = useState('all')
@@ -68,6 +71,13 @@ const AdminDoctors = () => {
   const [showCountsModal, setShowCountsModal] = useState(false)
   const [countsForm, setCountsForm] = useState({ followerCount: 0, viewCount: 0 })
   const [updatingCounts, setUpdatingCounts] = useState(false)
+
+  // Featured Doctors Position Manager State
+  const [showFeaturedModal, setShowFeaturedModal] = useState(false)
+  const [featuredDoctorsList, setFeaturedDoctorsList] = useState([])
+  const [loadingFeatured, setLoadingFeatured] = useState(false)
+  const [savingFeaturedOrder, setSavingFeaturedOrder] = useState(false)
+  const [featuredPositionDrafts, setFeaturedPositionDrafts] = useState({})
 
   useEffect(() => {
     setCurrentPage(1)
@@ -110,6 +120,7 @@ const AdminDoctors = () => {
           totalConsultations: 0,
           status: doctor.status === 'approved' ? 'verified' : doctor.status || 'pending',
           isFeatured: !!doctor.isFeatured,
+          featuredOrder: doctor.featuredOrder || 0,
           isActive: doctor.isActive !== false,
           accessMode: doctor.accessMode || (doctor.isActive === false ? 'hidden' : 'active'),
           registeredAt: doctor.createdAt || new Date().toISOString(),
@@ -167,6 +178,7 @@ const AdminDoctors = () => {
           totalConsultations: 0,
           status: doctor.status === 'approved' ? 'verified' : doctor.status || 'pending',
           isFeatured: !!doctor.isFeatured,
+          featuredOrder: doctor.featuredOrder || 0,
           isActive: doctor.isActive !== false,
           accessMode: doctor.accessMode || (doctor.isActive === false ? 'hidden' : 'active'),
           registeredAt: doctor.createdAt || new Date().toISOString(),
@@ -206,14 +218,136 @@ const AdminDoctors = () => {
     try {
       setProcessingId(doctorId)
       const newFeatured = !currentFeatured
-      await toggleDoctorFeatured(doctorId, newFeatured)
+      const response = await toggleDoctorFeatured(doctorId, newFeatured)
+      const updatedFeaturedOrder = response?.data?.featuredOrder ?? (newFeatured ? 0 : 0)
       toast.success(newFeatured ? 'Doctor marked as featured' : 'Doctor removed from featured')
-      setDoctors(prev => prev.map(d => d.id === doctorId ? { ...d, isFeatured: newFeatured } : d))
+      const applyUpdate = (d) =>
+        d.id === doctorId ? { ...d, isFeatured: newFeatured, featuredOrder: updatedFeaturedOrder } : d
+      setDoctors(prev => prev.map(applyUpdate))
+      setAllDoctors(prev => prev.map(applyUpdate))
     } catch (error) {
       console.error('Error toggling featured status:', error)
       toast.error(error.message || 'Failed to update featured status')
     } finally {
       setProcessingId(null)
+    }
+  }
+
+  const syncFeaturedPositionDrafts = (list) => {
+    const drafts = {}
+    list.forEach((doc, idx) => {
+      drafts[doc._id || doc.id] = String(idx + 1)
+    })
+    setFeaturedPositionDrafts(drafts)
+  }
+
+  const openFeaturedModal = async () => {
+    setShowFeaturedModal(true)
+    setLoadingFeatured(true)
+    try {
+      const res = await getFeaturedDoctorsAdmin()
+      if (res?.success && Array.isArray(res.data)) {
+        setFeaturedDoctorsList(res.data)
+        syncFeaturedPositionDrafts(res.data)
+      } else {
+        setFeaturedDoctorsList([])
+        setFeaturedPositionDrafts({})
+      }
+    } catch (error) {
+      console.error('Error loading featured doctors:', error)
+      toast.error(error.message || 'Failed to load featured doctors')
+    } finally {
+      setLoadingFeatured(false)
+    }
+  }
+
+  const closeFeaturedModal = () => {
+    setShowFeaturedModal(false)
+    if (new URLSearchParams(location.search).get('featured') === '1') {
+      navigate('/admin/doctors', { replace: true })
+    }
+  }
+
+  useEffect(() => {
+    if (new URLSearchParams(location.search).get('featured') === '1') {
+      openFeaturedModal()
+    }
+  }, [location.search])
+
+  const handleFeaturedReorder = (newOrder) => {
+    setFeaturedDoctorsList(newOrder)
+    syncFeaturedPositionDrafts(newOrder)
+  }
+
+  const moveFeaturedDoctor = (index, direction) => {
+    const targetIndex = index + direction
+    if (targetIndex < 0 || targetIndex >= featuredDoctorsList.length) return
+    const updated = [...featuredDoctorsList]
+    const [moved] = updated.splice(index, 1)
+    updated.splice(targetIndex, 0, moved)
+    setFeaturedDoctorsList(updated)
+    syncFeaturedPositionDrafts(updated)
+  }
+
+  const setFeaturedDoctorPosition = (index, rawValue) => {
+    const total = featuredDoctorsList.length
+    if (total === 0) return
+    const parsed = parseInt(rawValue, 10)
+    if (Number.isNaN(parsed)) {
+      syncFeaturedPositionDrafts(featuredDoctorsList)
+      return
+    }
+    const targetIndex = Math.min(Math.max(1, parsed), total) - 1
+    if (targetIndex === index) {
+      syncFeaturedPositionDrafts(featuredDoctorsList)
+      return
+    }
+    const updated = [...featuredDoctorsList]
+    const [moved] = updated.splice(index, 1)
+    updated.splice(targetIndex, 0, moved)
+    setFeaturedDoctorsList(updated)
+    syncFeaturedPositionDrafts(updated)
+  }
+
+  const handleRemoveFeaturedFromModal = async (doctorId) => {
+    try {
+      setProcessingId(doctorId)
+      await toggleDoctorFeatured(doctorId, false)
+      const remaining = featuredDoctorsList.filter((d) => (d._id || d.id) !== doctorId)
+      setFeaturedDoctorsList(remaining)
+      syncFeaturedPositionDrafts(remaining)
+      const applyRemoval = (d) => (d.id === doctorId ? { ...d, isFeatured: false, featuredOrder: 0 } : d)
+      setDoctors((prev) => prev.map(applyRemoval))
+      setAllDoctors((prev) => prev.map(applyRemoval))
+      toast.success('Doctor removed from featured')
+    } catch (error) {
+      console.error('Error removing featured doctor:', error)
+      toast.error(error.message || 'Failed to remove from featured')
+    } finally {
+      setProcessingId(null)
+    }
+  }
+
+  const handleSaveFeaturedOrder = async () => {
+    try {
+      setSavingFeaturedOrder(true)
+      const orders = featuredDoctorsList.map((doc, idx) => ({
+        id: doc._id || doc.id,
+        featuredOrder: idx + 1,
+      }))
+      await reorderFeaturedDoctors(orders)
+      const orderMap = Object.fromEntries(orders.map((o) => [o.id, o.featuredOrder]))
+      const applyOrder = (d) =>
+        orderMap[d.id] !== undefined ? { ...d, featuredOrder: orderMap[d.id] } : d
+      setDoctors((prev) => prev.map(applyOrder))
+      setAllDoctors((prev) => prev.map(applyOrder))
+      toast.success('Featured doctors positions updated')
+      closeFeaturedModal()
+    } catch (error) {
+      console.error('Error saving featured order:', error)
+      toast.error(error.message || 'Failed to save featured positions')
+    } finally {
+      setSavingFeaturedOrder(false)
     }
   }
 
@@ -538,7 +672,7 @@ const AdminDoctors = () => {
   }, [searchTerm])
 
     useEffect(() => {
-        const isAnyModalOpen = !!(viewingDoctor || selectedDoctor || showRejectModal || showCountsModal || statusModalDoctor)
+        const isAnyModalOpen = !!(viewingDoctor || selectedDoctor || showRejectModal || showCountsModal || statusModalDoctor || showFeaturedModal)
         
         if (isAnyModalOpen) {
             document.body.style.overflow = 'hidden'
@@ -552,7 +686,7 @@ const AdminDoctors = () => {
             document.body.style.overflow = ''
             document.documentElement.style.overflow = ''
         }
-    }, [viewingDoctor, selectedDoctor, showRejectModal, showCountsModal, statusModalDoctor])
+    }, [viewingDoctor, selectedDoctor, showRejectModal, showCountsModal, statusModalDoctor, showFeaturedModal])
 
   const formatDate = (dateString) => {
     const date = new Date(dateString)
@@ -625,14 +759,24 @@ const AdminDoctors = () => {
           <h1 className="text-2xl font-bold text-slate-900">Consultant Doctors</h1>
           <p className="mt-0.5 text-sm text-slate-600">Manage all registered consultant doctors</p>
         </div>
-        <button
-          type="button"
-          onClick={() => navigate('/admin/doctors/create')}
-          className="inline-flex items-center justify-center gap-2 rounded-xl bg-primary px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-primary-dark active:scale-[0.98]"
-        >
-          <IoAddOutline className="h-4 w-4" />
-          Add Consultant Doctor
-        </button>
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onClick={() => navigate('/admin/featured-doctors')}
+            className="inline-flex items-center justify-center gap-2 rounded-xl border border-amber-300 bg-amber-50 px-4 py-2.5 text-sm font-semibold text-amber-800 shadow-sm transition hover:bg-amber-100 active:scale-[0.98]"
+          >
+            <IoStar className="h-4 w-4 text-amber-500" />
+            Featured Positions ({allDoctors.filter((d) => d.isFeatured).length})
+          </button>
+          <button
+            type="button"
+            onClick={() => navigate('/admin/doctors/create')}
+            className="inline-flex items-center justify-center gap-2 rounded-xl bg-primary px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-primary-dark active:scale-[0.98]"
+          >
+            <IoAddOutline className="h-4 w-4" />
+            Add Consultant Doctor
+          </button>
+        </div>
       </header>
 
       {/* Search */}
@@ -687,6 +831,7 @@ const AdminDoctors = () => {
                 doctor={doctor}
                 getStatusBadge={getStatusBadge}
                 handleToggleFeatured={handleToggleFeatured}
+                openFeaturedModal={openFeaturedModal}
                 getAccessModeBadge={getAccessModeBadge}
                 setStatusModalDoctor={setStatusModalDoctor}
                 handleDeleteDoctor={handleDeleteDoctor}
@@ -1367,6 +1512,108 @@ const AdminDoctors = () => {
           </div>
         </div>
       )}
+      {/* Featured Doctors Position Manager Modal */}
+      {showFeaturedModal && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4"
+          onClick={() => !savingFeaturedOrder && closeFeaturedModal()}
+        >
+          <div
+            className="flex max-h-[85vh] w-full max-w-2xl flex-col rounded-xl border border-slate-200 bg-white shadow-xl"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between border-b border-slate-200 px-5 py-4">
+              <div>
+                <h2 className="flex items-center gap-2 text-lg font-semibold text-slate-900">
+                  <IoStar className="h-5 w-5 text-amber-500" />
+                  Manage Featured Doctors Position
+                </h2>
+                <p className="mt-0.5 text-xs text-slate-500">
+                  Drag rows, use arrows, or enter a position number (1 = first on Home screen).
+                </p>
+              </div>
+              <button
+                type="button"
+                disabled={savingFeaturedOrder}
+                onClick={closeFeaturedModal}
+                className="flex h-8 w-8 items-center justify-center rounded-lg text-slate-400 hover:bg-slate-100 hover:text-slate-600 disabled:opacity-50"
+              >
+                <IoCloseOutline className="h-5 w-5" />
+              </button>
+            </div>
+
+            <div className="flex-1 overflow-y-auto p-4">
+              {loadingFeatured ? (
+                <div className="py-12 text-center text-sm text-slate-500">
+                  Loading featured doctors...
+                </div>
+              ) : featuredDoctorsList.length === 0 ? (
+                <div className="rounded-xl border border-dashed border-slate-200 bg-slate-50 p-10 text-center">
+                  <IoStarOutline className="mx-auto h-10 w-10 text-slate-300" />
+                  <p className="mt-2 text-sm font-semibold text-slate-700">No featured doctors yet</p>
+                  <p className="mt-1 text-xs text-slate-500">
+                    Click the star icon on any verified doctor card to add them to Featured Doctors.
+                  </p>
+                </div>
+              ) : (
+                <Reorder.Group
+                  axis="y"
+                  values={featuredDoctorsList}
+                  onReorder={handleFeaturedReorder}
+                  className="space-y-2.5"
+                >
+                  {featuredDoctorsList.map((doc, index) => (
+                    <FeaturedDoctorReorderItem
+                      key={doc._id || doc.id}
+                      doc={doc}
+                      index={index}
+                      total={featuredDoctorsList.length}
+                      draftValue={featuredPositionDrafts[doc._id || doc.id] ?? String(index + 1)}
+                      onDraftChange={(val) =>
+                        setFeaturedPositionDrafts((prev) => ({
+                          ...prev,
+                          [doc._id || doc.id]: val,
+                        }))
+                      }
+                      onCommitPosition={(val) => setFeaturedDoctorPosition(index, val)}
+                      onMoveUp={() => moveFeaturedDoctor(index, -1)}
+                      onMoveDown={() => moveFeaturedDoctor(index, 1)}
+                      onRemove={() => handleRemoveFeaturedFromModal(doc._id || doc.id)}
+                      disabled={savingFeaturedOrder || processingId === (doc._id || doc.id)}
+                    />
+                  ))}
+                </Reorder.Group>
+              )}
+            </div>
+
+            <div className="flex items-center justify-between gap-3 border-t border-slate-200 bg-slate-50/60 px-5 py-3.5">
+              <span className="text-xs text-slate-500">
+                {featuredDoctorsList.length} featured {featuredDoctorsList.length === 1 ? 'doctor' : 'doctors'}
+              </span>
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  disabled={savingFeaturedOrder}
+                  onClick={closeFeaturedModal}
+                  className="rounded-lg border border-slate-300 bg-white px-4 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-50"
+                >
+                  Cancel
+                </button>
+                {featuredDoctorsList.length > 0 && (
+                  <button
+                    type="button"
+                    disabled={savingFeaturedOrder || loadingFeatured}
+                    onClick={handleSaveFeaturedOrder}
+                    className="rounded-lg bg-primary px-4 py-2 text-xs font-semibold text-white hover:bg-primary-dark disabled:bg-primary/40 disabled:cursor-not-allowed"
+                  >
+                    {savingFeaturedOrder ? 'Saving...' : 'Save Positions'}
+                  </button>
+                )}
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
     </section>
   )
 }
@@ -1378,6 +1625,7 @@ const DoctorItem = ({
   getStatusBadge,
   getAccessModeBadge,
   handleToggleFeatured,
+  openFeaturedModal,
   setStatusModalDoctor,
   handleDeleteDoctor,
   processingId,
@@ -1445,22 +1693,34 @@ const DoctorItem = ({
                 {getStatusBadge(doctor.status)}
                 {doctor.status === 'verified' && getAccessModeBadge(doctor)}
                 {doctor.status === 'verified' && (
-                  <button
-                    type="button"
-                    onClick={() => handleToggleFeatured(doctor.id, doctor.isFeatured)}
-                    disabled={processingId === doctor.id}
-                    className={`flex h-8 w-8 items-center justify-center rounded-full transition-all ${doctor.isFeatured
-                      ? 'bg-amber-100 text-amber-500 hover:bg-amber-200'
-                      : 'bg-slate-100 text-slate-400 hover:bg-slate-200'
-                      }`}
-                    title={doctor.isFeatured ? 'Featured Doctor' : 'Set as Featured'}
-                  >
-                    {doctor.isFeatured ? (
-                      <IoStar className="h-5 w-5" />
-                    ) : (
-                      <IoStarOutline className="h-5 w-5" />
+                  <div className="flex items-center gap-1.5">
+                    {doctor.isFeatured && (
+                      <button
+                        type="button"
+                        onClick={() => navigate('/admin/featured-doctors')}
+                        className="inline-flex items-center gap-1 rounded-full bg-amber-50 border border-amber-200 px-2 py-1 text-[10px] font-semibold text-amber-800 hover:bg-amber-100 transition"
+                        title="Manage featured position"
+                      >
+                        Pos #{doctor.featuredOrder > 0 ? doctor.featuredOrder : 'Auto'}
+                      </button>
                     )}
-                  </button>
+                    <button
+                      type="button"
+                      onClick={() => handleToggleFeatured(doctor.id, doctor.isFeatured)}
+                      disabled={processingId === doctor.id}
+                      className={`flex h-8 w-8 items-center justify-center rounded-full transition-all ${doctor.isFeatured
+                        ? 'bg-amber-100 text-amber-500 hover:bg-amber-200'
+                        : 'bg-slate-100 text-slate-400 hover:bg-slate-200'
+                        }`}
+                      title={doctor.isFeatured ? 'Featured Doctor (click to remove)' : 'Set as Featured'}
+                    >
+                      {doctor.isFeatured ? (
+                        <IoStar className="h-5 w-5" />
+                      ) : (
+                        <IoStarOutline className="h-5 w-5" />
+                      )}
+                    </button>
+                  </div>
                 )}
                 {doctor.status === 'verified' && (
                    <button
@@ -1568,6 +1828,107 @@ const DoctorItem = ({
             <span className="ml-auto text-slate-400">Registered: {formatDate(doctor.registeredAt)}</span>
           </div>
         </div>
+      </div>
+    </Reorder.Item>
+  )
+}
+
+const FeaturedDoctorReorderItem = ({
+  doc,
+  index,
+  total,
+  draftValue,
+  onDraftChange,
+  onCommitPosition,
+  onMoveUp,
+  onMoveDown,
+  onRemove,
+  disabled,
+}) => {
+  const dragControls = useDragControls()
+  const fullName = `${doc.firstName || ''} ${doc.lastName || ''}`.trim() || 'Doctor'
+  const isVisibleOnHome = doc.status === 'approved' && doc.isActive !== false && doc.accessMode !== 'hidden'
+
+  return (
+    <Reorder.Item
+      value={doc}
+      dragListener={false}
+      dragControls={dragControls}
+      className="flex items-center gap-3 rounded-xl border border-slate-200 bg-white p-3 shadow-sm select-none"
+    >
+      <div
+        className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-amber-50 text-amber-600 cursor-grab active:cursor-grabbing touch-none"
+        onPointerDown={(e) => !disabled && dragControls.start(e)}
+        title="Drag to reorder"
+      >
+        <IoMenuOutline className="h-5 w-5" />
+      </div>
+
+      <div className="flex items-center gap-1 shrink-0">
+        <span className="text-xs font-semibold text-slate-400">#</span>
+        <input
+          type="number"
+          min={1}
+          max={total}
+          value={draftValue}
+          disabled={disabled}
+          onChange={(e) => onDraftChange(e.target.value)}
+          onBlur={(e) => onCommitPosition(e.target.value)}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter') {
+              e.preventDefault()
+              onCommitPosition(e.currentTarget.value)
+              e.currentTarget.blur()
+            }
+          }}
+          aria-label={`Position for ${fullName}`}
+          className="w-12 rounded-lg border border-slate-300 bg-slate-50 px-1.5 py-1 text-center text-xs font-bold text-slate-800 focus:border-primary focus:bg-white focus:outline-none focus:ring-2 focus:ring-primary/20"
+        />
+      </div>
+
+      <div className="min-w-0 flex-1">
+        <div className="flex items-center gap-2">
+          <p className="truncate text-sm font-semibold text-slate-900">{fullName}</p>
+          {!isVisibleOnHome && (
+            <span className="shrink-0 rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-semibold text-slate-600">
+              Hidden/Unapproved
+            </span>
+          )}
+        </div>
+        <p className="truncate text-xs text-slate-500">
+          {doc.specialization || 'Consultant'}
+          {doc.clinicDetails?.name ? ` · ${doc.clinicDetails.name}` : ''}
+        </p>
+      </div>
+
+      <div className="flex items-center gap-1 shrink-0">
+        <button
+          type="button"
+          onClick={onMoveUp}
+          disabled={disabled || index === 0}
+          className="flex h-8 w-8 items-center justify-center rounded-lg border border-slate-200 text-slate-600 hover:bg-slate-100 disabled:opacity-35 disabled:cursor-not-allowed"
+          title="Move up"
+        >
+          <IoChevronUpOutline className="h-4 w-4" />
+        </button>
+        <button
+          type="button"
+          onClick={onMoveDown}
+          disabled={disabled || index === total - 1}
+          className="flex h-8 w-8 items-center justify-center rounded-lg border border-slate-200 text-slate-600 hover:bg-slate-100 disabled:opacity-35 disabled:cursor-not-allowed"
+          title="Move down"
+        >
+          <IoChevronDownOutline className="h-4 w-4" />
+        </button>
+        <button
+          type="button"
+          onClick={onRemove}
+          disabled={disabled}
+          className="flex h-8 w-8 items-center justify-center rounded-lg border border-red-200 text-red-600 hover:bg-red-50 disabled:opacity-35 disabled:cursor-not-allowed"
+          title="Remove from Featured"
+        >
+          <IoCloseOutline className="h-4 w-4" />
+        </button>
       </div>
     </Reorder.Item>
   )
