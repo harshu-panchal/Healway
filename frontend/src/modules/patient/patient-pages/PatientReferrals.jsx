@@ -17,6 +17,7 @@ const STRIPE = { pending: 'bg-amber-400', accepted: 'bg-blue-500', consultation_
 
 const GP_TABS = [
   { id: 'all', label: 'All' },
+  { id: 'new_reference', label: 'New Reference' },
   { id: 'consultation_pending', label: 'Consultation Pending' },
   { id: 'visited', label: 'Patient Visited' },
   { id: 'cancelled', label: 'Cancelled' },

@@ -86,8 +86,11 @@ exports.getReferrals = asyncHandler(async (req, res) => {
 
   if (req.query.tab) {
     switch (req.query.tab) {
+      case 'new_reference':
+        filter.status = { $in: [REFERRAL_STATUS.PENDING, REFERRAL_STATUS.ACCEPTED] };
+        break;
       case 'consultation_pending':
-        filter.status = { $in: [REFERRAL_STATUS.PENDING, REFERRAL_STATUS.ACCEPTED, REFERRAL_STATUS.CONSULTATION_PENDING] };
+        filter.status = REFERRAL_STATUS.CONSULTATION_PENDING;
         break;
       case 'visited':
         filter.status = { $in: [REFERRAL_STATUS.VISITED, REFERRAL_STATUS.COMPLETED] };
@@ -117,7 +120,8 @@ exports.getReferrals = asyncHandler(async (req, res) => {
   const totalAll = Object.values(countsMap).reduce((sum, n) => sum + n, 0);
   const tabCounts = {
     all: totalAll,
-    consultation_pending: (countsMap.pending || 0) + (countsMap.accepted || 0) + (countsMap.consultation_pending || 0),
+    new_reference: (countsMap.pending || 0) + (countsMap.accepted || 0),
+    consultation_pending: countsMap.consultation_pending || 0,
     visited: (countsMap.visited || 0) + (countsMap.completed || 0),
     cancelled: countsMap.cancelled || 0,
   };

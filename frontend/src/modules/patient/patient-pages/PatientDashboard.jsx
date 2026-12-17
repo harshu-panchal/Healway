@@ -17,7 +17,7 @@ const STATUS_TILES = [
     Icon: IoTimeOutline,
     tile: 'from-amber-50 to-amber-100/60',
     chip: 'bg-amber-500',
-    getCount: (counts, tabCounts) => tabCounts.consultation_pending ?? ((counts.pending || 0) + (counts.accepted || 0) + (counts.consultation_pending || 0)),
+    getCount: (counts, tabCounts) => tabCounts.consultation_pending ?? (counts.consultation_pending || 0),
   },
   {
     key: 'visited',
