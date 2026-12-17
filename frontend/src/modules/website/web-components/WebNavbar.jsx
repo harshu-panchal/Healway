@@ -50,7 +50,7 @@ const WebNavbar = () => {
   const borderOpacity = scrollY > 0 ? Math.min(scrollY / scrollThreshold * 0.4, 0.4) : 0.2
 
   const navLinks = [
-    { label: 'Home', to: '/', icon: IoHomeOutline },
+    { label: 'Home', to: '/website', icon: IoHomeOutline },
     { label: 'How It Works', to: '#how', icon: null },
     { label: 'For GPs', to: '#gp', icon: null },
     { label: 'For Consultants', to: '#consultants', icon: FaUserMd },
@@ -70,7 +70,7 @@ const WebNavbar = () => {
   }
 
   const isActive = (path) => {
-    if (path === '/') return location.pathname === '/'
+    if (path === '/website') return location.pathname === '/' || location.pathname === '/website'
     return location.pathname.startsWith(path)
   }
 

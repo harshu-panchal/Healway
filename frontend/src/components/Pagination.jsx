@@ -8,7 +8,7 @@ const Pagination = ({
   onPageChange,
   loading = false 
 }) => {
-  if (totalPages <= 1) return null
+  if (!totalItems || totalPages < 1) return null
 
   const startItem = totalItems === 0 ? 0 : (currentPage - 1) * itemsPerPage + 1
   const endItem = Math.min(currentPage * itemsPerPage, totalItems)

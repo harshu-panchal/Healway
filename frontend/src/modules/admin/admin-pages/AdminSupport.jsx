@@ -425,7 +425,7 @@ const AdminSupport = () => {
                 </div>
               ))}
               {/* Pagination */}
-              {filteredRequests.length > itemsPerPage && (
+              {filteredRequests.length > 0 && (
                 <div className="mt-4">
                   <Pagination
                     currentPage={currentPage}

@@ -12,6 +12,8 @@ import {
   IoStar,
   IoStarOutline,
 } from 'react-icons/io5'
+import Pagination from '../../../components/Pagination'
+import { usePagination } from '../../../utils/usePagination'
 import { useToast } from '../../../contexts/ToastContext'
 import {
   getDoctors,
@@ -103,6 +105,8 @@ const AdminFeaturedDoctors = () => {
       )
     })
   }, [allApprovedDoctors, searchTerm])
+
+  const pagedDoctors = usePagination(filteredDoctors, 10, searchTerm)
 
   const handleReorder = (newOrder) => {
     setFeaturedDoctors(newOrder)
@@ -322,7 +326,7 @@ const AdminFeaturedDoctors = () => {
                   No verified doctors match "{searchTerm}".
                 </div>
               ) : (
-                filteredDoctors.map((doc) => {
+                pagedDoctors.items.map((doc) => {
                   const docId = doc._id || doc.id
                   const fullName = `${doc.firstName || ''} ${doc.lastName || ''}`.trim() || 'Doctor'
                   const currentPos = featuredIdMap.get(docId)
@@ -382,6 +386,7 @@ const AdminFeaturedDoctors = () => {
                 })
               )}
             </div>
+            <Pagination {...pagedDoctors.pager} />
           </div>
         </div>
       )}

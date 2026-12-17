@@ -11,7 +11,7 @@ import { TbStethoscope } from 'react-icons/tb'
 import PageLoader from '../../../components/PageLoader'
 import { useToast } from '../../../contexts/ToastContext'
 
-const STATUS_COLORS = { pending: '#F59E0B', accepted: '#3B82F6', visited: '#8B5CF6', completed: '#10B981', cancelled: '#EF4444' }
+const STATUS_COLORS = { pending: '#F59E0B', accepted: '#3B82F6', consultation_pending: '#FB923C', visited: '#8B5CF6', completed: '#10B981', cancelled: '#EF4444' }
 
 const ACTIVITY_ICONS = {
   referral: { Icon: IoDocumentTextOutline, tone: 'bg-primary/10 text-primary' },

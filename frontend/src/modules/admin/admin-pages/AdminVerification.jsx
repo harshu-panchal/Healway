@@ -215,7 +215,7 @@ const AdminVerification = () => {
 
   useEffect(() => {
     loadVerifications()
-  }, [statusFilter, currentPage])
+  }, [])
 
   const loadVerifications = async () => {
     try {
