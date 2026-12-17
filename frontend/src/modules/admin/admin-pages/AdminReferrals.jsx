@@ -10,6 +10,13 @@ import { getAdminReferrals } from '../admin-services/adminService'
 const PER_PAGE = 10
 const BY_LABEL = { patient: 'Referring Doctor', doctor: 'Consultant', admin: 'Admin' }
 
+const OVERVIEW_CARDS = [
+  { key: 'new_consultation', field: 'newConsultation', label: 'New Consultation', dot: 'bg-blue-500' },
+  { key: 'pending_consultation', field: 'pendingConsultation', label: 'Pending Consultation', dot: 'bg-amber-500' },
+  { key: 'patient_visited', field: 'patientVisited', label: 'Patient Visited', dot: 'bg-indigo-500' },
+  { key: 'cancelled', field: 'cancelled', label: 'Cancelled', dot: 'bg-red-500' },
+]
+
 const StatusBadge = ({ status }) => (
   <span className={`rounded-full border px-2.5 py-0.5 text-xs font-semibold ${REFERRAL_STATUS_META[status]?.className}`}>{REFERRAL_STATUS_META[status]?.label || status}</span>
 )
@@ -70,10 +77,12 @@ const providerRows = (p, providerType) => {
 const AdminReferrals = () => {
   const toast = useToast()
   const [items, setItems] = useState([])
+  const [overview, setOverview] = useState({ total: 0, newConsultation: 0, pendingConsultation: 0, patientVisited: 0, cancelled: 0 })
   const [meta, setMeta] = useState({ total: 0, totalPages: 1 })
   const [loading, setLoading] = useState(true)
   const [search, setSearch] = useState('')
   const [status, setStatus] = useState('')
+  const [tab, setTab] = useState('')
   const [page, setPage] = useState(1)
   const [openId, setOpenId] = useState('')
 
@@ -82,9 +91,10 @@ const AdminReferrals = () => {
     // Small delay so typing does not send a request per letter
     const timer = setTimeout(async () => {
       try {
-        const data = await getAdminReferrals({ page, limit: PER_PAGE, status, search: search.trim() })
+        const data = await getAdminReferrals({ page, limit: PER_PAGE, status, tab, search: search.trim() })
         if (!active) return
         setItems(data.items)
+        if (data.overview) setOverview(data.overview)
         setMeta(data.pagination)
       } catch (error) {
         if (active) toast.error(error.message || 'Failed to load referrals')
@@ -93,7 +103,13 @@ const AdminReferrals = () => {
       }
     }, 300)
     return () => { active = false; clearTimeout(timer) }
-  }, [page, status, search, toast])
+  }, [page, status, tab, search, toast])
+
+  const handleOverviewClick = (key) => {
+    setStatus('')
+    setTab((prev) => (prev === key ? '' : key))
+    setPage(1)
+  }
 
   return (
     <section className="space-y-4 pb-20">
@@ -102,12 +118,43 @@ const AdminReferrals = () => {
         <p className="text-sm text-slate-600">Every referral sent from Referring Doctors to consultants and centres</p>
       </header>
 
+      <div className="space-y-2.5">
+        <div className="flex items-center justify-between">
+          <h2 className="text-sm font-bold uppercase tracking-wide text-slate-500">Overview</h2>
+          <span className="text-xs font-semibold text-slate-500">Total: {overview.total}</span>
+        </div>
+        <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+          {OVERVIEW_CARDS.map(({ key, field, label, dot }) => {
+            const active = tab === key
+            return (
+              <button
+                key={key}
+                type="button"
+                onClick={() => handleOverviewClick(key)}
+                aria-pressed={active}
+                className={`rounded-2xl border p-4 text-left shadow-sm transition ${
+                  active
+                    ? 'border-primary bg-primary/5 ring-1 ring-primary'
+                    : 'border-slate-200 bg-white hover:border-primary/50 hover:shadow-md'
+                }`}
+              >
+                <span className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wide text-slate-500">
+                  <span className={`h-2 w-2 shrink-0 rounded-full ${dot}`} />
+                  <span className="truncate">{label}</span>
+                </span>
+                <p className="mt-2 text-2xl font-extrabold text-slate-900 sm:text-3xl">{overview[field] ?? 0}</p>
+              </button>
+            )
+          })}
+        </div>
+      </div>
+
       <div className="flex flex-col gap-3 sm:flex-row">
         <div className="relative flex-1">
           <IoSearchOutline className="absolute left-3 top-1/2 h-5 w-5 -translate-y-1/2 text-slate-400" />
           <input value={search} onChange={(e) => { setSearch(e.target.value); setPage(1) }} placeholder="Search patient, referring doctor or consultant (name or phone)" className="w-full rounded-lg border border-slate-300 bg-white py-2.5 pl-10 pr-3 text-sm focus:border-primary focus:outline-none" />
         </div>
-        <select aria-label="Filter by status" value={status} onChange={(e) => { setStatus(e.target.value); setPage(1) }} className="rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm sm:w-56">
+        <select aria-label="Filter by status" value={status} onChange={(e) => { setStatus(e.target.value); setTab(''); setPage(1) }} className="rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm sm:w-56">
           <option value="">All statuses</option>
           {Object.entries(REFERRAL_STATUS_META).map(([key, m]) => <option key={key} value={key}>{m.label}</option>)}
         </select>

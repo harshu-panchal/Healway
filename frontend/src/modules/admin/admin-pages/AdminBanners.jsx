@@ -5,6 +5,7 @@ import React, { useState, useEffect } from 'react'
 import { IoImageOutline, IoAddOutline, IoCloseOutline, IoPencilOutline, IoTrashOutline, IoToggleOutline, IoToggle } from 'react-icons/io5'
 import { useToast } from '../../../contexts/ToastContext'
 import { getAllBanners, createBanner, updateBanner, deleteBanner, uploadAnnouncementImage } from '../admin-services/adminService'
+import { getFileUrl } from '../../../utils/apiClient'
 import { trimImageBorders } from '../../../utils/trimImageBorders'
 import PageLoader from '../../../components/PageLoader'
 
@@ -145,10 +146,10 @@ const AdminBanners = () => {
             {/* Banner Image Preview */}
             <div 
               className="aspect-[3/1] bg-slate-100 relative cursor-pointer group overflow-hidden border-b border-slate-100"
-              onClick={() => setSelectedImage(banner.imageUrl)}
+              onClick={() => setSelectedImage(getFileUrl(banner.imageUrl))}
             >
               <img 
-                src={banner.imageUrl} 
+                src={getFileUrl(banner.imageUrl)} 
                 alt={banner.title || 'Banner'} 
                 className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
               />
@@ -250,7 +251,7 @@ const AdminBanners = () => {
                 <div className="flex items-center gap-2">
                   {formData.imageUrl && (
                     <div className="w-24 aspect-[3/1] rounded-lg bg-slate-100 shrink-0 overflow-hidden border border-slate-200">
-                      <img src={formData.imageUrl} alt="Preview" className="w-full h-full object-cover" />
+                      <img src={getFileUrl(formData.imageUrl)} alt="Preview" className="w-full h-full object-cover" />
                     </div>
                   )}
                   <div className="relative flex-1">

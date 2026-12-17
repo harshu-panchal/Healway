@@ -13,13 +13,23 @@ const buildPagination = (req) => {
 const escapeRegex = (value) => String(value).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 const fullName = (u) => [u?.firstName, u?.lastName].filter(Boolean).join(' ');
 
-// GET /api/admin/referrals?status=&search=&page=&limit=
+// GET /api/admin/referrals?status=&tab=&search=&page=&limit=
 exports.getReferrals = asyncHandler(async (req, res) => {
-  const { status, search } = req.query;
+  const { status, tab, search } = req.query;
   const { page, limit, skip } = buildPagination(req);
 
   const filter = {};
-  if (Object.values(Referral.REFERRAL_STATUS).includes(status)) filter.status = status;
+  if (tab === 'new_consultation') {
+    filter.status = { $in: [Referral.REFERRAL_STATUS.PENDING, Referral.REFERRAL_STATUS.ACCEPTED] };
+  } else if (tab === 'pending_consultation') {
+    filter.status = Referral.REFERRAL_STATUS.CONSULTATION_PENDING;
+  } else if (tab === 'patient_visited') {
+    filter.status = { $in: [Referral.REFERRAL_STATUS.VISITED, Referral.REFERRAL_STATUS.COMPLETED] };
+  } else if (tab === 'cancelled') {
+    filter.status = Referral.REFERRAL_STATUS.CANCELLED;
+  } else if (Object.values(Referral.REFERRAL_STATUS).includes(status)) {
+    filter.status = status;
+  }
 
   const term = String(search || '').trim();
   if (term) {
@@ -37,10 +47,20 @@ exports.getReferrals = asyncHandler(async (req, res) => {
     ];
   }
 
-  const [referrals, total] = await Promise.all([
+  const [referrals, total, statusCounts] = await Promise.all([
     Referral.find(filter).sort({ createdAt: -1 }).skip(skip).limit(limit).lean(),
     Referral.countDocuments(filter),
+    Referral.aggregate([{ $group: { _id: '$status', n: { $sum: 1 } } }]),
   ]);
+
+  const countsMap = statusCounts.reduce((acc, c) => ({ ...acc, [c._id]: c.n }), {});
+  const overview = {
+    total: Object.values(countsMap).reduce((sum, n) => sum + n, 0),
+    newConsultation: (countsMap.pending || 0) + (countsMap.accepted || 0),
+    pendingConsultation: countsMap.consultation_pending || 0,
+    patientVisited: (countsMap.visited || 0) + (countsMap.completed || 0),
+    cancelled: countsMap.cancelled || 0,
+  };
 
   // A referrer is normally a Referring Doctor, but the schema also allows a consultant account
   const referrerIds = referrals.map((r) => r.referrerId);
@@ -60,6 +80,8 @@ exports.getReferrals = asyncHandler(async (req, res) => {
     success: true,
     data: {
       items: referrals.map((r) => ({ ...r, referrer: person(r.referrerId), provider: person(r.providerId) })),
+      overview,
+      counts: countsMap,
       pagination: { page, limit, total, totalPages: Math.ceil(total / limit) || 1 },
     },
   });

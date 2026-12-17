@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { IoAddOutline, IoChevronBackOutline, IoChevronForwardOutline, IoCloseCircleOutline, IoDocumentTextOutline, IoTimeOutline, IoWalkOutline } from 'react-icons/io5'
 import { getReferrals, getActiveBanners } from '../patient-services/patientService'
+import { getFileUrl } from '../../../utils/apiClient'
 import { formatReferralDate } from '../../../utils/referralStatus'
 import { getProviderTypeLabel } from '../../../utils/providerTypes'
 import ReferralStatusBadge from '../../../components/ReferralStatusBadge'
@@ -92,7 +93,7 @@ const BannerCarousel = ({ banners }) => {
             onClick={() => open(b.link)}
             className={`relative aspect-[11/5] sm:aspect-[3/1] min-w-full snap-start overflow-hidden bg-slate-100 ${b.link ? 'cursor-pointer' : ''}`}
           >
-            <img src={b.imageUrl} alt={b.title || 'Banner'} className="absolute inset-0 h-full w-full object-cover" />
+            <img src={getFileUrl(b.imageUrl)} alt={b.title || 'Banner'} className="absolute inset-0 h-full w-full object-cover" />
             {b.title && (
               <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-slate-950/60 to-transparent px-3 pb-1.5 pt-4 md:px-6 md:pb-10 md:pt-8">
                 <h3 className="line-clamp-1 text-xs font-bold text-white drop-shadow md:text-base">{b.title}</h3>
