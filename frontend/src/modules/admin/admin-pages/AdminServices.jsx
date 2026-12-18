@@ -241,7 +241,7 @@ const AdminServices = () => {
                                         </button>
                                     </td>
                                     <td className="px-6 py-4 text-right">
-                                        <div className="flex gap-2 justify-end opacity-0 group-hover:opacity-100 transition-opacity">
+                                        <div className="flex gap-2 justify-end">
                                             <button
                                                 onClick={() => handleEdit(service)}
                                                 className="p-2 text-primary hover:bg-primary-surface rounded-lg transition-colors shadow-sm bg-white"
