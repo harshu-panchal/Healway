@@ -197,7 +197,7 @@ const AdminFeaturedDoctors = () => {
   }
 
   return (
-    <section className="flex flex-col gap-5 pb-20 pt-0 px-3 sm:px-0">
+    <section className="flex min-w-0 flex-col gap-5 overflow-x-hidden pb-20 pt-0">
       {/* Page Header */}
       <header className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between border-b border-slate-200 pb-4">
         <div>
@@ -233,9 +233,9 @@ const AdminFeaturedDoctors = () => {
           Loading featured doctors...
         </div>
       ) : (
-        <div className="grid gap-6 lg:grid-cols-12">
+        <div className="grid grid-cols-1 min-w-0 gap-6 lg:grid-cols-12">
           {/* Left: Featured Doctors & Position Ordering */}
-          <div className="lg:col-span-7 flex flex-col gap-3">
+          <div className="min-w-0 lg:col-span-7 flex flex-col gap-3">
             <div className="flex items-center justify-between">
               <div>
                 <h2 className="text-base font-bold text-slate-900">
@@ -287,7 +287,7 @@ const AdminFeaturedDoctors = () => {
           </div>
 
           {/* Right: Search & Add Doctors */}
-          <div className="lg:col-span-5 flex flex-col gap-3">
+          <div className="min-w-0 lg:col-span-5 flex flex-col gap-3">
             <div>
               <h2 className="text-base font-bold text-slate-900">
                 Search & Add Doctors
@@ -336,7 +336,7 @@ const AdminFeaturedDoctors = () => {
                   return (
                     <div
                       key={docId}
-                      className={`flex items-center justify-between gap-3 rounded-xl border p-3 transition ${
+                      className={`flex flex-col gap-2.5 sm:flex-row sm:items-center sm:justify-between sm:gap-3 rounded-xl border p-3 transition ${
                         isFeatured
                           ? 'border-amber-200 bg-amber-50/40'
                           : 'border-slate-200 bg-white hover:border-slate-300'
@@ -418,10 +418,10 @@ const FeaturedDoctorRow = ({
       value={doc}
       dragListener={false}
       dragControls={dragControls}
-      className="flex items-center gap-3 rounded-2xl border border-slate-200 bg-white p-3 shadow-sm hover:shadow-md select-none"
+      className="flex flex-wrap sm:flex-nowrap items-center gap-2 sm:gap-3 rounded-2xl border border-slate-200 bg-white p-2.5 sm:p-3 shadow-sm hover:shadow-md select-none min-w-0"
     >
       <div
-        className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-amber-50 text-amber-600 cursor-grab active:cursor-grabbing touch-none"
+        className="flex h-9 w-9 sm:h-10 sm:w-10 shrink-0 items-center justify-center rounded-xl bg-amber-50 text-amber-600 cursor-grab active:cursor-grabbing touch-none"
         onPointerDown={(e) => !disabled && dragControls.start(e)}
         title="Drag to reorder"
       >
@@ -446,7 +446,7 @@ const FeaturedDoctorRow = ({
             }
           }}
           aria-label={`Position for ${fullName}`}
-          className="w-12 rounded-lg border border-slate-300 bg-slate-50 px-1.5 py-1.5 text-center text-xs font-bold text-slate-800 focus:border-primary focus:bg-white focus:outline-none focus:ring-2 focus:ring-primary/20"
+          className="w-10 sm:w-12 rounded-lg border border-slate-300 bg-slate-50 px-1 py-1.5 text-center text-xs font-bold text-slate-800 focus:border-primary focus:bg-white focus:outline-none focus:ring-2 focus:ring-primary/20"
         />
       </div>
 
@@ -465,7 +465,7 @@ const FeaturedDoctorRow = ({
         </p>
       </div>
 
-      <div className="flex items-center gap-1 shrink-0">
+      <div className="flex items-center gap-1 shrink-0 ml-auto sm:ml-0">
         <button
           type="button"
           onClick={onMoveUp}

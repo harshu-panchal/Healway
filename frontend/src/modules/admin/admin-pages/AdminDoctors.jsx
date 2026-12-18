@@ -1661,7 +1661,7 @@ const DoctorItem = ({
           <IoMenuOutline className="h-6 w-6 text-primary" aria-hidden="true" />
         </div>
         <div className="flex-1 min-w-0">
-          <div className="flex items-start justify-between gap-2">
+          <div className="flex flex-col gap-3 md:flex-row md:items-start md:justify-between">
             <div className="flex-1 min-w-0">
               <h3 className="text-base font-semibold text-slate-900">{doctor.name}</h3>
               <p className="mt-0.5 text-sm font-medium text-primary">{doctor.specialty}</p>
@@ -1694,8 +1694,8 @@ const DoctorItem = ({
                 </div>
               </div>
             </div>
-            <div className="flex shrink-0 items-start gap-2 flex-col">
-              <div className="flex items-center gap-2">
+            <div className="flex shrink-0 flex-col items-start gap-2 md:items-end">
+              <div className="flex flex-wrap items-center gap-2">
                 {getStatusBadge(doctor.status)}
                 {doctor.status === 'verified' && getAccessModeBadge(doctor)}
                 {doctor.status === 'verified' && (
@@ -1749,7 +1749,7 @@ const DoctorItem = ({
                  </button>
                 )}
               </div>
-              <div className="flex gap-1.5 sm:gap-2 mt-2 flex-wrap">
+              <div className="flex flex-wrap gap-1.5 sm:gap-2 md:mt-2 md:justify-end">
                 <button
                   type="button"
                   onClick={() => handleViewDoctor(doctor.id)}
