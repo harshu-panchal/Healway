@@ -1,6 +1,6 @@
 import { useBranding } from '../../../contexts/BrandingContext'
 import { useEffect, useMemo, useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { useLocation, useNavigate } from 'react-router-dom'
 import {
   IoLogoFacebook,
   IoLogoYoutube,
@@ -42,6 +42,7 @@ const normalizeWhatsappNumber = (value) => {
 const WebFooter = () => {
   const { appName, logoSrc } = useBranding()
   const navigate = useNavigate()
+  const location = useLocation()
   const [footerSettings, setFooterSettings] = useState(defaultFooterSettings)
   const [legalModalType, setLegalModalType] = useState(null)
 
@@ -105,19 +106,20 @@ const WebFooter = () => {
 
   const openLegalPage = (type, role) => {
     setLegalModalType(null)
+    const state = { fromPath: `${location.pathname}${location.search}` }
 
     if (type === 'privacy') {
-      navigate(role === 'doctor' ? '/doctor/privacy-policy' : '/privacy')
+      navigate(role === 'doctor' ? '/doctor/privacy-policy' : '/privacy', { state })
       return
     }
 
-    navigate(role === 'doctor' ? '/doctor/terms-of-service' : '/terms')
+    navigate(role === 'doctor' ? '/doctor/terms-of-service' : '/terms', { state })
   }
 
   const supportLinks = [
-    { label: 'Contact Us', action: () => navigate('/contact-us') },
-    { label: 'FAQ', action: () => navigate('/faq') },
-    { label: 'Help Center', action: () => navigate('/help-center') },
+    { label: 'Contact Us', action: () => navigate('/contact-us', { state: { fromPath: `${location.pathname}${location.search}` } }) },
+    { label: 'FAQ', action: () => navigate('/faq', { state: { fromPath: `${location.pathname}${location.search}` } }) },
+    { label: 'Help Center', action: () => navigate('/help-center', { state: { fromPath: `${location.pathname}${location.search}` } }) },
     { label: 'Privacy Policy', type: 'privacy' },
     { label: 'Terms of Service', type: 'terms' },
   ]

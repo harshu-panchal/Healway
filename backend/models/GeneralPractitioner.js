@@ -10,10 +10,20 @@ const generalPractitionerSchema = new mongoose.Schema(
     phone: { type: String, required: true, unique: true, trim: true },
     password: { type: String, minlength: 8 },
     referenceName: { type: String, trim: true },
+    referralCode: { type: String, unique: true, sparse: true, uppercase: true, trim: true },
+    referredBy: {
+      userId: { type: mongoose.Schema.Types.ObjectId },
+      role: { type: String, enum: ['patient', 'doctor'] },
+      code: { type: String, uppercase: true, trim: true },
+      name: { type: String, trim: true },
+    },
     registeringAs: { type: String, enum: ['doctor', 'marketing_person', 'insurance_agent', 'social_worker', 'pro', 'other'], default: 'doctor' },
     // Professional details
     degree: { type: String, trim: true },
     profession: { type: String, trim: true },
+    experienceYears: { type: Number, min: 0 },
+    qualification: { type: String, trim: true },
+    languages: [{ type: String, trim: true }],
     dateOfBirth: { type: Date },
     gender: { type: String, enum: ['male', 'female', 'other', 'prefer_not_to_say'] },
     bloodGroup: {

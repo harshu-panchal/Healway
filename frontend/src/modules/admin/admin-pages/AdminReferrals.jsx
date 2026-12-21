@@ -3,6 +3,7 @@ import { IoDocumentTextOutline, IoMicOutline, IoSearchOutline } from 'react-icon
 import Pagination from '../../../components/Pagination'
 import { useToast } from '../../../contexts/ToastContext'
 import { openFileViewer } from '../../../utils/fileViewer'
+import { getFileUrl } from '../../../utils/apiClient'
 import { REFERRAL_STATUS_META, formatReferralDate } from '../../../utils/referralStatus'
 import { REFERRER_TYPE_OPTIONS, getProviderTypeLabel } from '../../../utils/providerTypes'
 import { getAdminReferrals } from '../admin-services/adminService'
@@ -194,7 +195,7 @@ const AdminReferrals = () => {
                       <p className="text-xs font-semibold uppercase text-slate-400">Clinical note</p>
                       <p className="mt-1 whitespace-pre-wrap break-words text-slate-700">{r.clinicalNote || 'None'}</p>
                       {r.voiceNoteUrl && (
-                        <button type="button" onClick={() => openFileViewer(r.voiceNoteUrl, 'Voice note')} className="mt-2 inline-flex items-center gap-1.5 rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-semibold text-slate-700">
+                        <button type="button" onClick={() => openFileViewer(getFileUrl(r.voiceNoteUrl), 'Voice note')} className="mt-2 inline-flex items-center gap-1.5 rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-semibold text-slate-700">
                           <IoMicOutline className="h-4 w-4" /> Play voice note
                         </button>
                       )}

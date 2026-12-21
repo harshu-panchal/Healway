@@ -11,6 +11,13 @@ const doctorSchema = new mongoose.Schema(
     phone: { type: String, required: true, unique: true, trim: true },
     password: { type: String, minlength: 8 },
     referenceName: { type: String, trim: true },
+    referralCode: { type: String, unique: true, sparse: true, uppercase: true, trim: true },
+    referredBy: {
+      userId: { type: mongoose.Schema.Types.ObjectId },
+      role: { type: String, enum: ['patient', 'doctor'] },
+      code: { type: String, uppercase: true, trim: true },
+      name: { type: String, trim: true },
+    },
     providerType: {
       type: String,
       enum: Object.values(PROVIDER_TYPES),

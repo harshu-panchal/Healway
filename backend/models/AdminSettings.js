@@ -54,6 +54,12 @@ const adminSettingsSchema = new mongoose.Schema(
       doctorPrivacyPolicy: { type: String, default: '' },
       contactUs: { type: String, default: '' },
       faq: { type: String, default: '' },
+      faqItems: [
+        {
+          question: { type: String, trim: true, default: '' },
+          answer: { type: String, trim: true, default: '' },
+        },
+      ],
       helpCenter: { type: String, default: '' },
       lastUpdatedAt: { type: Date },
     },
@@ -77,32 +83,39 @@ const adminSettingsSchema = new mongoose.Schema(
   }
 );
 
+let cachedSettings = null;
+let cachedAt = 0;
+const SETTINGS_CACHE_TTL_MS = 30 * 1000;
+
+adminSettingsSchema.statics.invalidateCache = function () {
+  cachedSettings = null;
+  cachedAt = 0;
+};
+
 // Ensure only one settings document exists
-adminSettingsSchema.statics.getSettings = async function () {
+adminSettingsSchema.statics.getSettings = async function ({ bypassCache = false } = {}) {
+  if (!bypassCache && cachedSettings && Date.now() - cachedAt < SETTINGS_CACHE_TTL_MS) {
+    return cachedSettings;
+  }
+
   // Always get the first document to avoid issues with multiple settings docs
   let settings = await this.findOne().sort({ createdAt: 1 });
 
   if (!settings) {
     settings = await this.create({});
-  } else {
+  } else if (settings.platformSettings?.name === 'Healway') {
     // One-time rename: records created before the RefNex rebrand still hold the old default name.
     // Only that exact default is replaced, so a name chosen in Admin > Branding is never overwritten.
-    if (settings.platformSettings?.name === 'Healway') {
-      settings.platformSettings.name = 'RefNex';
-      if (!settings.platformSettings.tagline) {
-        settings.platformSettings.tagline = 'The Future of Doctor Referrals';
-      }
-      settings.markModified('platformSettings');
-      await settings.save();
+    settings.platformSettings.name = 'RefNex';
+    if (!settings.platformSettings.tagline) {
+      settings.platformSettings.tagline = 'The Future of Doctor Referrals';
     }
-
-    // If we have more than one, clean up others to avoid non-deterministic behavior
-    // This is a self-healing measure to ensure only ONE settings record exists
-    const count = await this.countDocuments();
-    if (count > 1) {
-      await this.deleteMany({ _id: { $ne: settings._id } });
-    }
+    settings.markModified('platformSettings');
+    await settings.save();
   }
+
+  cachedSettings = settings;
+  cachedAt = Date.now();
   return settings;
 };
 

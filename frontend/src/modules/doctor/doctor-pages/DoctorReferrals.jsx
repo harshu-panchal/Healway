@@ -91,7 +91,7 @@ const DoctorReferrals = () => {
       )}
 
       <div className="mb-5 flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
-        <div className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 sm:mx-0 sm:px-0">
+        <div className="flex flex-wrap gap-2">
           {CONSULTANT_TABS.map((t) => (
             <button key={t.id} onClick={() => setTab(t.id)} className={`shrink-0 rounded-full border px-4 py-1.5 text-sm font-semibold transition ${tab === t.id ? 'border-primary bg-primary text-white shadow-sm' : 'border-slate-200 bg-white text-slate-600 hover:border-primary hover:text-primary'}`}>
               {`${t.label} (${tabCounts[t.id] ?? 0})`}

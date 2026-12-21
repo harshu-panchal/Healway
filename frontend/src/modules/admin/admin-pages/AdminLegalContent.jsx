@@ -12,6 +12,8 @@ import {
   IoLogoWhatsapp,
   IoLogoYoutube,
   IoMailOutline,
+  IoAddOutline,
+  IoTrashOutline,
 } from 'react-icons/io5'
 import { useToast } from '../../../contexts/ToastContext'
 import { getAdminSettings, updateAdminSettings, uploadFooterImage } from '../admin-services/adminService'
@@ -23,6 +25,7 @@ const defaultLegalContent = {
   doctorPrivacyPolicy: '',
   contactUs: '',
   faq: '',
+  faqItems: [],
   helpCenter: '',
 }
 
@@ -58,9 +61,11 @@ const AdminLegalContent = () => {
     const loadSettings = async () => {
       try {
         const response = await getAdminSettings()
+        const loadedLegal = response?.data?.legalContent || {}
         setLegalContent({
           ...defaultLegalContent,
-          ...(response?.data?.legalContent || {}),
+          ...loadedLegal,
+          faqItems: Array.isArray(loadedLegal.faqItems) ? loadedLegal.faqItems : [],
         })
         const loadedFooter = response?.data?.footerSettings || {}
         setFooterSettings({
@@ -84,6 +89,28 @@ const AdminLegalContent = () => {
     setLegalContent((prev) => ({
       ...prev,
       [key]: value,
+    }))
+  }
+
+  const handleAddFaqItem = () => {
+    setLegalContent((prev) => ({
+      ...prev,
+      faqItems: [...(prev.faqItems || []), { question: '', answer: '' }],
+    }))
+  }
+
+  const handleFaqItemChange = (index, field, value) => {
+    setLegalContent((prev) => {
+      const next = [...(prev.faqItems || [])]
+      next[index] = { ...(next[index] || {}), [field]: value }
+      return { ...prev, faqItems: next }
+    })
+  }
+
+  const handleRemoveFaqItem = (index) => {
+    setLegalContent((prev) => ({
+      ...prev,
+      faqItems: (prev.faqItems || []).filter((_, i) => i !== index),
     }))
   }
 
@@ -194,6 +221,18 @@ const AdminLegalContent = () => {
   const handleSave = async () => {
     if (!validateSettings()) return
 
+    const cleanedFaqItems = (legalContent.faqItems || [])
+      .map((item) => ({
+        question: String(item?.question || '').trim(),
+        answer: String(item?.answer || '').trim(),
+      }))
+      .filter((item) => item.question || item.answer)
+
+    if (cleanedFaqItems.some((item) => !item.question || !item.answer)) {
+      toast.warning('Please fill both question and answer for each FAQ item (or remove incomplete items).')
+      return
+    }
+
     setIsSaving(true)
     try {
       await updateAdminSettings({
@@ -204,6 +243,7 @@ const AdminLegalContent = () => {
           doctorPrivacyPolicy: legalContent.doctorPrivacyPolicy || '',
           contactUs: legalContent.contactUs || '',
           faq: legalContent.faq || '',
+          faqItems: cleanedFaqItems,
           helpCenter: legalContent.helpCenter || '',
         },
         footerSettings: {
@@ -559,17 +599,64 @@ const AdminLegalContent = () => {
             </section>
 
             <section className="rounded-xl border border-slate-200 bg-slate-50 p-4">
-              <label htmlFor="faq" className="mb-2 block text-sm font-semibold text-slate-700">
-                FAQ Page Content
-              </label>
-              <textarea
-                id="faq"
-                rows={12}
-                value={legalContent.faq}
-                onChange={(event) => handleLegalChange('faq', event.target.value)}
-                placeholder="Write FAQ page content here..."
-                className={textareaClassName}
-              />
+              <div className="mb-3 flex items-center justify-between gap-2">
+                <span className="text-sm font-semibold text-slate-700">FAQ (Questions &amp; Answers)</span>
+                <button
+                  type="button"
+                  onClick={handleAddFaqItem}
+                  className="inline-flex items-center gap-1 rounded-lg bg-primary px-2.5 py-1.5 text-xs font-semibold text-white transition hover:bg-primary-dark"
+                >
+                  <IoAddOutline className="h-4 w-4" />
+                  Add FAQ
+                </button>
+              </div>
+
+              {(legalContent.faqItems || []).length === 0 ? (
+                <div className="rounded-xl border border-dashed border-slate-300 bg-white p-5 text-center">
+                  <p className="text-xs font-medium text-slate-500">No FAQ questions added yet.</p>
+                  <button
+                    type="button"
+                    onClick={handleAddFaqItem}
+                    className="mt-2 text-xs font-semibold text-primary hover:underline"
+                  >
+                    + Add your first question &amp; answer
+                  </button>
+                </div>
+              ) : (
+                <div className="max-h-[360px] space-y-3 overflow-y-auto pr-1">
+                  {(legalContent.faqItems || []).map((item, index) => (
+                    <div key={index} className="rounded-xl border border-slate-200 bg-white p-3 space-y-2">
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="text-xs font-bold uppercase tracking-wide text-slate-400">
+                          Question {index + 1}
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => handleRemoveFaqItem(index)}
+                          aria-label={`Remove FAQ ${index + 1}`}
+                          className="rounded p-1 text-red-500 hover:bg-red-50"
+                        >
+                          <IoTrashOutline className="h-4 w-4" />
+                        </button>
+                      </div>
+                      <input
+                        type="text"
+                        value={item.question || ''}
+                        onChange={(e) => handleFaqItemChange(index, 'question', e.target.value)}
+                        placeholder="Enter FAQ question..."
+                        className={inputClassName}
+                      />
+                      <textarea
+                        rows={3}
+                        value={item.answer || ''}
+                        onChange={(e) => handleFaqItemChange(index, 'answer', e.target.value)}
+                        placeholder="Enter FAQ answer..."
+                        className={textareaClassName}
+                      />
+                    </div>
+                  ))}
+                </div>
+              )}
             </section>
 
             <section className="rounded-xl border border-slate-200 bg-slate-50 p-4">

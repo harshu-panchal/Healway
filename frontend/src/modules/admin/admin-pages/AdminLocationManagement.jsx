@@ -12,6 +12,7 @@ import {
 import { useToast } from '../../../contexts/ToastContext'
 import adminService from '../admin-services/adminService'
 import PageLoader from '../../../components/PageLoader'
+import SearchableSelect from '../../../components/SearchableSelect'
 import { confirmDialog, promptDialog } from '../../../utils/dialog'
 
 const AdminLocationManagement = () => {
@@ -283,20 +284,21 @@ const AdminLocationManagement = () => {
                 <div className="bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-sm">
                     <div className="p-4 border-b border-slate-100 bg-slate-50/50 flex flex-wrap items-center gap-4">
                         <label className="text-sm font-medium text-slate-700">Filter by State:</label>
-                        <select 
-                            value={cityFormData.stateId} 
-                            onChange={(e) => {
-                                setCityFormData({ ...cityFormData, stateId: e.target.value });
-                                if (e.target.value) fetchCities(e.target.value);
-                                else setCities([]);
-                            }}
-                            className="px-4 py-2 rounded-lg border border-slate-200 focus:ring-2 focus:ring-primary/20 outline-none"
-                        >
-                            <option value="">Select a State</option>
-                            {states.map(s => (
-                                <option key={s._id} value={s._id}>{s.name}</option>
-                            ))}
-                        </select>
+                        <div className="w-full sm:w-72">
+                            <SearchableSelect
+                                ariaLabel="Filter by State"
+                                placeholder="Select a State"
+                                searchPlaceholder="Search state..."
+                                value={cityFormData.stateId}
+                                options={states.map(s => ({ value: s._id, label: s.name }))}
+                                onChange={(nextStateId) => {
+                                    setCityFormData({ ...cityFormData, stateId: nextStateId });
+                                    if (nextStateId) fetchCities(nextStateId);
+                                    else setCities([]);
+                                }}
+                                className="px-4 py-2 rounded-lg border border-slate-200 bg-white text-sm"
+                            />
+                        </div>
                     </div>
                     <div className="overflow-x-auto">
                         <table className="w-full text-left border-collapse">

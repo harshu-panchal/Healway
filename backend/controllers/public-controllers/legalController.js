@@ -1,4 +1,4 @@
-﻿const asyncHandler = require('../../middleware/asyncHandler');
+const asyncHandler = require('../../middleware/asyncHandler');
 const AdminSettings = require('../../models/AdminSettings');
 
 const getNormalizedDocument = (document) => {
@@ -60,6 +60,10 @@ exports.getLegalDocument = asyncHandler(async (req, res) => {
   }
 
   const content = resolveContentByRoleAndDocument(legalContent, normalizedRole, normalizedDocument);
+  const faqItems =
+    normalizedDocument === 'faq' && Array.isArray(legalContent.faqItems)
+      ? legalContent.faqItems.filter((item) => item?.question?.trim() && item?.answer?.trim())
+      : undefined;
 
   return res.status(200).json({
     success: true,
@@ -67,6 +71,7 @@ exports.getLegalDocument = asyncHandler(async (req, res) => {
       role: normalizedRole || 'common',
       document: normalizedDocument,
       content,
+      ...(faqItems !== undefined ? { faqItems } : {}),
       lastUpdatedAt: legalContent.lastUpdatedAt || settings.updatedAt,
     },
   });

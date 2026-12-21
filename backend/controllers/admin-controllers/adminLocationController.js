@@ -2,6 +2,60 @@ const State = require('../../models/State');
 const City = require('../../models/City');
 const Doctor = require('../../models/Doctor');
 const asyncHandler = require('../../middleware/asyncHandler');
+const { INDIA_STATES_AND_CITIES } = require('../../utils/indiaLocations');
+
+let indiaSeedPromise = null;
+
+const ensureIndiaLocationsSeeded = async () => {
+  if (!indiaSeedPromise) {
+    indiaSeedPromise = (async () => {
+      const existingStates = await State.find({}).select('_id name').lean();
+      const stateMap = new Map(existingStates.map((s) => [s.name.trim().toLowerCase(), s]));
+
+      const missingStateDocs = Object.keys(INDIA_STATES_AND_CITIES)
+        .filter((name) => !stateMap.has(name.toLowerCase()))
+        .map((name) => ({ name, isActive: true }));
+
+      if (missingStateDocs.length > 0) {
+        const insertedStates = await State.insertMany(missingStateDocs, { ordered: false }).catch(() => []);
+        for (const s of insertedStates) {
+          stateMap.set(s.name.trim().toLowerCase(), s);
+        }
+        // Re-fetch in case of concurrent insert
+        const refreshed = await State.find({}).select('_id name').lean();
+        for (const s of refreshed) {
+          stateMap.set(s.name.trim().toLowerCase(), s);
+        }
+      }
+
+      const existingCities = await City.find({}).select('name stateId').lean();
+      const existingCityKeys = new Set(
+        existingCities.map((c) => `${String(c.stateId)}:${c.name.trim().toLowerCase()}`)
+      );
+
+      const missingCityDocs = [];
+      for (const [stateName, cityNames] of Object.entries(INDIA_STATES_AND_CITIES)) {
+        const stateDoc = stateMap.get(stateName.toLowerCase());
+        if (!stateDoc) continue;
+        for (const cityName of cityNames) {
+          const key = `${String(stateDoc._id)}:${cityName.toLowerCase()}`;
+          if (!existingCityKeys.has(key)) {
+            existingCityKeys.add(key);
+            missingCityDocs.push({ name: cityName, stateId: stateDoc._id, isActive: true });
+          }
+        }
+      }
+
+      if (missingCityDocs.length > 0) {
+        await City.insertMany(missingCityDocs, { ordered: false }).catch(() => {});
+      }
+    })().catch((err) => {
+      indiaSeedPromise = null;
+      console.error('Error seeding India locations:', err);
+    });
+  }
+  await indiaSeedPromise;
+};
 
 // @desc    Add a new state
 // @route   POST /api/admin/locations/state
@@ -31,7 +85,8 @@ exports.addState = asyncHandler(async (req, res) => {
 // @route   GET /api/admin/locations/state
 // @access  Public (for signup) / Private (for admin)
 exports.getStates = asyncHandler(async (req, res) => {
-  const states = await State.find({ isActive: true }).sort({ name: 1 });
+  await ensureIndiaLocationsSeeded();
+  const states = await State.find({ isActive: true }).sort({ name: 1 }).lean();
 
   res.status(200).json({
     success: true,

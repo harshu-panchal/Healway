@@ -22,6 +22,8 @@ import {
   IoEyeOutline,
 } from 'react-icons/io5'
 import { isInPersonService } from '../../../utils/inPersonServices'
+import { getFileUrl } from '../../../utils/apiClient'
+import SearchableSelect from '../../../components/SearchableSelect'
 import { useToast } from '../../../contexts/ToastContext'
 import adminService, {
   createDoctor,
@@ -548,8 +550,8 @@ const AdminDoctorForm = () => {
           : undefined,
         clinicName: formData.clinicName.trim() || undefined,
         clinicAddress: Object.values(formData.clinicAddress).some(val => val) ? formData.clinicAddress : undefined,
-        clinicImages: formData.clinicImages.length > 0 ? formData.clinicImages : undefined,
-        documents: formData.documents.length > 0 ? formData.documents : undefined,
+        clinicImages: formData.clinicImages,
+        documents: formData.documents,
         isDoctor: formData.isDoctor,
         profileImage: formData.profileImage || null,
         fees: {
@@ -1130,29 +1132,43 @@ const AdminDoctorForm = () => {
                     </div>
                     <div className="space-y-2">
                       <label className="text-xs font-bold text-slate-500 uppercase">State</label>
-                      <select
+                      <SearchableSelect
+                        ariaLabel="State"
+                        placeholder="Select State"
+                        searchPlaceholder="Search state..."
                         value={formData.clinicAddress.state}
-                        onChange={(e) => {
-                          handleInputChange('clinicAddress.state', e.target.value)
+                        options={[
+                          ...(formData.clinicAddress.state &&
+                          !statesList.some((s) => s.name === formData.clinicAddress.state)
+                            ? [formData.clinicAddress.state]
+                            : []),
+                          ...statesList.map((s) => s.name),
+                        ]}
+                        onChange={(nextState) => {
+                          handleInputChange('clinicAddress.state', nextState)
                           handleInputChange('clinicAddress.city', '')
                         }}
-                        className="w-full rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm text-slate-900 focus:border-primary focus:outline-none transition-all"
-                      >
-                        <option value="">Select State</option>
-                        {statesList.map(state => <option key={state._id} value={state.name}>{state.name}</option>)}
-                      </select>
+                        className="w-full rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm text-slate-900 focus:border-primary focus:outline-none"
+                      />
                     </div>
                     <div className="space-y-2">
                       <label className="text-xs font-bold text-slate-500 uppercase">City</label>
-                      <select
-                        value={formData.clinicAddress.city}
-                        onChange={(e) => handleInputChange('clinicAddress.city', e.target.value)}
+                      <SearchableSelect
+                        ariaLabel="City"
+                        placeholder="Select City"
+                        searchPlaceholder="Search city..."
                         disabled={!formData.clinicAddress.state}
-                        className="w-full rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm text-slate-900 focus:border-primary focus:outline-none transition-all disabled:bg-slate-50"
-                      >
-                        <option value="">Select City</option>
-                        {citiesList.map(city => <option key={city._id} value={city.name}>{city.name}</option>)}
-                      </select>
+                        value={formData.clinicAddress.city}
+                        options={[
+                          ...(formData.clinicAddress.city &&
+                          !citiesList.some((c) => c.name === formData.clinicAddress.city)
+                            ? [formData.clinicAddress.city]
+                            : []),
+                          ...citiesList.map((c) => c.name),
+                        ]}
+                        onChange={(nextCity) => handleInputChange('clinicAddress.city', nextCity)}
+                        className="w-full rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm text-slate-900 focus:border-primary focus:outline-none"
+                      />
                     </div>
                     <div className="space-y-2">
                       <label className="text-xs font-bold text-slate-500 uppercase">Postal Code</label>
@@ -1191,7 +1207,7 @@ const AdminDoctorForm = () => {
                     {formData.profileImage && (
                       <div className="relative w-32 h-32 rounded-xl overflow-hidden border border-slate-200 group">
                         <img 
-                          src={formData.profileImage.data || formData.profileImage} 
+                          src={formData.profileImage.data || getFileUrl(formData.profileImage)} 
                           className="w-full h-full object-cover" 
                           alt="Profile Preview"
                         />
@@ -1267,14 +1283,17 @@ const AdminDoctorForm = () => {
                       className="w-full text-sm text-slate-500 file:mr-4 file:py-2 file:px-4 file:rounded-full file:border-0 file:text-sm file:font-semibold file:bg-primary file:text-white hover:file:bg-primary-dark cursor-pointer"
                     />
                     <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-                      {formData.clinicImages.map((img, index) => (
-                        <div key={index} className="relative aspect-square rounded-lg overflow-hidden border border-slate-200 group">
-                          <img src={img.data || img.url} alt={`Hospital ${index + 1}`} onClick={() => openFileViewer(img.data || img.url, img.name || `Hospital ${index + 1}`)} className="w-full h-full object-cover cursor-zoom-in" />
-                          <button type="button" onClick={() => removeFile('clinicImages', index)} className="absolute top-1 right-1 p-1 bg-red-500 text-white rounded-full opacity-0 group-hover:opacity-100 transition-opacity">
-                            <IoCloseOutline className="h-4 w-4" />
-                          </button>
-                        </div>
-                      ))}
+                      {formData.clinicImages.map((img, index) => {
+                        const imgSrc = img.data || getFileUrl(img.url)
+                        return (
+                          <div key={index} className="relative aspect-square rounded-lg overflow-hidden border border-slate-200 group">
+                            <img src={imgSrc} alt={`Hospital ${index + 1}`} onClick={() => openFileViewer(imgSrc, img.name || `Hospital ${index + 1}`)} className="w-full h-full object-cover cursor-zoom-in" />
+                            <button type="button" onClick={() => removeFile('clinicImages', index)} className="absolute top-1 right-1 p-1 bg-red-500 text-white rounded-full opacity-0 group-hover:opacity-100 transition-opacity">
+                              <IoCloseOutline className="h-4 w-4" />
+                            </button>
+                          </div>
+                        )
+                      })}
                     </div>
                   </div>
                 </div>

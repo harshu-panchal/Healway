@@ -1,12 +1,15 @@
 import { useEffect, useState } from 'react'
 import { IoCloseOutline, IoDownloadOutline } from 'react-icons/io5'
 import { FILE_VIEWER_EVENT } from '../utils/fileViewer'
+import { getFileUrl } from '../utils/apiClient'
 
 const getKind = (type, source) => {
   if (type.startsWith('image/')) return 'image'
   if (type === 'application/pdf') return 'pdf'
+  if (type.startsWith('audio/') || type === 'video/webm') return 'audio'
   if (/\.(jpe?g|png|webp|gif)(\?|$)/i.test(source) || source.startsWith('data:image/')) return 'image'
   if (/\.pdf(\?|$)/i.test(source) || source.startsWith('data:application/pdf')) return 'pdf'
+  if (/\.(mp3|wav|ogg|m4a|aac|webm)(\?|$)/i.test(source) || source.startsWith('data:audio/')) return 'audio'
   return 'other'
 }
 
@@ -16,13 +19,14 @@ const FileViewer = ({ url, name, onClose }) => {
   useEffect(() => {
     let active = true
     let objectUrl = ''
+    const resolvedUrl = getFileUrl(url) || url
 
     // Load as a blob: the API forbids framing its own URL, and this also covers data: URLs
-    fetch(url)
+    fetch(resolvedUrl)
       .then(async (response) => {
         if (!response.ok) throw new Error('Could not load file')
         const blob = await response.blob()
-        const kind = getKind(blob.type, `${url} ${name}`.trim())
+        const kind = getKind(blob.type, `${resolvedUrl} ${name}`.trim())
         const typed = kind === 'pdf' ? new Blob([blob], { type: 'application/pdf' }) : blob
         objectUrl = URL.createObjectURL(typed)
         if (active) setFile({ src: objectUrl, kind })
@@ -30,8 +34,8 @@ const FileViewer = ({ url, name, onClose }) => {
       })
       .catch((error) => {
         console.warn('File preview fetch failed:', error)
-        const kind = getKind('', url)
-        if (active) setFile({ src: url, kind: kind === 'image' ? 'image' : 'error' })
+        const kind = getKind('', `${resolvedUrl} ${name}`.trim())
+        if (active) setFile({ src: resolvedUrl, kind: kind === 'image' || kind === 'audio' ? kind : 'error' })
       })
 
     return () => {
@@ -73,6 +77,12 @@ const FileViewer = ({ url, name, onClose }) => {
           {!file && <div className="h-8 w-8 animate-spin rounded-full border-2 border-primary border-r-transparent" />}
           {file?.kind === 'image' && <img src={file.src} alt={title} className="max-h-[75vh] max-w-full object-contain" />}
           {file?.kind === 'pdf' && <iframe src={file.src} title={title} className="h-[75vh] w-full rounded-lg bg-white" />}
+          {file?.kind === 'audio' && (
+            <div className="flex w-full max-w-md flex-col items-center gap-3 rounded-2xl bg-white p-6 shadow-sm">
+              <p className="text-sm font-semibold text-slate-700">{title}</p>
+              <audio controls autoPlay src={file.src} className="w-full" />
+            </div>
+          )}
           {(file?.kind === 'other' || file?.kind === 'error') && (
             <p className="px-4 text-center text-sm text-slate-600">
               {file.kind === 'other' ? 'No preview for this file type. Use the download button.' : 'Could not load this file.'}

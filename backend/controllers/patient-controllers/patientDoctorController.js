@@ -186,7 +186,7 @@ exports.getDoctors = asyncHandler(async (req, res) => {
   const [doctors, total] = await Promise.all([
     Doctor.find(finalFilter)
       // status, isActive, accessMode and subscription are all needed by getReferralBlockReason
-      .select('firstName lastName providerType status isActive subscription specialization services profileImage consultationFee original_fees discount_amount fees clinicDetails bio experienceYears consultationModes sortOrder accessMode')
+      .select('firstName lastName providerType status isActive subscription specialization qualification education languages services profileImage consultationFee original_fees discount_amount fees clinicDetails bio experienceYears consultationModes sortOrder accessMode')
       .sort({ sortOrder: 1, createdAt: -1 })
       .skip(skip)
       .limit(limit)

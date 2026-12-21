@@ -22,7 +22,8 @@ exports.getPendingVerifications = asyncHandler(async (req, res) => {
       .select('firstName lastName email phone specialization licenseNumber documents createdAt')
       .sort({ createdAt: -1 })
       .skip(type === 'doctor' ? skip : 0)
-      .limit(type === 'doctor' ? limit : 10);
+      .limit(type === 'doctor' ? limit : 10)
+      .lean();
 
     doctors.forEach(doctor => {
       verifications.push({

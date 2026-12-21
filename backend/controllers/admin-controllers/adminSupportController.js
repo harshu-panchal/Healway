@@ -26,41 +26,44 @@ exports.getSupportTickets = asyncHandler(async (req, res) => {
   if (priority) filter.priority = priority;
   if (userType) filter.userType = userType;
 
-  // Fetch tickets without populate (since userId has no ref)
-  const tickets = await SupportTicket.find(filter)
-    .populate('assignedTo', 'name email')
-    .sort({ createdAt: -1 })
-    .skip(skip)
-    .limit(limit)
-    .lean();
+  const [tickets, total] = await Promise.all([
+    SupportTicket.find(filter)
+      .populate('assignedTo', 'name email')
+      .sort({ createdAt: -1 })
+      .skip(skip)
+      .limit(limit)
+      .lean(),
+    SupportTicket.countDocuments(filter),
+  ]);
 
-  // Manually populate user data based on userType
-  const enrichedTickets = await Promise.all(
-    tickets.map(async (ticket) => {
-      let userData = null;
+  const patientIds = [...new Set(tickets.filter((t) => t.userType === 'patient' && t.userId).map((t) => String(t.userId)))];
+  const doctorIds = [...new Set(tickets.filter((t) => t.userType === 'doctor' && t.userId).map((t) => String(t.userId)))];
 
-      try {
-        if (ticket.userType === 'patient') {
-          userData = await Patient.findById(ticket.userId)
-            .select('firstName lastName email phone profileImage')
-            .lean();
-        } else if (ticket.userType === 'doctor') {
-          userData = await Doctor.findById(ticket.userId)
-            .select('firstName lastName email phone specialization clinicName profileImage')
-            .lean();
-        }
-      } catch (error) {
-        console.error(`Error fetching user data for ticket ${ticket._id}:`, error);
-      }
+  const [patients, doctors] = await Promise.all([
+    patientIds.length
+      ? Patient.find({ _id: { $in: patientIds } }).select('firstName lastName email phone profileImage').lean()
+      : [],
+    doctorIds.length
+      ? Doctor.find({ _id: { $in: doctorIds } }).select('firstName lastName email phone specialization clinicName profileImage').lean()
+      : [],
+  ]);
 
-      return {
-        ...ticket,
-        userId: userData || ticket.userId, // Return user data or original userId if not found
-      };
-    })
-  );
+  const patientMap = new Map(patients.map((p) => [String(p._id), p]));
+  const doctorMap = new Map(doctors.map((d) => [String(d._id), d]));
 
-  const total = await SupportTicket.countDocuments(filter);
+  const enrichedTickets = tickets.map((ticket) => {
+    const uid = ticket.userId ? String(ticket.userId) : '';
+    const userData =
+      ticket.userType === 'patient'
+        ? patientMap.get(uid)
+        : ticket.userType === 'doctor'
+          ? doctorMap.get(uid)
+          : null;
+    return {
+      ...ticket,
+      userId: userData || ticket.userId,
+    };
+  });
 
   return res.status(200).json({
     success: true,

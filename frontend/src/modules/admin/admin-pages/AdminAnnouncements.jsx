@@ -7,6 +7,8 @@ import StatCard from '../admin-components/StatCard'
 import { Reorder } from 'framer-motion'
 import { useToast } from '../../../contexts/ToastContext'
 import { getAllAnnouncements, getAnnouncementMetrics, createAdminAnnouncement, uploadAnnouncementImage, reorderAnnouncements, updateAdminAnnouncement, deleteAdminAnnouncement } from '../admin-services/adminService'
+import { getFileUrl } from '../../../utils/apiClient'
+import BrandLogo from '../../../components/BrandLogo'
 import PageLoader from '../../../components/PageLoader'
 
 const AdminAnnouncements = () => {
@@ -33,6 +35,7 @@ const AdminAnnouncements = () => {
   const [isEditing, setIsEditing] = useState(false);
   const [editingId, setEditingId] = useState(null);
   const [selectedImage, setSelectedImage] = useState(null);
+  const [brokenImages, setBrokenImages] = useState({});
 
   const toast = useToast()
 
@@ -73,6 +76,14 @@ const AdminAnnouncements = () => {
   const handleSubmit = async (e) => {
     e.preventDefault()
     try {
+      if (formData.contactNumber && !/^[6-9]\d{9}$/.test(formData.contactNumber.trim())) {
+        toast.error('Contact number must be a valid 10-digit Indian mobile number')
+        return
+      }
+      if (formData.whatsappNumber && !/^[6-9]\d{9}$/.test(formData.whatsappNumber.trim())) {
+        toast.error('WhatsApp number must be a valid 10-digit Indian mobile number')
+        return
+      }
       if (formData.expiryDate && formData.expiryDate < tomorrow) {
         toast.error('Expiry date must be tomorrow or a later date')
         return
@@ -114,8 +125,8 @@ const AdminAnnouncements = () => {
       priority: ann.priority || 'medium',
       expiryDate: ann.expiryDate ? ann.expiryDate.split('T')[0] : '',
       image: ann.image || '',
-      contactNumber: ann.contactNumber || '',
-      whatsappNumber: ann.whatsappNumber || ''
+      contactNumber: (ann.contactNumber || '').replace(/\D/g, '').slice(-10),
+      whatsappNumber: (ann.whatsappNumber || '').replace(/\D/g, '').slice(-10)
     })
     setEditingId(ann._id)
     setIsEditing(true)
@@ -252,20 +263,25 @@ const AdminAnnouncements = () => {
                   </td>
                   <td className="px-6 py-4">
                     <div className="flex items-center gap-3">
-                      {ann.image ? (
+                      {ann.image && !brokenImages[ann._id] ? (
                         <div 
                           className="w-10 h-10 rounded-lg bg-slate-100 overflow-hidden border border-slate-200 cursor-pointer shrink-0"
                           onClick={(e) => {
                             e.stopPropagation()
-                            setSelectedImage(ann.image)
+                            setSelectedImage(getFileUrl(ann.image))
                           }}
                           title="View Image"
                         >
-                          <img src={ann.image} alt="Announcement" className="w-full h-full object-cover" />
+                          <img
+                            src={getFileUrl(ann.image)}
+                            alt="Announcement"
+                            className="w-full h-full object-cover"
+                            onError={() => setBrokenImages((prev) => ({ ...prev, [ann._id]: true }))}
+                          />
                         </div>
                       ) : (
-                        <div className="w-10 h-10 rounded-lg bg-slate-50 border border-slate-100 flex items-center justify-center shrink-0">
-                          <IoMegaphoneOutline className="text-slate-400 text-lg" />
+                        <div className="w-10 h-10 rounded-lg bg-primary/5 border border-primary/20 p-1.5 flex items-center justify-center shrink-0" title="Default announcement image">
+                          <BrandLogo className="w-full h-full object-contain" />
                         </div>
                       )}
                       <div className="max-w-xs">
@@ -397,7 +413,7 @@ const AdminAnnouncements = () => {
                 <div className="flex items-center gap-2">
                   {formData.image && (
                     <div className="w-12 h-12 rounded-lg bg-slate-100 shrink-0 overflow-hidden border border-slate-200">
-                      <img src={formData.image} alt="Preview" className="w-full h-full object-cover" />
+                      <img src={getFileUrl(formData.image)} alt="Preview" className="w-full h-full object-cover" />
                     </div>
                   )}
                   <div className="relative flex-1">
@@ -473,21 +489,25 @@ const AdminAnnouncements = () => {
                 <div>
                   <label className="block text-sm font-semibold text-slate-700 mb-1.5">Contact Number (Optional)</label>
                   <input
-                    type="text"
+                    type="tel"
+                    inputMode="numeric"
+                    maxLength={10}
                     value={formData.contactNumber}
-                    onChange={(e) => setFormData({ ...formData, contactNumber: e.target.value })}
+                    onChange={(e) => setFormData({ ...formData, contactNumber: e.target.value.replace(/\D/g, '').slice(0, 10) })}
                     className="w-full px-4 py-2.5 rounded-xl border border-slate-200 focus:ring-2 focus:ring-indigo-600/20 focus:border-indigo-600 transition-all outline-none"
-                    placeholder="+1234567890"
+                    placeholder="9876543210"
                   />
                 </div>
                 <div>
                   <label className="block text-sm font-semibold text-slate-700 mb-1.5">WhatsApp Number (Optional)</label>
                   <input
-                    type="text"
+                    type="tel"
+                    inputMode="numeric"
+                    maxLength={10}
                     value={formData.whatsappNumber}
-                    onChange={(e) => setFormData({ ...formData, whatsappNumber: e.target.value })}
+                    onChange={(e) => setFormData({ ...formData, whatsappNumber: e.target.value.replace(/\D/g, '').slice(0, 10) })}
                     className="w-full px-4 py-2.5 rounded-xl border border-slate-200 focus:ring-2 focus:ring-indigo-600/20 focus:border-indigo-600 transition-all outline-none"
-                    placeholder="+1234567890"
+                    placeholder="9876543210"
                   />
                 </div>
               </div>
@@ -560,7 +580,7 @@ const AdminAnnouncements = () => {
             >
               <IoCloseOutline className="text-xl" />
             </button>
-            <img src={selectedImage} alt="Announcement Full View" className="max-w-full max-h-[80vh] object-contain rounded-lg" />
+            <img src={getFileUrl(selectedImage)} alt="Announcement Full View" className="max-w-full max-h-[80vh] object-contain rounded-lg" />
           </div>
         </div>
       )}

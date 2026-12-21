@@ -6,17 +6,23 @@ import { useLocation } from "react-router-dom";
 import {
   getDoctorProfile,
   updateDoctorProfile,
-  getSupportHistory,
+  getSupportTickets,
   getServices,
+  getStates,
+  getCitiesByState,
   uploadProfileImage,
   uploadSignature,
 } from "../doctor-services/doctorService";
 import { useToast } from "../../../contexts/ToastContext";
 import { getAuthToken, getFileUrl } from "../../../utils/apiClient";
+import { initSocket } from "../../../utils/socketClient";
+import { useKeyboardOpen } from "../../../hooks/useKeyboardOpen";
 import { DOCUMENT_ACCEPT, isDocumentFile, shrinkImage } from '../../../utils/imagePicker'
 import ApprovalSubmission from '../doctor-components/ApprovalSubmission'
 import FollowStats from "../doctor-components/FollowStats";
 import ImagePicker from '../../../components/ImagePicker'
+import ShareReferralCard from '../../../components/ShareReferralCard'
+import SearchableSelect from '../../../components/SearchableSelect'
 import { isInPersonService } from '../../../utils/inPersonServices'
 
 import {
@@ -456,6 +462,33 @@ const DoctorProfile = () => {
     status: "pending",
     isActive: true,
   });
+
+  const [referralInfo, setReferralInfo] = useState({ code: "", count: 0 });
+  const [statesList, setStatesList] = useState([]);
+  const [citiesList, setCitiesList] = useState([]);
+  const keyboardOpen = useKeyboardOpen();
+
+  useEffect(() => {
+    getStates()
+      .then((res) => setStatesList(Array.isArray(res) ? res : []))
+      .catch(() => {});
+  }, []);
+
+  useEffect(() => {
+    const stateName = formData.clinicDetails?.address?.state;
+    if (!stateName || statesList.length === 0) {
+      setCitiesList([]);
+      return;
+    }
+    const selectedState = statesList.find((s) => s.name === stateName);
+    if (!selectedState) {
+      setCitiesList([]);
+      return;
+    }
+    getCitiesByState(selectedState._id)
+      .then((res) => setCitiesList(Array.isArray(res) ? res : []))
+      .catch(() => setCitiesList([]));
+  }, [formData.clinicDetails?.address?.state, statesList]);
 
   // Function to normalize doctor data from backend to frontend format
   const normalizeDoctorData = (doctor) => {
@@ -1035,6 +1068,10 @@ const DoctorProfile = () => {
         const response = await getDoctorProfile();
         if (response) {
           const doctor = response.doctor || response;
+          setReferralInfo({
+            code: doctor.referralCode || "",
+            count: doctor.referralCount || 0,
+          });
 
           // Transform backend data to frontend format
           const transformedData = {
@@ -1896,6 +1933,12 @@ const DoctorProfile = () => {
       if (filled.length) clinicSlots.push({ day, slots: filled });
     }
 
+    const postalCode = String(formData.clinicDetails?.address?.postalCode || "").trim();
+    if (postalCode && !/^\d{6}$/.test(postalCode)) {
+      toast.error("Postal code must be a 6-digit number.");
+      return;
+    }
+
     try {
       setIsSaving(true);
 
@@ -2406,6 +2449,14 @@ const DoctorProfile = () => {
                 )}
               </div>
             </div>
+
+            {referralInfo.code && (
+              <ShareReferralCard
+                referralCode={referralInfo.code}
+                referralCount={referralInfo.count}
+                className="mt-4"
+              />
+            )}
           </div>
 
           {/* Right Column - Information Sections */}
@@ -3359,34 +3410,48 @@ const DoctorProfile = () => {
                           className="w-full rounded-md border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-900 transition hover:border-slate-300 focus:outline-none focus:ring-2"
                         />
                         <div className="grid grid-cols-2 gap-2">
-                          <input
-                            type="text"
-                            placeholder="City"
-                            value={formData.clinicDetails?.address?.city || ""}
-                            onChange={(e) =>
-                              handleInputChange(
-                                "clinicDetails.address.city",
-                                e.target.value,
-                              )
-                            }
-                            className="w-full rounded-md border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-900 transition hover:border-slate-300 focus:outline-none focus:ring-2"
-                          />
-                          <input
-                            type="text"
-                            placeholder="State"
+                          <SearchableSelect
+                            ariaLabel="State"
+                            placeholder="Select State"
+                            searchPlaceholder="Search state..."
                             value={formData.clinicDetails?.address?.state || ""}
-                            onChange={(e) =>
-                              handleInputChange(
-                                "clinicDetails.address.state",
-                                e.target.value,
-                              )
+                            options={[
+                              ...(formData.clinicDetails?.address?.state &&
+                              !statesList.some((s) => s.name === formData.clinicDetails.address.state)
+                                ? [formData.clinicDetails.address.state]
+                                : []),
+                              ...statesList.map((s) => s.name),
+                            ]}
+                            onChange={(nextState) => {
+                              handleInputChange("clinicDetails.address.state", nextState);
+                              handleInputChange("clinicDetails.address.city", "");
+                            }}
+                            className="rounded-md border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-900 hover:border-slate-300 focus:outline-none focus:ring-2"
+                          />
+                          <SearchableSelect
+                            ariaLabel="City"
+                            placeholder="Select City"
+                            searchPlaceholder="Search city..."
+                            disabled={!formData.clinicDetails?.address?.state}
+                            value={formData.clinicDetails?.address?.city || ""}
+                            options={[
+                              ...(formData.clinicDetails?.address?.city &&
+                              !citiesList.some((c) => c.name === formData.clinicDetails.address.city)
+                                ? [formData.clinicDetails.address.city]
+                                : []),
+                              ...citiesList.map((c) => c.name),
+                            ]}
+                            onChange={(nextCity) =>
+                              handleInputChange("clinicDetails.address.city", nextCity)
                             }
-                            className="w-full rounded-md border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-900 transition hover:border-slate-300 focus:outline-none focus:ring-2"
+                            className="rounded-md border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-900 hover:border-slate-300 focus:outline-none focus:ring-2"
                           />
                         </div>
                         <div className="grid grid-cols-2 gap-2">
                           <input
                             type="text"
+                            inputMode="numeric"
+                            maxLength={6}
                             placeholder="Postal Code"
                             value={
                               formData.clinicDetails?.address?.postalCode || ""
@@ -3394,7 +3459,7 @@ const DoctorProfile = () => {
                             onChange={(e) =>
                               handleInputChange(
                                 "clinicDetails.address.postalCode",
-                                e.target.value,
+                                e.target.value.replace(/\D/g, "").slice(0, 6),
                               )
                             }
                             className="w-full rounded-md border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-900 transition hover:border-slate-300 focus:outline-none focus:ring-2"
@@ -3822,9 +3887,9 @@ const DoctorProfile = () => {
               />
             )}
 
-            {/* Save bar - Mobile: stays above the tab bar while editing */}
+            {/* Save bar - Mobile: stays above the tab bar while editing, moves inline when keyboard is open */}
             {isEditing && (
-              <div className="fixed inset-x-0 bottom-[calc(3.8rem+var(--app-safe-bottom))] z-30 flex gap-3 border-t border-slate-200 bg-white/95 px-4 py-3 backdrop-blur md:bottom-0 lg:hidden">
+              <div className={`${keyboardOpen ? "static mt-6 border-t border-slate-200 bg-white pt-4" : "fixed inset-x-0 bottom-[calc(3.8rem+var(--app-safe-bottom))] z-30 border-t border-slate-200 bg-white/95 px-4 py-3 backdrop-blur md:bottom-0"} flex gap-3 lg:hidden`}>
                 <button
                   type="button"
                   onClick={handleCancel}
@@ -3857,88 +3922,100 @@ const SupportHistory = ({ role }) => {
   const toast = useToast();
 
   useEffect(() => {
-    const fetchSupportHistory = async () => {
-      try {
-        setIsLoading(true);
-        const response = await getSupportHistory();
+    let active = true;
 
-        // Handle different response structures
+    const fetchSupportHistory = async ({ silent = false } = {}) => {
+      try {
+        if (!silent) setIsLoading(true);
+        const response = await getSupportTickets({ page: 1, limit: 20 });
+
         let tickets = [];
         if (Array.isArray(response)) {
           tickets = response;
+        } else if (Array.isArray(response?.items)) {
+          tickets = response.items;
         } else if (response && response.success && response.data) {
-          // Check if data is an array or has items property
           if (Array.isArray(response.data)) {
             tickets = response.data;
-          } else if (
-            response.data.items &&
-            Array.isArray(response.data.items)
-          ) {
+          } else if (Array.isArray(response.data.items)) {
             tickets = response.data.items;
-          } else if (
-            response.data.tickets &&
-            Array.isArray(response.data.tickets)
-          ) {
+          } else if (Array.isArray(response.data.tickets)) {
             tickets = response.data.tickets;
-          } else if (
-            response.data.history &&
-            Array.isArray(response.data.history)
-          ) {
-            tickets = response.data.history;
           }
-        } else if (
-          response &&
-          response.tickets &&
-          Array.isArray(response.tickets)
-        ) {
-          tickets = response.tickets;
-        } else if (response && response.data && Array.isArray(response.data)) {
-          tickets = response.data;
         }
 
-        // Transform tickets to match component structure
-        const transformedTickets = tickets.map((ticket) => ({
-          id: ticket._id || ticket.id,
-          _id: ticket._id || ticket.id,
-          note: ticket.message || ticket.subject || ticket.note || "",
-          subject: ticket.subject || ticket.message || "",
-          message: ticket.message || ticket.subject || "",
-          status: ticket.status || "pending",
-          createdAt:
-            ticket.createdAt || ticket.date || new Date().toISOString(),
-          updatedAt:
-            ticket.updatedAt ||
-            ticket.updatedAt ||
-            ticket.createdAt ||
-            new Date().toISOString(),
-          adminNote:
-            ticket.adminNote || ticket.response || ticket.adminResponse || "",
-          priority: ticket.priority || "medium",
-        }));
+        const transformedTickets = tickets.map((ticket) => {
+          const latestResponse = Array.isArray(ticket.responses) && ticket.responses.length > 0
+            ? ticket.responses[ticket.responses.length - 1]
+            : null;
+          return {
+            id: ticket._id || ticket.id,
+            _id: ticket._id || ticket.id,
+            note: ticket.subject || ticket.message || ticket.note || "",
+            subject: ticket.subject || "",
+            message: ticket.message || "",
+            status: ticket.status || "open",
+            createdAt: ticket.createdAt || ticket.date || new Date().toISOString(),
+            updatedAt: ticket.updatedAt || ticket.createdAt || new Date().toISOString(),
+            adminNote:
+              ticket.adminNote ||
+              ticket.response ||
+              ticket.adminResponse ||
+              latestResponse?.message ||
+              "",
+            priority: ticket.priority || "medium",
+          };
+        });
 
-        setSupportRequests(
-          Array.isArray(transformedTickets) ? transformedTickets : [],
-        );
+        if (active) {
+          setSupportRequests(Array.isArray(transformedTickets) ? transformedTickets : []);
+        }
       } catch (error) {
         console.error("Error fetching support history:", error);
-        toast.error("Failed to load support history");
-        setSupportRequests([]);
+        if (!silent) toast.error("Failed to load support history");
+        if (active && !silent) setSupportRequests([]);
       } finally {
-        setIsLoading(false);
+        if (active && !silent) setIsLoading(false);
       }
     };
 
     fetchSupportHistory();
+
+    const onRefresh = () => fetchSupportHistory({ silent: true });
+    window.addEventListener("focus", onRefresh);
+
+    let socket = null;
+    try {
+      socket = initSocket(role || "doctor");
+      if (socket) {
+        socket.on("support:ticket:created", onRefresh);
+        socket.on("support:ticket:status:updated", onRefresh);
+        socket.on("support:ticket:responded", onRefresh);
+      }
+    } catch {
+      // Ignore socket initialization errors
+    }
+
+    return () => {
+      active = false;
+      window.removeEventListener("focus", onRefresh);
+      if (socket) {
+        socket.off("support:ticket:created", onRefresh);
+        socket.off("support:ticket:status:updated", onRefresh);
+        socket.off("support:ticket:responded", onRefresh);
+      }
+    };
   }, [role, toast]);
 
   const getStatusBadge = (status) => {
     const statusConfig = {
+      open: { label: "Open", color: "bg-amber-100 text-amber-800" },
       pending: { label: "Pending", color: "bg-yellow-100 text-yellow-800" },
       in_progress: { label: "In Progress", color: "bg-blue-100 text-blue-800" },
       resolved: { label: "Resolved", color: "bg-green-100 text-green-800" },
       closed: { label: "Closed", color: "bg-slate-100 text-slate-800" },
     };
-    const config = statusConfig[status] || statusConfig.pending;
+    const config = statusConfig[status] || statusConfig.open;
     return (
       <span
         className={`inline-flex items-center rounded-full px-2 py-0.5 text-xs font-semibold ${config.color}`}

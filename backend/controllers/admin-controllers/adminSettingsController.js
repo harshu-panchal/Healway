@@ -14,7 +14,7 @@ exports.getSettings = asyncHandler(async (req, res) => {
 // PATCH /api/admin/settings
 exports.updateSettings = asyncHandler(async (req, res) => {
   const updateData = req.body;
-  const settings = await AdminSettings.getSettings();
+  const settings = await AdminSettings.getSettings({ bypassCache: true });
 
   // Handle nested object merges manually to ensure Mongoose detects changes
   if (updateData.platformSettings) {
@@ -64,6 +64,7 @@ exports.updateSettings = asyncHandler(async (req, res) => {
   });
 
   await settings.save();
+  AdminSettings.invalidateCache();
 
   return res.status(200).json({
     success: true,

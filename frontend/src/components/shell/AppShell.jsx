@@ -15,6 +15,7 @@ import RoleSwitcher from '../RoleSwitcher'
 import { getPatientProfile } from '../../modules/patient/patient-services/patientService'
 import { getDoctorProfile } from '../../modules/doctor/doctor-services/doctorService'
 import { getFileUrl } from '../../utils/apiClient'
+import { useKeyboardOpen } from '../../hooks/useKeyboardOpen'
 
 const initials = (name) =>
   name.split(' ').filter(Boolean).slice(0, 2).map((p) => p[0]?.toUpperCase()).join('') || 'U'
@@ -110,8 +111,8 @@ const AppShell = ({ role, children, bare = false }) => {
     setTimeout(() => navigate('/doctor/login?force=1', { replace: true }), 300)
   }
 
-  // Focused flows (e.g. the refer form) hide the bottom tab bar
-  const hideTabBar = pathname.startsWith('/patient/refer/')
+  const hideTabBar = false
+  const keyboardOpen = useKeyboardOpen()
   const isAndroid = typeof navigator !== 'undefined' && /Android/i.test(navigator.userAgent)
 
   return (
@@ -181,7 +182,8 @@ const AppShell = ({ role, children, bare = false }) => {
       </main>
 
       {/* Footer (desktop / tablet) */}
-      <footer className="hidden border-t border-slate-200 bg-white md:block">
+      {!keyboardOpen && (
+        <footer className="hidden border-t border-slate-200 bg-white md:block">
         <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-4 px-4 py-6 text-sm text-slate-500 sm:px-6 lg:px-8">
           <div className="flex items-center gap-3">
             <BrandLogo className="h-8 w-8 object-contain" />
@@ -198,9 +200,10 @@ const AppShell = ({ role, children, bare = false }) => {
           <p className="text-xs">&copy; {new Date().getFullYear()} {appName}. All rights reserved.</p>
         </div>
       </footer>
+      )}
 
       {/* Bottom tab bar (mobile) */}
-      {!hideTabBar && (
+      {!hideTabBar && !keyboardOpen && (
         <nav className={`fixed inset-x-0 bottom-0 z-40 border-t border-slate-200 bg-white/95 shadow-[0_-4px_16px_rgba(15,23,42,0.06)] backdrop-blur md:hidden ${isAndroid ? 'pb-0' : 'pb-[env(safe-area-inset-bottom,0px)]'}`} aria-label="Primary">
           <ul className="mx-auto grid max-w-md grid-cols-5">
             {items.map((item) => {

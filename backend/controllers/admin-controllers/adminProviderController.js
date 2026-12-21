@@ -71,10 +71,10 @@ const processClinicImageInputs = async (clinicImages = []) => {
   const processedImages = [];
 
   for (const img of clinicImages.slice(0, 5)) {
-    if (img?.url && img?.publicId) {
+    if (img?.url && !img?.data) {
       processedImages.push({
         url: img.url,
-        publicId: img.publicId,
+        publicId: img.publicId || img._id?.toString() || 'existing',
         uploadedAt: img.uploadedAt || new Date(),
       });
       continue;
@@ -101,7 +101,7 @@ const processProfileImageInput = async (profileImage) => {
 
   // If it's already a URL
   if (typeof profileImage === 'string') {
-    if (profileImage.startsWith('http://') || profileImage.startsWith('https://')) {
+    if (profileImage.startsWith('http://') || profileImage.startsWith('https://') || profileImage.startsWith('/')) {
       return profileImage;
     }
     if (profileImage.startsWith('data:')) {
@@ -214,15 +214,36 @@ exports.getDoctors = asyncHandler(async (req, res) => {
     sort.createdAt = -1;
   }
 
-  const [items, total] = await Promise.all([
-    Doctor.find(finalFilter).sort(sort).skip(skip).limit(limit),
+  const [items, total, summaryAgg] = await Promise.all([
+    Doctor.find(finalFilter)
+      .select('-password -documents -clinicDetails.images -digitalSignature -availability -availabilitySlots -blockedDates -breakTimes -temporaryAvailability -fcmTokens -fcmTokenMobile -bio -education')
+      .sort(sort)
+      .skip(skip)
+      .limit(limit)
+      .lean(),
     Doctor.countDocuments(finalFilter),
+    Doctor.aggregate([
+      {
+        $group: {
+          _id: null,
+          total: { $sum: 1 },
+          verified: { $sum: { $cond: [{ $eq: ['$status', APPROVAL_STATUS.APPROVED] }, 1, 0] } },
+          pending: { $sum: { $cond: [{ $eq: ['$status', APPROVAL_STATUS.PENDING] }, 1, 0] } },
+          rejected: { $sum: { $cond: [{ $eq: ['$status', APPROVAL_STATUS.REJECTED] }, 1, 0] } },
+          featured: { $sum: { $cond: [{ $eq: ['$isFeatured', true] }, 1, 0] } },
+        },
+      },
+    ]),
   ]);
+
+  const summary = summaryAgg[0] || { total: 0, verified: 0, pending: 0, rejected: 0, featured: 0 };
+  delete summary._id;
 
   return res.status(200).json({
     success: true,
     data: {
       items,
+      summary,
       pagination: {
         page,
         limit,
@@ -813,7 +834,8 @@ exports.updateDoctor = asyncHandler(async (req, res) => {
     doctor.education = education.filter((item) => item?.institution || item?.degree || item?.year);
   }
 
-  const clinicPayload = clinicDetails ? { ...clinicDetails } : (doctor.clinicDetails || {});
+  const existingClinic = doctor.clinicDetails?.toObject ? doctor.clinicDetails.toObject() : (doctor.clinicDetails || {});
+  const clinicPayload = clinicDetails ? { ...existingClinic, ...clinicDetails } : { ...existingClinic };
   if (clinicName) clinicPayload.name = String(clinicName).trim();
   if (clinicAddress) clinicPayload.address = clinicAddress;
   if (documents !== undefined) {
@@ -822,7 +844,10 @@ exports.updateDoctor = asyncHandler(async (req, res) => {
   if (clinicImages !== undefined) {
     clinicPayload.images = await processClinicImageInputs(clinicImages);
   }
-  if (Object.keys(clinicPayload).length) doctor.clinicDetails = clinicPayload;
+  if (Object.keys(clinicPayload).length) {
+    doctor.clinicDetails = clinicPayload;
+    doctor.markModified('clinicDetails');
+  }
 
   const originalFee = toOptionalNumber(original_fees);
   const discountAmount = toOptionalNumber(discount_amount);

@@ -506,8 +506,8 @@ const AdminSpecialization = () => {
             {showModal && (
                 <div className="fixed inset-0 z-[100] flex items-center justify-center p-4">
                     <div className="absolute inset-0 bg-slate-900/60 backdrop-blur-sm" onClick={() => !submitting && closeModal()}></div>
-                    <div className="bg-white rounded-3xl w-full max-w-lg relative z-10 overflow-hidden shadow-2xl animate-in fade-in zoom-in duration-200">
-                        <div className="p-6 border-b border-slate-100 flex justify-between items-center bg-slate-50/50">
+                    <div className="bg-white rounded-3xl w-full max-w-lg max-h-[90vh] flex flex-col relative z-10 overflow-hidden shadow-2xl animate-in fade-in zoom-in duration-200">
+                        <div className="shrink-0 p-6 border-b border-slate-100 flex justify-between items-center bg-slate-50/50">
                             <div>
                                 <h2 className="text-xl font-bold text-slate-900">{editingSpecialty ? 'Edit Specialization' : 'Add Specialization'}</h2>
                                 <p className="text-slate-500 text-sm mt-1">Fill in the details for the medical category.</p>
@@ -516,7 +516,7 @@ const AdminSpecialization = () => {
                                 <IoAddOutline className="text-2xl rotate-45" />
                             </button>
                         </div>
-                        <form onSubmit={handleSubmit} className="p-6 space-y-4">
+                        <form onSubmit={handleSubmit} className="flex-1 overflow-y-auto p-6 space-y-4">
                             <div>
                                 <label className="block text-sm font-semibold text-slate-700 mb-1.5">Specialization Name</label>
                                 <input

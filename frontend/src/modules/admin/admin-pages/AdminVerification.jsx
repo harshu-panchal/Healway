@@ -8,21 +8,18 @@ import { isInPersonService } from '../../../utils/inPersonServices'
 import { useToast } from '../../../contexts/ToastContext'
 import {
   getDoctors,
+  getDoctorById,
   rejectDoctor,
   verifyDoctor,
 } from '../admin-services/adminService'
+import { getFileUrl } from '../../../utils/apiClient'
 import OpdSchedule from '../admin-components/OpdSchedule'
 import Pagination from '../../../components/Pagination'
 
 // Helper function to normalize document URLs
 const normalizeDocumentUrl = (url) => {
   if (!url) return ''
-  if (url.startsWith('http://') || url.startsWith('https://')) {
-    return url
-  }
-  const apiBaseUrl = import.meta.env.VITE_API_BASE_URL || 'http://localhost:5000/api'
-  const baseUrl = apiBaseUrl.replace('/api', '')
-  return `${baseUrl}${url.startsWith('/') ? url : `/${url}`}`
+  return getFileUrl(url) || url
 }
 
 // Helper to transform backend data to frontend format
@@ -450,7 +447,21 @@ const AdminVerification = () => {
                           {verification.status}
                         </span>
                         <div className="flex items-center gap-2">
-                          <button onClick={() => setViewingVerification(verification)} className="flex items-center gap-1 rounded-lg bg-slate-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-slate-700">
+                          <button
+                            onClick={async () => {
+                              setViewingVerification(verification)
+                              try {
+                                const res = await getDoctorById(verification.id)
+                                if (res?.success && res?.data) {
+                                  const full = transformVerification(res.data, 'doctor')
+                                  if (full) setViewingVerification(full)
+                                }
+                              } catch {
+                                // Keep initial summary data if detail fetch fails
+                              }
+                            }}
+                            className="flex items-center gap-1 rounded-lg bg-slate-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-slate-700"
+                          >
                             <IoEyeOutline className="h-3.5 w-3.5" />
                             View
                           </button>

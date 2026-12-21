@@ -17,6 +17,12 @@ const { getDoctorApprovalMissingFields } = require('../../utils/doctorApproval')
 const { hasActiveSubscription } = require('../../utils/referralAccess');
 const { saveBuffer, uploadFromBuffer, STANDARDS } = require('../../services/fileUploadService');
 const { canDoctorLogin, isTokenRevokedForDoctor } = require('../../utils/doctorAccess');
+const {
+  generateUniqueReferralCode,
+  ensureUserReferralCode,
+  findReferrerByCode,
+  getReferralCount,
+} = require('../../utils/referralCode');
 
 const parseName = ({ firstName, lastName, name }) => {
   if (firstName) {
@@ -83,6 +89,7 @@ exports.registerDoctor = asyncHandler(async (req, res) => {
     isDoctor,
     hospitalImages,
     referenceName,
+    referralCode,
     providerType: rawProviderType,
   } = req.body;
 
@@ -543,6 +550,27 @@ exports.registerDoctor = asyncHandler(async (req, res) => {
     }
   }
 
+  let referredBy;
+  let resolvedReferenceName = referenceName || '';
+  if (referralCode && String(referralCode).trim()) {
+    const referrer = await findReferrerByCode(referralCode);
+    if (!referrer) {
+      return res.status(400).json({
+        success: false,
+        message: 'Invalid referral code. Please check and try again, or leave it blank.',
+      });
+    }
+    referredBy = {
+      userId: referrer.user._id,
+      role: referrer.role,
+      code: referrer.code,
+      name: referrer.name,
+    };
+    resolvedReferenceName = referrer.name;
+  }
+
+  const newReferralCode = await generateUniqueReferralCode();
+
   const doctor = await Doctor.create({
     firstName: resolvedName.firstName,
     lastName: resolvedName.lastName || '',
@@ -565,7 +593,9 @@ exports.registerDoctor = asyncHandler(async (req, res) => {
     consultationFee: finalConsultationFee,
     profileImage: processedProfileImage,
     isDoctor: isDoctor === true || isDoctor === 'true',
-    referenceName: referenceName || '',
+    referenceName: resolvedReferenceName,
+    referralCode: newReferralCode,
+    ...(referredBy ? { referredBy } : {}),
   });
 
 
@@ -698,8 +728,10 @@ exports.loginDoctor = asyncHandler(async (req, res) => {
 
 exports.getDoctorProfile = asyncHandler(async (req, res) => {
   const doctor = await getProfileByRoleAndId(ROLES.DOCTOR, req.auth.id);
+  await ensureUserReferralCode(doctor);
   const data = doctor?.toJSON ? doctor.toJSON() : doctor;
   data.hasActiveSubscription = hasActiveSubscription(doctor);
+  data.referralCount = await getReferralCount(doctor._id);
 
   // Shown to the doctor beside the follower count, as referring doctors see it
   if (data?.specialization) {

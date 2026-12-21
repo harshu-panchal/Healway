@@ -1,7 +1,22 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
-import { IoArrowBackOutline, IoDocumentTextOutline } from 'react-icons/io5'
+import { IoArrowBackOutline, IoChevronDownOutline, IoDocumentTextOutline } from 'react-icons/io5'
 import { getLegalDocument } from '../../services/legalService'
+
+const DEFAULT_FAQ_ITEMS = [
+  {
+    question: 'How does RefNex connect referring doctors and consultant doctors?',
+    answer: 'Referring doctors can browse verified consultants and diagnostic centres, send patient referrals with clinical notes or voice notes, and track visit status in real time.',
+  },
+  {
+    question: 'How do I register on RefNex?',
+    answer: 'Click Sign Up on the onboarding page, choose Referring Doctor or Consultant Doctor, fill in your details (plus an optional referral code if invited), and verify with OTP.',
+  },
+  {
+    question: 'Can I invite other doctors using a referral code?',
+    answer: 'Yes. Every registered doctor receives a unique referral code and shareable registration link in their Dashboard and Profile to invite colleagues directly.',
+  },
+]
 
 const fallbackContent = {
   terms: `Welcome to RefNex. By using this platform, you agree to follow applicable laws, maintain truthful account information, and use services responsibly. RefNex may update these terms from time to time. Continued use after updates means you accept those updates.`,
@@ -38,6 +53,8 @@ const LegalContentPage = ({ type, role }) => {
   const navigate = useNavigate()
   const location = useLocation()
   const [content, setContent] = useState('')
+  const [faqItems, setFaqItems] = useState([])
+  const [openFaqIndex, setOpenFaqIndex] = useState(0)
   const [lastUpdatedAt, setLastUpdatedAt] = useState(null)
   const [isLoading, setIsLoading] = useState(true)
 
@@ -51,6 +68,7 @@ const LegalContentPage = ({ type, role }) => {
         const data = await getLegalDocument(type, role)
         if (!isMounted) return
         setContent((data?.content || '').trim())
+        setFaqItems(Array.isArray(data?.faqItems) ? data.faqItems : [])
         setLastUpdatedAt(data?.lastUpdatedAt || null)
       } catch (error) {
         console.error(`Failed to load ${type} content:`, error)
@@ -77,12 +95,18 @@ const LegalContentPage = ({ type, role }) => {
 
     if (fromPath) {
       navigate(fromPath, {
+        replace: true,
         state: restoreAuthView ? { restoreAuthView } : undefined,
       })
       return
     }
 
-    navigate(-1)
+    if (window.history.state?.idx > 0) {
+      navigate(-1)
+      return
+    }
+
+    navigate(role === 'doctor' ? '/doctor/login' : '/', { replace: true })
   }
 
   return (
@@ -111,6 +135,35 @@ const LegalContentPage = ({ type, role }) => {
 
           {isLoading ? (
             <p className="text-sm text-slate-500">Loading content...</p>
+          ) : type === 'faq' && (faqItems.length > 0 || !content) ? (
+            <div className="space-y-3">
+              {(faqItems.length > 0 ? faqItems : DEFAULT_FAQ_ITEMS).map((item, index) => {
+                const isOpen = openFaqIndex === index
+                return (
+                  <div
+                    key={index}
+                    className="overflow-hidden rounded-xl border border-slate-200 bg-slate-50/70 transition"
+                  >
+                    <button
+                      type="button"
+                      onClick={() => setOpenFaqIndex(isOpen ? -1 : index)}
+                      aria-expanded={isOpen}
+                      className="flex w-full items-center justify-between gap-3 px-4 py-3.5 text-left text-sm font-semibold text-slate-900 hover:bg-slate-100/70 sm:text-base"
+                    >
+                      <span>{item.question}</span>
+                      <IoChevronDownOutline
+                        className={`h-4 w-4 shrink-0 text-slate-500 transition-transform ${isOpen ? 'rotate-180' : ''}`}
+                      />
+                    </button>
+                    {isOpen && (
+                      <div className="border-t border-slate-200/80 bg-white px-4 py-3.5 text-sm leading-6 text-slate-700 whitespace-pre-wrap">
+                        {item.answer}
+                      </div>
+                    )}
+                  </div>
+                )
+              })}
+            </div>
           ) : (
             <div className="rounded-xl border border-slate-100 bg-slate-50 p-4 sm:p-5">
               <pre className="whitespace-pre-wrap break-words font-sans text-sm leading-6 text-slate-700 sm:text-[15px]">

@@ -1,8 +1,9 @@
 import { lazy, Suspense, useEffect } from 'react'
-import { BrowserRouter as Router, Routes, Route, Navigate, useLocation } from 'react-router-dom'
+import { BrowserRouter as Router, Routes, Route, Navigate, useLocation, useParams } from 'react-router-dom'
 import { ToastContainer } from 'react-toastify'
 import 'react-toastify/dist/ReactToastify.css'
 import { getAuthToken } from './utils/apiClient'
+import { savePendingReferralCode } from './utils/appReferral'
 import { NotificationProvider } from './contexts/NotificationContext'
 import PageLoader from './components/PageLoader'
 import ProtectedRoute from './components/ProtectedRoute'
@@ -294,13 +295,11 @@ function DoctorRoutes() {
   ].includes(location.pathname)
   const doctorToken = getAuthToken('doctor')
   const patientToken = getAuthToken('patient')
-  const adminToken = getAuthToken('admin')
 
   // If already authenticated and on login page, redirect to the right dashboard
   if (!forceLogin && location.pathname === '/doctor/login') {
     if (doctorToken) return <Navigate to="/doctor/dashboard" replace />
     if (patientToken) return <Navigate to="/patient/dashboard" replace />
-    if (adminToken) return <Navigate to="/admin/dashboard" replace />
   }
 
   // If already authenticated as a doctor and on signup page, redirect to dashboard
@@ -543,6 +542,26 @@ function DefaultRedirect() {
   )
 }
 
+function ReferralQueryCapture() {
+  const location = useLocation()
+  useEffect(() => {
+    const params = new URLSearchParams(location.search)
+    const ref = params.get('ref') || params.get('referral')
+    if (ref) {
+      savePendingReferralCode(ref)
+    }
+  }, [location.search])
+  return null
+}
+
+function ReferralJoinRedirect() {
+  const { code } = useParams()
+  useEffect(() => {
+    if (code) savePendingReferralCode(code)
+  }, [code])
+  return <Navigate to={`/onboarding?ref=${encodeURIComponent(code || '')}`} replace />
+}
+
 function App() {
   useEffect(() => {
     // Initialize push notifications: register service worker on app load
@@ -556,6 +575,7 @@ function App() {
 
   return (
       <Router>
+        <ReferralQueryCapture />
         <ScrollToTop />
         <div className="min-h-screen bg-slate-50 text-slate-900">
           <Routes>
@@ -583,6 +603,8 @@ function App() {
             <Route path="/onboarding" element={
               <Suspense fallback={<PageLoader />}><WebOnBoarding /></Suspense>
             } />
+            <Route path="/join/:code" element={<ReferralJoinRedirect />} />
+            <Route path="/r/:code" element={<ReferralJoinRedirect />} />
 
           {/* Public legal pages used by signup flows */}
           <Route path="/terms" element={

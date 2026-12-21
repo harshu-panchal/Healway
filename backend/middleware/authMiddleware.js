@@ -59,7 +59,9 @@ const protect = (...allowedRoles) =>
     }
 
     const Model = getModelForRole(role);
-    const user = await Model.findById(id);
+    const user = await Model.findById(id)
+      .select('-password -documents -clinicDetails.images -digitalSignature -availability -availabilitySlots -blockedDates -breakTimes -temporaryAvailability -fcmTokens -fcmTokenMobile')
+      .lean();
 
     if (!user) {
       throw createError(401, 'Account not found. Please login again.');

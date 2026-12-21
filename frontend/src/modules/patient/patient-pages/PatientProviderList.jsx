@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import { useLocation, useNavigate, useSearchParams } from 'react-router-dom'
-import { IoArrowBackOutline, IoBusinessOutline, IoSearchOutline, IoLocationOutline } from 'react-icons/io5'
+import { IoArrowBackOutline, IoBusinessOutline, IoSearchOutline, IoLocationOutline, IoSchoolOutline, IoLanguageOutline } from 'react-icons/io5'
 import { getDiscoveryDoctors, getSpecialties } from '../patient-services/patientService'
 import { getCategory } from '../../../utils/providerCategories'
 import { Avatar } from '../../../components/shell/AppShell'
@@ -139,13 +139,25 @@ const PatientProviderList = () => {
                         </p>
                       )}
                       {isConsultant && p.specialization && <p className="mt-0.5 truncate text-sm font-medium text-primary-dark">{p.specialization}</p>}
+                      {p.qualification && (
+                        <p className="mt-0.5 flex items-center gap-1 truncate text-xs font-medium text-slate-600">
+                          <IoSchoolOutline className="h-3.5 w-3.5 shrink-0 text-slate-400" />
+                          <span className="truncate">{p.qualification}</span>
+                        </p>
+                      )}
                       {(clinic?.name || city) && (
                         <p className="mt-0.5 flex items-center gap-1 truncate text-xs text-slate-500"><IoLocationOutline className="shrink-0" /> {[clinic?.name, city].filter(Boolean).join(', ')}</p>
                       )}
                     </div>
                   </div>
                   <div className="mt-3 flex flex-wrap gap-2 text-xs">
-                    {p.experienceYears ? <span className="rounded-full bg-slate-100 px-2.5 py-1 font-medium text-slate-600">{p.experienceYears} yrs experience</span> : null}
+                    {Number(p.experienceYears) > 0 ? <span className="rounded-full bg-slate-100 px-2.5 py-1 font-medium text-slate-600">{p.experienceYears} yrs experience</span> : null}
+                    {Array.isArray(p.languages) && p.languages.length > 0 && (
+                      <span className="inline-flex items-center gap-1 rounded-full bg-slate-100 px-2.5 py-1 font-medium text-slate-600">
+                        <IoLanguageOutline className="h-3.5 w-3.5 shrink-0 text-slate-500" />
+                        {p.languages.join(', ')}
+                      </span>
+                    )}
                     {isConsultant && Number(fee) > 0 ? <span className="rounded-full bg-slate-100 px-2.5 py-1 font-medium text-slate-600">OPD ₹{fee}</span> : null}
                     {!canBookDoctor(p) && <span className="rounded-full bg-amber-50 px-2.5 py-1 font-medium text-amber-700">Not accepting referrals</span>}
                   </div>

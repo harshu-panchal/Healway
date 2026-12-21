@@ -21,7 +21,17 @@ import {
   IoCloseOutline,
   IoAddOutline,
   IoSearchOutline,
+  IoGiftOutline,
+  IoCheckmarkCircleOutline,
+  IoAlertCircleOutline,
 } from 'react-icons/io5'
+import {
+  clearPendingReferralCode,
+  getPendingReferralCode,
+  normalizeReferralCode,
+  savePendingReferralCode,
+  validateReferralCode,
+} from '../../../utils/appReferral'
 import { DOCUMENT_ACCEPT, isDocumentFile, shrinkImage } from '../../../utils/imagePicker'
 import ImagePicker from '../../../components/ImagePicker'
 import { FaStethoscope, FaUserMd } from 'react-icons/fa'
@@ -69,7 +79,7 @@ const getInitialLoginStateForRole = (role) => {
 
 const OTP_LENGTH = 4
 
-const DoctorLogin = ({ embedded = false, initialMode, initialRole = 'patient' }) => {
+const DoctorLogin = ({ embedded = false, initialMode, initialRole }) => {
   const { appName } = useBranding()
   const navigate = useNavigate()
   const location = useLocation()
@@ -82,15 +92,28 @@ const DoctorLogin = ({ embedded = false, initialMode, initialRole = 'patient' })
 
     const doctorToken = getAuthToken('doctor')
     const patientToken = getAuthToken('patient')
-    const adminToken = getAuthToken('admin')
 
     if (doctorToken) return navigate('/doctor/dashboard', { replace: true })
     if (patientToken) return navigate('/patient/dashboard', { replace: true })
-    if (adminToken) return navigate('/admin/dashboard', { replace: true })
   }, [location.search, navigate])
 
-  const [mode, setMode] = useState(() => initialMode || localStorage.getItem('doctorAuthMode') || 'login') // 'login' | 'signup'
-  const [userRole, setUserRole] = useState(() => initialRole) // 'doctor' | 'patient'
+  const [mode, setMode] = useState(() => {
+    const restoreMode = location.state?.restoreAuthView?.mode
+    if (restoreMode === 'login' || restoreMode === 'signup') return restoreMode
+    const params = new URLSearchParams(location.search)
+    if (params.get('ref') || params.get('referral')) {
+      return initialMode || 'signup'
+    }
+    return initialMode || localStorage.getItem('doctorAuthMode') || 'login'
+  }) // 'login' | 'signup'
+  const [userRole, setUserRole] = useState(() => {
+    const restoreRole = location.state?.restoreAuthView?.userRole
+    if (restoreRole === 'doctor' || restoreRole === 'patient') return restoreRole
+    if (initialRole === 'doctor' || initialRole === 'patient') return initialRole
+    const savedRole = localStorage.getItem('doctorAuthRole')
+    if (savedRole === 'doctor' || savedRole === 'patient') return savedRole
+    return 'patient'
+  }) // 'doctor' | 'patient'
 
   // OTP-based login data states (shared for both doctor/patient roles)
   const [doctorLoginData, setDoctorLoginData] = useState(() =>
@@ -168,14 +191,20 @@ const DoctorLogin = ({ embedded = false, initialMode, initialRole = 'patient' })
     clinicImages: [], // Array for clinic/hospital images
     termsAccepted: false,
     isDoctor: true,
-    referenceName: '',
+    referralCode: '',
     providerType: PROVIDER_TYPES.CONSULTANT_DOCTOR,
   }
   const [doctorSignupData, setDoctorSignupData] = useState(() => {
     const saved = localStorage.getItem('doctorSignupData')
     const data = saved ? { ...initialDoctorSignupState, ...JSON.parse(saved) } : initialDoctorSignupState
+    const urlRef = new URLSearchParams(location.search).get('ref') || new URLSearchParams(location.search).get('referral')
+    const pendingRef = urlRef ? savePendingReferralCode(urlRef) : getPendingReferralCode()
     // Sign up here is for consultant doctors only, whatever an older saved draft says
-    return { ...data, providerType: PROVIDER_TYPES.CONSULTANT_DOCTOR }
+    return {
+      ...data,
+      referralCode: pendingRef || data.referralCode || '',
+      providerType: PROVIDER_TYPES.CONSULTANT_DOCTOR,
+    }
   })
   const isConsultantDoctorType = doctorSignupData.providerType === PROVIDER_TYPES.CONSULTANT_DOCTOR
 
@@ -185,7 +214,7 @@ const DoctorLogin = ({ embedded = false, initialMode, initialRole = 'patient' })
     lastName: '',
     email: '',
     phone: '',
-    referenceName: '',
+    referralCode: '',
     degree: '',
     profession: '',
     registeringAs: 'doctor',
@@ -193,13 +222,85 @@ const DoctorLogin = ({ embedded = false, initialMode, initialRole = 'patient' })
   }
   const [patientSignupData, setPatientSignupData] = useState(() => {
     const saved = localStorage.getItem('patientSignupData')
-    return saved ? { ...initialPatientSignupState, ...JSON.parse(saved) } : initialPatientSignupState
+    const data = saved ? { ...initialPatientSignupState, ...JSON.parse(saved) } : initialPatientSignupState
+    const urlRef = new URLSearchParams(location.search).get('ref') || new URLSearchParams(location.search).get('referral')
+    const pendingRef = urlRef ? savePendingReferralCode(urlRef) : getPendingReferralCode()
+    return {
+      ...data,
+      referralCode: pendingRef || data.referralCode || '',
+    }
   })
+
+  const [referralStatus, setReferralStatus] = useState({ loading: false, valid: false, referrerName: '', error: '' })
+  const activeReferralCode = userRole === 'patient' ? patientSignupData.referralCode : doctorSignupData.referralCode
+
+  // Sync URL ?ref= param if user navigates with a referral link
+  useEffect(() => {
+    const params = new URLSearchParams(location.search)
+    const urlRef = params.get('ref') || params.get('referral')
+    if (!urlRef) return
+    const normalized = savePendingReferralCode(urlRef)
+    if (!normalized) return
+    setPatientSignupData((prev) => ({ ...prev, referralCode: normalized }))
+    setDoctorSignupData((prev) => ({ ...prev, referralCode: normalized }))
+    if (!initialMode) setMode('signup')
+  }, [location.search, initialMode])
+
+  // Validate referral code as user types or when pre-filled from link
+  useEffect(() => {
+    if (mode !== 'signup') return
+    const code = normalizeReferralCode(activeReferralCode)
+    if (!code) {
+      setReferralStatus({ loading: false, valid: false, referrerName: '', error: '' })
+      return
+    }
+    if (code.length < 4) {
+      setReferralStatus({
+        loading: false,
+        valid: false,
+        referrerName: '',
+        error: 'Invalid referral code. Must be at least 4 characters.',
+      })
+      return
+    }
+
+    let cancelled = false
+    setReferralStatus((prev) => ({ ...prev, loading: true, error: '' }))
+    const timer = setTimeout(async () => {
+      try {
+        const res = await validateReferralCode(code)
+        if (cancelled) return
+        setReferralStatus({
+          loading: false,
+          valid: true,
+          referrerName: res?.referrerName || 'RefNex Member',
+          error: '',
+        })
+      } catch (err) {
+        if (cancelled) return
+        setReferralStatus({
+          loading: false,
+          valid: false,
+          referrerName: '',
+          error: err?.message || 'Invalid referral code',
+        })
+      }
+    }, 350)
+
+    return () => {
+      cancelled = true
+      clearTimeout(timer)
+    }
+  }, [activeReferralCode, mode])
 
   // Sync state to localStorage
   useEffect(() => {
     localStorage.setItem('doctorAuthMode', mode)
   }, [mode])
+
+  useEffect(() => {
+    localStorage.setItem('doctorAuthRole', userRole)
+  }, [userRole])
 
   useEffect(() => {
     localStorage.setItem('doctorSignupStep', signupStep)
@@ -215,6 +316,7 @@ const DoctorLogin = ({ embedded = false, initialMode, initialRole = 'patient' })
 
   const clearAuthSession = () => {
     localStorage.removeItem('doctorAuthMode')
+    localStorage.removeItem('doctorAuthRole')
     localStorage.removeItem('doctorSignupStep')
     localStorage.removeItem('doctorSignupData')
     localStorage.removeItem('patientSignupData')
@@ -673,6 +775,14 @@ const DoctorLogin = ({ embedded = false, initialMode, initialRole = 'patient' })
       return
     }
 
+    if (name === 'referralCode') {
+      setPatientSignupData((prev) => ({
+        ...prev,
+        referralCode: normalizeReferralCode(value).slice(0, 16),
+      }))
+      return
+    }
+
     setPatientSignupData((prev) => ({
       ...prev,
       [name]: type === 'checkbox' ? checked : value,
@@ -710,6 +820,27 @@ const DoctorLogin = ({ embedded = false, initialMode, initialRole = 'patient' })
       return
     }
 
+    if (patientSignupData.referralCode) {
+      const code = normalizeReferralCode(patientSignupData.referralCode)
+      if (code.length < 4) {
+        const msg = 'Invalid referral code. Must be at least 4 characters.'
+        setReferralStatus({ loading: false, valid: false, referrerName: '', error: msg })
+        toast.error(msg)
+        return
+      }
+      if (!referralStatus.valid) {
+        try {
+          const res = await validateReferralCode(code)
+          setReferralStatus({ loading: false, valid: true, referrerName: res?.referrerName || 'RefNex Member', error: '' })
+        } catch (err) {
+          const msg = err?.message || 'Invalid referral code. Please check and try again, or clear the field.'
+          setReferralStatus({ loading: false, valid: false, referrerName: '', error: msg })
+          toast.error(msg)
+          return
+        }
+      }
+    }
+
     setIsSubmitting(true)
 
     try {
@@ -718,7 +849,7 @@ const DoctorLogin = ({ embedded = false, initialMode, initialRole = 'patient' })
         lastName: patientSignupData.lastName || '',
         email: patientSignupData.email,
         phone: patientSignupData.phone,
-        referenceName: patientSignupData.referenceName || '',
+        referralCode: patientSignupData.referralCode || undefined,
         registeringAs: patientSignupData.registeringAs,
         degree: patientSignupData.degree.trim(),
         profession: patientSignupData.profession.trim(),
@@ -729,6 +860,7 @@ const DoctorLogin = ({ embedded = false, initialMode, initialRole = 'patient' })
       if (response) {
         toast.success('Account created successfully! Please login with OTP to continue.')
         clearAuthSession()
+        clearPendingReferralCode()
         setPatientSignupData(initialPatientSignupState)
         setMode('login')
         // Pre-fill phone for convenience
@@ -903,6 +1035,14 @@ const DoctorLogin = ({ embedded = false, initialMode, initialRole = 'patient' })
       setDoctorSignupData((prev) => ({
         ...prev,
         [name]: numericValue,
+      }))
+      return
+    }
+
+    if (name === 'referralCode') {
+      setDoctorSignupData((prev) => ({
+        ...prev,
+        referralCode: normalizeReferralCode(value).slice(0, 16),
       }))
       return
     }
@@ -1124,6 +1264,27 @@ const DoctorLogin = ({ embedded = false, initialMode, initialRole = 'patient' })
       return
     }
 
+    if (doctorSignupData.referralCode) {
+      const code = normalizeReferralCode(doctorSignupData.referralCode)
+      if (code.length < 4) {
+        const msg = 'Invalid referral code. Must be at least 4 characters.'
+        setReferralStatus({ loading: false, valid: false, referrerName: '', error: msg })
+        toast.error(msg)
+        return
+      }
+      if (!referralStatus.valid) {
+        try {
+          const res = await validateReferralCode(code)
+          setReferralStatus({ loading: false, valid: true, referrerName: res?.referrerName || 'RefNex Member', error: '' })
+        } catch (err) {
+          const msg = err?.message || 'Invalid referral code. Please check and try again, or clear the field.'
+          setReferralStatus({ loading: false, valid: false, referrerName: '', error: msg })
+          toast.error(msg)
+          return
+        }
+      }
+    }
+
     setIsSubmitting(true)
 
     try {
@@ -1165,7 +1326,7 @@ const DoctorLogin = ({ embedded = false, initialMode, initialRole = 'patient' })
           : undefined,
         clinicImages: doctorSignupData.clinicImages.length > 0 ? doctorSignupData.clinicImages : undefined,
         documents: doctorSignupData.documents.length > 0 ? doctorSignupData.documents : undefined,
-        referenceName: doctorSignupData.referenceName || undefined,
+        referralCode: doctorSignupData.referralCode || undefined,
       }
 
       delete payload.gender
@@ -1188,6 +1349,7 @@ const DoctorLogin = ({ embedded = false, initialMode, initialRole = 'patient' })
       if (response) {
         toast.success('Registration submitted successfully! Please wait for admin approval.')
         clearAuthSession()
+        clearPendingReferralCode()
         setDoctorSignupData(initialDoctorSignupState)
         setSignupStep(1)
         setMode('login')
@@ -1587,23 +1749,58 @@ const DoctorLogin = ({ embedded = false, initialMode, initialRole = 'patient' })
                 </div>
 
                 <div className="flex flex-col gap-1.5">
-                  <label htmlFor="patient-reference" className="text-sm font-semibold text-slate-700">
-                    Reference Name (Optional)
+                  <label htmlFor="patient-referralCode" className="text-sm font-semibold text-slate-700">
+                    Referral Code (Optional)
                   </label>
                   <div className="relative">
                     <span className="absolute inset-y-0 left-3 flex items-center text-primary">
-                      <IoPersonOutline className="h-5 w-5" aria-hidden="true" />
+                      <IoGiftOutline className="h-5 w-5" aria-hidden="true" />
                     </span>
                     <input
-                      id="patient-reference"
-                      name="referenceName"
+                      id="patient-referralCode"
+                      name="referralCode"
                       type="text"
-                      value={patientSignupData.referenceName}
+                      value={patientSignupData.referralCode}
                       onChange={handlePatientSignupChange}
-                      placeholder="Who referred you?"
-                      className="w-full rounded-xl border border-slate-200 bg-white px-4 py-3.5 pl-11 text-sm text-slate-900 shadow-sm outline-none transition focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
+                      placeholder="Enter referral code (e.g. RFX7K9M2)"
+                      maxLength={16}
+                      className={`w-full rounded-xl border bg-white px-4 py-3.5 pl-11 pr-10 text-sm uppercase tracking-wider text-slate-900 shadow-sm outline-none transition focus:outline-none focus:ring-2 ${
+                        referralStatus.error
+                          ? 'border-red-400 focus:border-red-500 focus:ring-red-200'
+                          : referralStatus.valid
+                            ? 'border-emerald-400 focus:border-emerald-500 focus:ring-emerald-200'
+                            : 'border-slate-200 focus:border-primary focus:ring-primary/20'
+                      }`}
                     />
+                    {patientSignupData.referralCode && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setPatientSignupData((prev) => ({ ...prev, referralCode: '' }))
+                          clearPendingReferralCode()
+                        }}
+                        className="absolute inset-y-0 right-3 flex items-center text-slate-400 hover:text-slate-600"
+                        aria-label="Clear referral code"
+                      >
+                        <IoCloseOutline className="h-4 w-4" />
+                      </button>
+                    )}
                   </div>
+                  {patientSignupData.referralCode && (
+                    referralStatus.loading ? (
+                      <p className="text-xs text-slate-500">Checking referral code...</p>
+                    ) : referralStatus.valid ? (
+                      <p className="flex items-center gap-1.5 text-xs font-medium text-emerald-600">
+                        <IoCheckmarkCircleOutline className="h-4 w-4 shrink-0" />
+                        Referred by {referralStatus.referrerName}
+                      </p>
+                    ) : referralStatus.error ? (
+                      <p className="flex items-center gap-1.5 text-xs font-medium text-red-500">
+                        <IoAlertCircleOutline className="h-4 w-4 shrink-0" />
+                        {referralStatus.error}
+                      </p>
+                    ) : null
+                  )}
                 </div>
 
                 <div className="flex flex-col gap-1.5">
@@ -1655,7 +1852,7 @@ const DoctorLogin = ({ embedded = false, initialMode, initialRole = 'patient' })
                       <Link
                         to="/terms"
                         state={{
-                          fromPath: location.pathname,
+                          fromPath: `${location.pathname}${location.search}`,
                           restoreAuthView: { mode: 'signup', userRole: 'patient' },
                         }}
                         className="text-primary hover:underline"
@@ -1666,7 +1863,7 @@ const DoctorLogin = ({ embedded = false, initialMode, initialRole = 'patient' })
                       <Link
                         to="/privacy"
                         state={{
-                          fromPath: location.pathname,
+                          fromPath: `${location.pathname}${location.search}`,
                           restoreAuthView: { mode: 'signup', userRole: 'patient' },
                         }}
                         className="text-primary hover:underline"
@@ -1849,24 +2046,59 @@ const DoctorLogin = ({ embedded = false, initialMode, initialRole = 'patient' })
 )}
 
                         <div className="flex flex-col gap-1.5">
-                          <label htmlFor="doctor-reference" className="text-sm font-semibold text-slate-700">
-                            Reference Name (Optional)
+                          <label htmlFor="doctor-referralCode" className="text-sm font-semibold text-slate-700">
+                            Referral Code (Optional)
                           </label>
                           <div className="relative">
                             <span className="absolute inset-y-0 left-3 flex items-center text-primary">
-                              <IoPersonOutline className="h-5 w-5" aria-hidden="true" />
+                              <IoGiftOutline className="h-5 w-5" aria-hidden="true" />
                             </span>
                             <input
-                              id="doctor-reference"
-                              name="referenceName"
+                              id="doctor-referralCode"
+                              name="referralCode"
                               type="text"
-                              value={doctorSignupData.referenceName}
+                              value={doctorSignupData.referralCode}
                               onChange={handleDoctorSignupChange}
-                              placeholder="Who referred you?"
-                              className="w-full rounded-xl border border-slate-200 bg-white px-4 py-3.5 pl-11 text-sm text-slate-900 shadow-sm outline-none transition focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
+                              placeholder="Enter referral code (e.g. RFX7K9M2)"
+                              maxLength={16}
+                              className={`w-full rounded-xl border bg-white px-4 py-3.5 pl-11 pr-10 text-sm uppercase tracking-wider text-slate-900 shadow-sm outline-none transition focus:outline-none focus:ring-2 ${
+                                referralStatus.error
+                                  ? 'border-red-400 focus:border-red-500 focus:ring-red-200'
+                                  : referralStatus.valid
+                                    ? 'border-emerald-400 focus:border-emerald-500 focus:ring-emerald-200'
+                                    : 'border-slate-200 focus:border-primary focus:ring-primary/20'
+                              }`}
                               style={{ '--tw-ring-color': 'var(--color-primary-border)' }}
                             />
+                            {doctorSignupData.referralCode && (
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setDoctorSignupData((prev) => ({ ...prev, referralCode: '' }))
+                                  clearPendingReferralCode()
+                                }}
+                                className="absolute inset-y-0 right-3 flex items-center text-slate-400 hover:text-slate-600"
+                                aria-label="Clear referral code"
+                              >
+                                <IoCloseOutline className="h-4 w-4" />
+                              </button>
+                            )}
                           </div>
+                          {doctorSignupData.referralCode && (
+                            referralStatus.loading ? (
+                              <p className="text-xs text-slate-500">Checking referral code...</p>
+                            ) : referralStatus.valid ? (
+                              <p className="flex items-center gap-1.5 text-xs font-medium text-emerald-600">
+                                <IoCheckmarkCircleOutline className="h-4 w-4 shrink-0" />
+                                Referred by {referralStatus.referrerName}
+                              </p>
+                            ) : referralStatus.error ? (
+                              <p className="flex items-center gap-1.5 text-xs font-medium text-red-500">
+                                <IoAlertCircleOutline className="h-4 w-4 shrink-0" />
+                                {referralStatus.error}
+                              </p>
+                            ) : null
+                          )}
                         </div>
 
                         <label className="flex items-start gap-3 rounded-xl bg-slate-50 px-4 py-4 text-sm text-slate-600">
@@ -1882,7 +2114,7 @@ const DoctorLogin = ({ embedded = false, initialMode, initialRole = 'patient' })
                             <Link
                               to="/doctor/terms-of-service"
                               state={{
-                                fromPath: location.pathname,
+                                fromPath: `${location.pathname}${location.search}`,
                                 restoreAuthView: { mode: 'signup', userRole: 'doctor', signupStep },
                               }}
                               className="font-semibold text-primary hover:text-primary-dark"
@@ -1893,7 +2125,7 @@ const DoctorLogin = ({ embedded = false, initialMode, initialRole = 'patient' })
                             <Link
                               to="/doctor/privacy-policy"
                               state={{
-                                fromPath: location.pathname,
+                                fromPath: `${location.pathname}${location.search}`,
                                 restoreAuthView: { mode: 'signup', userRole: 'doctor', signupStep },
                               }}
                               className="font-semibold text-primary hover:text-primary-dark"

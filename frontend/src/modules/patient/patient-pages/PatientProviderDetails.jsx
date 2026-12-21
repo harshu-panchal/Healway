@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
-import { IoArrowBackOutline, IoCloseOutline, IoHeart, IoHeartOutline, IoImagesOutline, IoLocationOutline, IoMedicalOutline, IoShieldCheckmarkOutline, IoTimeOutline } from 'react-icons/io5'
+import { IoArrowBackOutline, IoCloseOutline, IoHeart, IoHeartOutline, IoImagesOutline, IoLanguageOutline, IoLocationOutline, IoMedicalOutline, IoSchoolOutline, IoShieldCheckmarkOutline, IoTimeOutline } from 'react-icons/io5'
 import { getDoctorById, getFollowStatus, toggleFollowDoctor } from '../patient-services/patientService'
 import { getProviderTypeLabel } from '../../../utils/providerTypes'
 import { Avatar } from '../../../components/shell/AppShell'
@@ -106,7 +106,15 @@ const PatientProviderDetails = () => {
                 <div className="min-w-0 sm:pt-3">
                   <h1 className="break-words text-2xl font-bold tracking-tight text-secondary">{name}</h1>
                   <p className="text-sm font-medium text-slate-600">{subtitle}</p>
-                  <p className="mt-1 flex items-center gap-1.5 text-xs font-semibold text-primary-dark"><IoShieldCheckmarkOutline /> Verified provider{provider.experienceYears ? ` · ${provider.experienceYears} years experience` : ''}</p>
+                  {provider.qualification && (
+                    <p className="mt-1 flex items-center gap-1.5 text-xs font-semibold text-slate-600">
+                      <IoSchoolOutline className="h-3.5 w-3.5 shrink-0 text-primary" />
+                      <span>{provider.qualification}</span>
+                    </p>
+                  )}
+                  <p className="mt-1 flex items-center gap-1.5 text-xs font-semibold text-primary-dark">
+                    <IoShieldCheckmarkOutline /> Verified provider{Number(provider.experienceYears) > 0 ? ` · ${provider.experienceYears} years experience` : ''}
+                  </p>
                 </div>
               </div>
 
@@ -152,6 +160,35 @@ const PatientProviderDetails = () => {
               <div className="flex flex-wrap gap-2">
                 {provider.services.map((s) => <span key={s} className="rounded-full bg-slate-100 px-3 py-1.5 text-xs font-medium text-slate-700">{s}</span>)}
               </div>
+            </Card>
+          )}
+
+          {Array.isArray(provider.languages) && provider.languages.length > 0 && (
+            <Card className="p-5 sm:p-6">
+              <h2 className="mb-3 flex items-center gap-2 text-base font-bold text-secondary"><IoLanguageOutline className="text-primary" /> Languages Spoken</h2>
+              <div className="flex flex-wrap gap-2">
+                {provider.languages.map((lang) => (
+                  <span key={lang} className="rounded-full bg-primary/10 px-3 py-1.5 text-xs font-semibold text-primary-dark">
+                    {lang}
+                  </span>
+                ))}
+              </div>
+            </Card>
+          )}
+
+          {Array.isArray(provider.education) && provider.education.some((e) => e?.institution || e?.degree || e?.year) && (
+            <Card className="p-5 sm:p-6">
+              <h2 className="mb-3 flex items-center gap-2 text-base font-bold text-secondary"><IoSchoolOutline className="text-primary" /> Qualification &amp; Education</h2>
+              <ul className="space-y-2">
+                {provider.education
+                  .filter((e) => e?.institution || e?.degree || e?.year)
+                  .map((edu, idx) => (
+                    <li key={idx} className="rounded-xl bg-slate-50 px-3.5 py-2.5 text-sm">
+                      <p className="font-semibold text-slate-900">{[edu.degree, edu.institution].filter(Boolean).join(' · ')}</p>
+                      {edu.year && <p className="text-xs text-slate-500">Year: {edu.year}</p>}
+                    </li>
+                  ))}
+              </ul>
             </Card>
           )}
 

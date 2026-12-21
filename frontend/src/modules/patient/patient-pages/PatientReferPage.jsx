@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { IoArrowBackOutline, IoCheckmarkOutline, IoChevronDownOutline, IoLocationOutline, IoShieldCheckmarkOutline } from 'react-icons/io5'
 import { createReferral, getDoctorById, getReferralById, updateReferral, uploadVoiceNote } from '../patient-services/patientService'
+import { getFileUrl } from '../../../utils/apiClient'
 import { getProviderTypeLabel } from '../../../utils/providerTypes'
 import VoiceRecorder from '../patient-components/VoiceRecorder'
 import { Avatar } from '../../../components/shell/AppShell'
@@ -11,6 +12,7 @@ import { blobToDataUrl, clearDraft, dataUrlToBlob, readDraft, writeDraft } from 
 import { buildSchedule } from '../../../utils/opdSchedule'
 import PageLoader from '../../../components/PageLoader'
 import { useToast } from '../../../contexts/ToastContext'
+import { useKeyboardOpen } from '../../../hooks/useKeyboardOpen'
 
 const cleanName = (v) => v.replace(/[^a-zA-Z\s.]/g, '').slice(0, 100)
 
@@ -106,6 +108,7 @@ const PatientReferPage = () => {
   const [submitting, setSubmitting] = useState(false)
   const [existingVoice, setExistingVoice] = useState('')
   const [removedVoice, setRemovedVoice] = useState(draft?.removedVoice || false)
+  const keyboardOpen = useKeyboardOpen()
 
   // Save what has been typed, so a refresh does not lose it
   useEffect(() => {
@@ -220,7 +223,7 @@ const PatientReferPage = () => {
   }
 
   return (
-    <form onSubmit={submit} className="pb-28 lg:pb-0">
+    <form onSubmit={submit} className="overflow-x-hidden pb-6 lg:pb-0">
       <button type="button" onClick={() => navigate(-1)} className="mb-4 inline-flex items-center gap-1.5 text-sm font-semibold text-slate-600 hover:text-primary">
         <IoArrowBackOutline /> Back
       </button>
@@ -229,7 +232,7 @@ const PatientReferPage = () => {
 
       <div className="grid gap-6 lg:grid-cols-3 lg:gap-8">
         {/* Provider summary (first on mobile, sticky sidebar on desktop) */}
-        <aside className="lg:order-2">
+        <aside className="min-w-0 lg:order-2">
           <Card className="p-4 sm:p-5 lg:sticky lg:top-24">
             <p className="mb-3 text-xs font-semibold uppercase tracking-wide text-slate-400">Referring to</p>
             <div className="flex items-center gap-3">
@@ -286,7 +289,7 @@ const PatientReferPage = () => {
         </aside>
 
         {/* Form */}
-        <div className="space-y-6 lg:order-1 lg:col-span-2">
+        <div className="min-w-0 space-y-6 lg:order-1 lg:col-span-2">
           <Card className="p-5 sm:p-6">
             <h2 className="mb-4 text-base font-bold text-secondary">Who is this referral for?</h2>
             <div className="grid grid-cols-2 gap-2 rounded-xl bg-slate-100 p-1" role="tablist">
@@ -344,31 +347,24 @@ const PatientReferPage = () => {
               />
             </Field>
             {existingVoice && !removedVoice && !voiceBlob && (
-              <div className="mt-5">
+              <div className="mt-5 w-full max-w-full overflow-hidden">
                 <p className="mb-1 text-sm font-semibold text-slate-700">Current voice note</p>
-                <audio controls src={existingVoice} className="h-10 w-full" />
+                <audio controls controlsList="nodownload" src={getFileUrl(existingVoice)} className="h-10 w-full max-w-full min-w-0" />
                 <button type="button" onClick={() => { dirty.current = true; setRemovedVoice(true) }} className="mt-1 text-xs font-semibold text-red-600 hover:underline">Remove voice note</button>
               </div>
             )}
             <div className="mt-5"><VoiceRecorder ref={voiceRecorderRef} onChange={changeVoice} initialBlob={restoredVoice} /></div>
           </Card>
 
-          {/* Desktop actions */}
-          <div className="hidden items-center justify-end gap-3 lg:flex">
-            <button type="button" onClick={() => { dirty.current = false; clearDraft(draftId); navigate(-1) }} className="rounded-xl border border-slate-200 bg-white px-6 py-3 text-sm font-semibold text-slate-700 hover:border-primary">Cancel</button>
-            <button type="submit" disabled={submitting || blocked} className="rounded-xl bg-primary px-8 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-primary-dark disabled:opacity-60">
+          {/* Form actions */}
+          <div className="flex flex-col-reverse gap-3 pt-2 sm:flex-row sm:items-center sm:justify-end">
+            <button type="button" onClick={() => { dirty.current = false; clearDraft(draftId); navigate(-1) }} className="h-12 rounded-xl border border-slate-200 bg-white px-6 text-sm font-semibold text-slate-700 hover:border-primary">Cancel</button>
+            <button type="submit" disabled={submitting || blocked} className="h-12 rounded-xl bg-primary px-8 text-base font-semibold text-white shadow-sm transition hover:bg-primary-dark disabled:opacity-60">
               {submitting ? 'Saving…' : submitLabel}
             </button>
           </div>
           {blocked && <p className="rounded-xl bg-amber-50 p-3 text-sm text-amber-700">{provider.referBlockReason || 'This provider cannot receive referrals right now.'}</p>}
         </div>
-      </div>
-
-      {/* Sticky submit bar (mobile) */}
-      <div className="fixed inset-x-0 bottom-0 z-40 border-t border-slate-200 bg-white/95 px-4 pb-[calc(0.75rem+var(--app-safe-bottom))] pt-3 backdrop-blur lg:hidden">
-        <button type="submit" disabled={submitting || blocked} className="h-12 w-full rounded-xl bg-primary text-base font-semibold text-white shadow-sm transition hover:bg-primary-dark disabled:opacity-60">
-          {submitting ? 'Saving…' : submitLabel}
-        </button>
       </div>
     </form>
   )

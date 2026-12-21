@@ -84,7 +84,7 @@ const PatientReferrals = () => {
       />
 
       <div className="mb-5 flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
-        <div className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 sm:mx-0 sm:px-0">
+        <div className="flex flex-wrap gap-2">
           {GP_TABS.map((t) => (
             <button
               key={t.id}

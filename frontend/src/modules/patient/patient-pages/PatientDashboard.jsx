@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { IoAddOutline, IoChevronBackOutline, IoChevronForwardOutline, IoCloseCircleOutline, IoDocumentTextOutline, IoTimeOutline, IoWalkOutline } from 'react-icons/io5'
-import { getReferrals, getActiveBanners } from '../patient-services/patientService'
+import { getReferrals, getActiveBanners, getPatientProfile } from '../patient-services/patientService'
 import { getFileUrl } from '../../../utils/apiClient'
 import { formatReferralDate } from '../../../utils/referralStatus'
 import { getProviderTypeLabel } from '../../../utils/providerTypes'
@@ -10,6 +10,7 @@ import { Card, EmptyState } from '../../../components/ui'
 import PageLoader from '../../../components/PageLoader'
 import ReferBySpeciality from '../patient-components/ReferBySpeciality'
 import FeaturedDoctors from '../patient-components/FeaturedDoctors'
+import ShareReferralCard from '../../../components/ShareReferralCard'
 
 const STATUS_TILES = [
   {
@@ -140,14 +141,16 @@ const PatientDashboard = () => {
   const [banners, setBanners] = useState([])
   const [selectedSpeciality, setSelectedSpeciality] = useState('')
   const [referrals, setReferrals] = useState({ items: [], counts: {}, tabCounts: {} })
+  const [profile, setProfile] = useState(null)
   const [loading, setLoading] = useState(true)
 
   useEffect(() => {
     let active = true
-    Promise.allSettled([getActiveBanners(), getReferrals({ limit: 3 })]).then(([bn, refs]) => {
+    Promise.allSettled([getActiveBanners(), getReferrals({ limit: 3 }), getPatientProfile()]).then(([bn, refs, prof]) => {
       if (!active) return
       if (bn.status === 'fulfilled') setBanners(Array.isArray(bn.value) ? bn.value : [])
       if (refs.status === 'fulfilled') setReferrals({ items: refs.value.items || [], counts: refs.value.counts || {}, tabCounts: refs.value.tabCounts || {} })
+      if (prof.status === 'fulfilled') setProfile(prof.value?.data?.patient || prof.value?.data || null)
       setLoading(false)
     })
     return () => { active = false }
@@ -205,6 +208,12 @@ const PatientDashboard = () => {
       <ReferBySpeciality selected={selectedSpeciality} onSelect={setSelectedSpeciality}>
         <FeaturedDoctors specialty={selectedSpeciality} className="my-5" />
       </ReferBySpeciality>
+
+      <ShareReferralCard
+        compact
+        referralCode={profile?.referralCode}
+        referralCount={profile?.referralCount || 0}
+      />
 
       {/* Recent */}
       <Card className="p-4 sm:p-5">

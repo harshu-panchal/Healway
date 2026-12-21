@@ -5,6 +5,12 @@ const { sendSignupAcknowledgementEmail } = require('../../services/emailService'
 const { requestLoginOtp, verifyLoginOtp } = require('../../services/loginOtpService');
 const { getProfileByRoleAndId, updateProfileByRoleAndId } = require('../../services/profileService');
 const { ROLES } = require('../../utils/constants');
+const {
+  generateUniqueReferralCode,
+  ensureUserReferralCode,
+  findReferrerByCode,
+  getReferralCount,
+} = require('../../utils/referralCode');
 
 const parseName = ({ firstName, lastName, name }) => {
   if (firstName) {
@@ -44,6 +50,7 @@ exports.registerPatient = asyncHandler(async (req, res) => {
     email,
     phone,
     referenceName,
+    referralCode,
     degree,
     profession,
     registeringAs = 'doctor',
@@ -90,13 +97,36 @@ exports.registerPatient = asyncHandler(async (req, res) => {
     });
   }
 
+  let referredBy;
+  let resolvedReferenceName = referenceName || '';
+  if (referralCode && String(referralCode).trim()) {
+    const referrer = await findReferrerByCode(referralCode);
+    if (!referrer) {
+      return res.status(400).json({
+        success: false,
+        message: 'Invalid referral code. Please check and try again, or leave it blank.',
+      });
+    }
+    referredBy = {
+      userId: referrer.user._id,
+      role: referrer.role,
+      code: referrer.code,
+      name: referrer.name,
+    };
+    resolvedReferenceName = referrer.name;
+  }
+
+  const newReferralCode = await generateUniqueReferralCode();
+
   // Create patient account with only basic info
   const patient = await Patient.create({
     firstName: resolvedName.firstName,
     lastName: resolvedName.lastName || '',
     email,
     phone,
-    referenceName: referenceName || '',
+    referenceName: resolvedReferenceName,
+    referralCode: newReferralCode,
+    ...(referredBy ? { referredBy } : {}),
     registeringAs,
     degree: String(degree || '').trim(),
     profession: String(profession || '').trim(),
@@ -113,6 +143,7 @@ exports.registerPatient = asyncHandler(async (req, res) => {
         lastName: patient.lastName,
         email: patient.email,
         phone: patient.phone,
+        referralCode: patient.referralCode,
       },
       phone: patient.phone,
     },
@@ -169,10 +200,13 @@ exports.loginPatient = asyncHandler(async (req, res) => {
 
 exports.getPatientProfile = asyncHandler(async (req, res) => {
   const patient = await getProfileByRoleAndId(ROLES.PATIENT, req.auth.id);
+  await ensureUserReferralCode(patient);
+  const data = patient?.toJSON ? patient.toJSON() : { ...patient };
+  data.referralCount = await getReferralCount(patient._id);
 
   return res.status(200).json({
     success: true,
-    data: patient,
+    data,
   });
 });
 

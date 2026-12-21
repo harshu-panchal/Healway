@@ -3,8 +3,11 @@ import ReferralStatusBadge from '../../../components/ReferralStatusBadge'
 import { PROVIDER_TYPE_OPTIONS, REFERRER_TYPE_OPTIONS } from '../../../utils/providerTypes'
 import { useState, useEffect } from 'react'
 import { useNavigate, useLocation, Link } from 'react-router-dom'
-import { IoSearchOutline, IoMedicalOutline, IoMailOutline, IoCallOutline, IoLocationOutline, IoCheckmarkCircleOutline, IoTimeOutline, IoCloseCircleOutline, IoAddOutline, IoCloseOutline, IoEyeOutline, IoStarOutline, IoStar, IoMenuOutline, IoPeopleOutline, IoCalendarOutline, IoStatsChartOutline, IoChevronDownOutline, IoChevronUpOutline, IoPencilOutline, IoTrashOutline, IoToggleOutline, IoToggle, IoPersonOutline } from 'react-icons/io5'
+import { IoSearchOutline, IoMedicalOutline, IoMailOutline, IoCallOutline, IoLocationOutline, IoCheckmarkCircleOutline, IoTimeOutline, IoCloseCircleOutline, IoAddOutline, IoCloseOutline, IoEyeOutline, IoDownloadOutline, IoDocumentTextOutline, IoStarOutline, IoStar, IoMenuOutline, IoPeopleOutline, IoCalendarOutline, IoStatsChartOutline, IoChevronDownOutline, IoChevronUpOutline, IoPencilOutline, IoTrashOutline, IoToggleOutline, IoToggle, IoPersonOutline } from 'react-icons/io5'
 import StatCard from '../admin-components/StatCard'
+import OpdSchedule from '../admin-components/OpdSchedule'
+import { openFileViewer } from '../../../utils/fileViewer'
+import { getFileUrl } from '../../../utils/apiClient'
 import { TbStethoscope } from 'react-icons/tb'
 import { Reorder, useDragControls } from 'framer-motion'
 import { useToast } from '../../../contexts/ToastContext'
@@ -56,7 +59,7 @@ const AdminDoctors = () => {
   const [viewingDoctor, setViewingDoctor] = useState(null)
   const [loadingDoctorDetails, setLoadingDoctorDetails] = useState(false)
   
-  const [allDoctors, setAllDoctors] = useState([]) // Store all doctors for stats
+  const [doctorSummary, setDoctorSummary] = useState({ total: 0, verified: 0, pending: 0, rejected: 0, featured: 0 })
   const [currentPage, setCurrentPage] = useState(1)
   const [totalPages, setTotalPages] = useState(1)
   const [totalItems, setTotalItems] = useState(0)
@@ -91,48 +94,6 @@ const AdminDoctors = () => {
     try {
       setLoading(true)
 
-      // Load ALL doctors for stats
-      const allDoctorsResponse = await getDoctors({ page: 1, limit: 1000 })
-      if (allDoctorsResponse && allDoctorsResponse.success && allDoctorsResponse.data) {
-        const formatFullAddress = (clinicDetails) => {
-          if (!clinicDetails) return ''
-          const parts = []
-          if (clinicDetails.address) {
-            const addr = clinicDetails.address
-            if (addr.line1) parts.push(addr.line1)
-            if (addr.line2) parts.push(addr.line2)
-            if (addr.city) parts.push(addr.city)
-            if (addr.state) parts.push(addr.state)
-            if (addr.postalCode) parts.push(addr.postalCode)
-            if (addr.country) parts.push(addr.country)
-          }
-          return parts.length > 0 ? parts.join(', ') : ''
-        }
-
-        const allTransformed = (allDoctorsResponse.data.items || []).map(doctor => ({
-          id: doctor._id || doctor.id,
-          name: `${doctor.firstName || ''} ${doctor.lastName || ''}`.trim() || 'N/A',
-          email: doctor.email || '',
-          phone: doctor.phone || '',
-          specialty: doctor.specialization || '',
-          clinic: doctor.clinicDetails?.name || '',
-          location: formatFullAddress(doctor.clinicDetails),
-          totalConsultations: 0,
-          status: doctor.status === 'approved' ? 'verified' : doctor.status || 'pending',
-          isFeatured: !!doctor.isFeatured,
-          featuredOrder: doctor.featuredOrder || 0,
-          isActive: doctor.isActive !== false,
-          accessMode: doctor.accessMode || (doctor.isActive === false ? 'hidden' : 'active'),
-          registeredAt: doctor.createdAt || new Date().toISOString(),
-          rejectionReason: doctor.rejectionReason || '',
-          referenceName: doctor.referenceName || '',
-          followersCount: doctor.followerCount || 0,
-          profileViews: doctor.viewCount || 0,
-          subscription: doctor.subscription,
-        }))
-        setAllDoctors(allTransformed)
-      }
-
       // Load paginated/filtered doctors
       const filters = {}
       if (statusFilter !== 'all') {
@@ -151,6 +112,9 @@ const AdminDoctors = () => {
       if (response && response.success && response.data) {
         const doctorsData = response.data.items || []
         const pagination = response.data.pagination || {}
+        if (response.data.summary) {
+          setDoctorSummary(response.data.summary)
+        }
 
         const formatFullAddress = (clinicDetails) => {
           if (!clinicDetails) return ''
@@ -224,7 +188,7 @@ const AdminDoctors = () => {
       const applyUpdate = (d) =>
         d.id === doctorId ? { ...d, isFeatured: newFeatured, featuredOrder: updatedFeaturedOrder } : d
       setDoctors(prev => prev.map(applyUpdate))
-      setAllDoctors(prev => prev.map(applyUpdate))
+      setDoctorSummary(prev => ({ ...prev, featured: Math.max(0, prev.featured + (newFeatured ? 1 : -1)) }))
     } catch (error) {
       console.error('Error toggling featured status:', error)
       toast.error(error.message || 'Failed to update featured status')
@@ -766,7 +730,7 @@ const AdminDoctors = () => {
             className="inline-flex items-center justify-center gap-2 rounded-xl border border-amber-300 bg-amber-50 px-4 py-2.5 text-sm font-semibold text-amber-800 shadow-sm transition hover:bg-amber-100 active:scale-[0.98]"
           >
             <IoStar className="h-4 w-4 text-amber-500" />
-            Featured Positions ({allDoctors.filter((d) => d.isFeatured).length})
+            Featured Positions ({doctorSummary.featured})
           </button>
           <button
             type="button"
@@ -807,10 +771,10 @@ const AdminDoctors = () => {
 
       {/* Stats Summary - Clickable Filters */}
       <div className="grid gap-x-5 gap-y-9 pt-5 sm:grid-cols-2 xl:grid-cols-4">
-        <StatCard label="Total" value={allDoctors.length} icon={IoPeopleOutline} hint="All consultant doctors" hintIcon={IoStatsChartOutline} tone="navy" selected={statusFilter === 'all'} onClick={() => setStatusFilter('all')} />
-        <StatCard label="Verified" value={allDoctors.filter((d) => d.status === 'verified').length} icon={IoCheckmarkCircleOutline} hint="Approved profiles" hintIcon={IoCheckmarkCircleOutline} tone="green" selected={statusFilter === 'verified'} onClick={() => setStatusFilter('verified')} />
-        <StatCard label="Pending" value={allDoctors.filter((d) => d.status === 'pending').length} icon={IoTimeOutline} hint="Waiting for review" hintIcon={IoTimeOutline} tone="orange" selected={statusFilter === 'pending'} onClick={() => setStatusFilter('pending')} />
-        <StatCard label="Rejected" value={allDoctors.filter((d) => d.status === 'rejected').length} icon={IoCloseCircleOutline} hint="Not approved" hintIcon={IoCloseCircleOutline} tone="red" selected={statusFilter === 'rejected'} onClick={() => setStatusFilter('rejected')} />
+        <StatCard label="Total" value={doctorSummary.total} icon={IoPeopleOutline} hint="All consultant doctors" hintIcon={IoStatsChartOutline} tone="navy" selected={statusFilter === 'all'} onClick={() => setStatusFilter('all')} />
+        <StatCard label="Verified" value={doctorSummary.verified} icon={IoCheckmarkCircleOutline} hint="Approved profiles" hintIcon={IoCheckmarkCircleOutline} tone="green" selected={statusFilter === 'verified'} onClick={() => setStatusFilter('verified')} />
+        <StatCard label="Pending" value={doctorSummary.pending} icon={IoTimeOutline} hint="Waiting for review" hintIcon={IoTimeOutline} tone="orange" selected={statusFilter === 'pending'} onClick={() => setStatusFilter('pending')} />
+        <StatCard label="Rejected" value={doctorSummary.rejected} icon={IoCloseCircleOutline} hint="Not approved" hintIcon={IoCloseCircleOutline} tone="red" selected={statusFilter === 'rejected'} onClick={() => setStatusFilter('rejected')} />
       </div>
 
       {/* Doctors List */}
@@ -1252,7 +1216,7 @@ const AdminDoctors = () => {
                       </div>
                       <div>
                         <p className="text-xs text-slate-500">Registration Number</p>
-                        <p className="mt-1 text-sm font-semibold text-slate-900">{viewingDoctor.registrationNumber || 'N/A'}</p>
+                        <p className="mt-1 text-sm font-semibold text-slate-900">{viewingDoctor.licenseNumber || viewingDoctor.registrationNumber || 'N/A'}</p>
                       </div>
                       <div>
                         <p className="text-xs text-slate-500">Status</p>
@@ -1295,6 +1259,177 @@ const AdminDoctors = () => {
                       </div>
                     </div>
                   )}
+
+                  {/* Professional Details */}
+                  <div>
+                    <h3 className="text-xs font-semibold text-slate-500 uppercase mb-2">Professional Details</h3>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                      <div>
+                        <p className="text-xs text-slate-500">Qualification</p>
+                        <p className="mt-1 text-sm font-semibold text-slate-900">{viewingDoctor.qualification || 'N/A'}</p>
+                      </div>
+                      <div>
+                        <p className="text-xs text-slate-500">Experience</p>
+                        <p className="mt-1 text-sm font-semibold text-slate-900">
+                          {viewingDoctor.experienceYears !== undefined && viewingDoctor.experienceYears !== null
+                            ? `${viewingDoctor.experienceYears} years`
+                            : 'N/A'}
+                        </p>
+                      </div>
+                      <div>
+                        <p className="text-xs text-slate-500">Consultation Fee</p>
+                        <p className="mt-1 text-sm font-semibold text-slate-900">
+                          {(viewingDoctor.fees?.inPerson?.final ?? viewingDoctor.consultationFee) > 0
+                            ? `₹${viewingDoctor.fees?.inPerson?.final ?? viewingDoctor.consultationFee}`
+                            : 'N/A'}
+                        </p>
+                      </div>
+                      <div>
+                        <p className="text-xs text-slate-500">Languages</p>
+                        <p className="mt-1 text-sm font-semibold text-slate-900">
+                          {Array.isArray(viewingDoctor.languages) && viewingDoctor.languages.length > 0
+                            ? viewingDoctor.languages.join(', ')
+                            : 'N/A'}
+                        </p>
+                      </div>
+                      {Array.isArray(viewingDoctor.services) && viewingDoctor.services.length > 0 && (
+                        <div className="sm:col-span-2">
+                          <p className="text-xs text-slate-500">Services</p>
+                          <div className="mt-1 flex flex-wrap gap-1.5">
+                            {viewingDoctor.services.map((service, idx) => (
+                              <span key={idx} className="rounded-full bg-primary/10 px-2.5 py-0.5 text-xs font-semibold text-primary">
+                                {service}
+                              </span>
+                            ))}
+                          </div>
+                        </div>
+                      )}
+                      {Array.isArray(viewingDoctor.education) && viewingDoctor.education.some((e) => e?.institution || e?.degree || e?.year) && (
+                        <div className="sm:col-span-2">
+                          <p className="text-xs text-slate-500">Education</p>
+                          <ul className="mt-1 space-y-1">
+                            {viewingDoctor.education
+                              .filter((e) => e?.institution || e?.degree || e?.year)
+                              .map((edu, idx) => (
+                                <li key={idx} className="text-sm font-medium text-slate-800">
+                                  {[edu.degree, edu.institution, edu.year ? `(${edu.year})` : ''].filter(Boolean).join(' · ')}
+                                </li>
+                              ))}
+                          </ul>
+                        </div>
+                      )}
+                      {viewingDoctor.bio && (
+                        <div className="sm:col-span-2">
+                          <p className="text-xs text-slate-500">Bio</p>
+                          <p className="mt-1 text-sm text-slate-700 bg-slate-50 rounded-lg p-3">{viewingDoctor.bio}</p>
+                        </div>
+                      )}
+                    </div>
+                  </div>
+
+                  {/* OPD Timings */}
+                  {viewingDoctor.availabilitySlots && (
+                    <div>
+                      <h3 className="text-xs font-semibold text-slate-500 uppercase mb-2">OPD Timings</h3>
+                      <OpdSchedule availability={viewingDoctor.availabilitySlots} />
+                    </div>
+                  )}
+
+                  {/* Clinic / Hospital Images */}
+                  <div>
+                    <h3 className="text-xs font-semibold text-slate-500 uppercase mb-2">Clinic / Hospital Images</h3>
+                    {Array.isArray(viewingDoctor.clinicDetails?.images) && viewingDoctor.clinicDetails.images.length > 0 ? (
+                      <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
+                        {viewingDoctor.clinicDetails.images.map((img, idx) => {
+                          const src = getFileUrl(img?.url || img)
+                          return (
+                            <button
+                              key={idx}
+                              type="button"
+                              onClick={() => openFileViewer(src, `Clinic Image ${idx + 1}`)}
+                              className="overflow-hidden rounded-xl border border-slate-200 bg-slate-50"
+                            >
+                              <img src={src} alt={`Clinic ${idx + 1}`} className="h-24 w-full object-cover" />
+                            </button>
+                          )
+                        })}
+                      </div>
+                    ) : (
+                      <p className="text-sm text-slate-500 italic">No clinic images uploaded</p>
+                    )}
+                  </div>
+
+                  {/* Digital Signature */}
+                  {viewingDoctor.digitalSignature?.imageUrl && (
+                    <div>
+                      <h3 className="text-xs font-semibold text-slate-500 uppercase mb-2">Digital Signature</h3>
+                      <button
+                        type="button"
+                        onClick={() => openFileViewer(getFileUrl(viewingDoctor.digitalSignature.imageUrl), 'Digital Signature')}
+                        className="overflow-hidden rounded-xl border border-slate-200 bg-white p-2"
+                      >
+                        <img
+                          src={getFileUrl(viewingDoctor.digitalSignature.imageUrl)}
+                          alt="Digital Signature"
+                          className="h-20 max-w-xs object-contain"
+                        />
+                      </button>
+                    </div>
+                  )}
+
+                  {/* Uploaded Documents */}
+                  <div>
+                    <h3 className="text-xs font-semibold text-slate-500 uppercase mb-2">Uploaded Documents</h3>
+                    {Array.isArray(viewingDoctor.documents) && viewingDoctor.documents.length > 0 ? (
+                      <div className="space-y-2">
+                        {viewingDoctor.documents.map((doc, idx) => {
+                          const fileUrl = getFileUrl(doc.fileUrl || doc.url || doc.data)
+                          return (
+                            <div
+                              key={idx}
+                              className="flex items-center justify-between gap-3 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5"
+                            >
+                              <div className="flex items-center gap-2.5 min-w-0">
+                                <IoDocumentTextOutline className="h-5 w-5 shrink-0 text-primary" />
+                                <div className="min-w-0">
+                                  <p className="truncate text-sm font-semibold text-slate-800">{doc.name || `Document ${idx + 1}`}</p>
+                                  {doc.uploadedAt && (
+                                    <p className="text-[11px] text-slate-500">
+                                      {new Date(doc.uploadedAt).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}
+                                    </p>
+                                  )}
+                                </div>
+                              </div>
+                              {fileUrl && (
+                                <div className="flex items-center gap-1.5 shrink-0">
+                                  <button
+                                    type="button"
+                                    onClick={() => openFileViewer(fileUrl, doc.name || `Document ${idx + 1}`)}
+                                    className="rounded-lg bg-blue-50 p-1.5 text-blue-600 hover:bg-blue-100"
+                                    title="View Document"
+                                  >
+                                    <IoEyeOutline className="h-4 w-4" />
+                                  </button>
+                                  <a
+                                    href={fileUrl}
+                                    download={doc.name || `document-${idx + 1}`}
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                    className="rounded-lg bg-emerald-50 p-1.5 text-emerald-600 hover:bg-emerald-100"
+                                    title="Download Document"
+                                  >
+                                    <IoDownloadOutline className="h-4 w-4" />
+                                  </a>
+                                </div>
+                              )}
+                            </div>
+                          )
+                        })}
+                      </div>
+                    ) : (
+                      <p className="text-sm text-slate-500 italic">No documents uploaded</p>
+                    )}
+                  </div>
 
                   <div>
                     <h3 className="text-xs font-semibold text-slate-500 uppercase mb-2">Additional Information</h3>

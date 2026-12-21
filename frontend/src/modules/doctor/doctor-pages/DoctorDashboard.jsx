@@ -8,6 +8,7 @@ import ReferralStatusBadge from '../../../components/ReferralStatusBadge'
 import { Card, EmptyState } from '../../../components/ui'
 import PageLoader from '../../../components/PageLoader'
 import FollowStats from '../doctor-components/FollowStats'
+import ShareReferralCard from '../../../components/ShareReferralCard'
 
 const CONSULTANT_STATUS_CARDS = [
   {
@@ -90,6 +91,12 @@ const DoctorDashboard = () => {
       </section>
 
       <FollowStats />
+
+      <ShareReferralCard
+        compact
+        referralCode={doctor?.referralCode}
+        referralCount={doctor?.referralCount || 0}
+      />
 
       {viewOnly ? (
         <EmptyState title="View-only account" text="Your account type does not receive referrals." />

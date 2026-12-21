@@ -308,9 +308,9 @@ const handleArrayReplace = async (doc, field, updates, arrayReplaceFields) => {
 };
 
 const applyPatientUpdates = async (doc, updates, Model) => {
-  const allowedScalars = ['firstName', 'lastName', 'dateOfBirth', 'gender', 'bloodGroup', 'profileImage', 'degree', 'profession'];
+  const allowedScalars = ['firstName', 'lastName', 'dateOfBirth', 'gender', 'bloodGroup', 'profileImage', 'degree', 'profession', 'experienceYears', 'qualification'];
   const mergeFields = ['address', 'emergencyContact'];
-  const arrayReplaceFields = ['allergies'];
+  const arrayReplaceFields = ['allergies', 'languages'];
 
   // Fields that are required and shouldn't be set to empty string
   const requiredFields = ['firstName', 'lastName', 'degree', 'profession'];

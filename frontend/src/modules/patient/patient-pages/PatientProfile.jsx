@@ -1,8 +1,10 @@
 import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
+import { useKeyboardOpen } from '../../../hooks/useKeyboardOpen'
 import {
   IoCallOutline, IoCreateOutline, IoMailOutline, IoSchoolOutline,
-  IoBriefcaseOutline, IoSwapHorizontalOutline,
+  IoBriefcaseOutline, IoSwapHorizontalOutline, IoTimeOutline, IoLanguageOutline,
+  IoAddOutline, IoCloseOutline,
 } from 'react-icons/io5'
 import ImagePicker from '../../../components/ImagePicker'
 import { getPatientProfile, updatePatientProfile, uploadProfileImage, logoutPatient, clearPatientTokens, deletePatientAccount } from '../patient-services/patientService'
@@ -10,12 +12,13 @@ import { Avatar } from '../../../components/shell/AppShell'
 import { confirmDialog } from '../../../utils/dialog'
 import AccountActions from '../../../components/AccountActions'
 import RoleSwitcher from '../../../components/RoleSwitcher'
+import ShareReferralCard from '../../../components/ShareReferralCard'
 import { Card, Field, PageHeader, PrimaryButton, SecondaryButton, fieldClass } from '../../../components/ui'
 import PageLoader from '../../../components/PageLoader'
 import { useToast } from '../../../contexts/ToastContext'
 import { REFERRER_TYPE_OPTIONS } from '../../../utils/providerTypes'
 
-const emptyForm = { firstName: '', lastName: '', gender: '', dateOfBirth: '', degree: '', profession: '', email: '' }
+const emptyForm = { firstName: '', lastName: '', gender: '', dateOfBirth: '', degree: '', profession: '', experienceYears: '', qualification: '', languages: [], email: '' }
 
 const toForm = (p = {}) => ({
   firstName: p.firstName || '',
@@ -24,6 +27,9 @@ const toForm = (p = {}) => ({
   dateOfBirth: p.dateOfBirth ? String(p.dateOfBirth).slice(0, 10) : '',
   degree: p.degree || '',
   profession: p.profession || '',
+  experienceYears: p.experienceYears !== undefined && p.experienceYears !== null ? String(p.experienceYears) : '',
+  qualification: p.qualification || '',
+  languages: Array.isArray(p.languages) ? p.languages : [],
   email: p.email || '',
 })
 
@@ -40,12 +46,14 @@ const Row = ({ icon: Icon, label, value }) => (
 const PatientProfile = () => {
   const navigate = useNavigate()
   const toast = useToast()
+  const keyboardOpen = useKeyboardOpen()
   const [profile, setProfile] = useState(null)
   const [form, setForm] = useState(emptyForm)
   const [editing, setEditing] = useState(false)
   const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState(false)
   const [uploading, setUploading] = useState(false)
+  const [languageInput, setLanguageInput] = useState('')
 
   const apply = (p) => { setProfile(p); setForm(toForm(p)) }
 
@@ -61,11 +69,32 @@ const PatientProfile = () => {
   const isDoctor = (profile?.registeringAs || 'doctor') === 'doctor'
   const roleLabel = isDoctor ? 'Referring Doctor' : REFERRER_TYPE_OPTIONS.find((o) => o.value === profile.registeringAs)?.label
 
+  const addLanguage = () => {
+    const val = languageInput.trim()
+    if (!val) return
+    if (!form.languages.some((l) => l.toLowerCase() === val.toLowerCase())) {
+      setForm((f) => ({ ...f, languages: [...f.languages, val] }))
+    }
+    setLanguageInput('')
+  }
+
+  const removeLanguage = (lang) => {
+    setForm((f) => ({ ...f, languages: f.languages.filter((l) => l !== lang) }))
+  }
+
   const save = async (e) => {
     e.preventDefault()
     if (form.firstName.trim().length < 2) return toast.error('First name must be at least 2 characters.')
     if (isDoctor && (!form.degree.trim() || !form.profession.trim())) return toast.error('Degree and profession are required.')
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(form.email.trim())) return toast.error('Enter a valid email address.')
+    if (form.experienceYears !== '' && Number(form.experienceYears) < 0) return toast.error('Experience years cannot be negative.')
+
+    let finalLanguages = form.languages
+    if (languageInput.trim() && !finalLanguages.some((l) => l.toLowerCase() === languageInput.trim().toLowerCase())) {
+      finalLanguages = [...finalLanguages, languageInput.trim()]
+      setLanguageInput('')
+    }
+
     setSaving(true)
     try {
       const res = await updatePatientProfile({
@@ -75,6 +104,9 @@ const PatientProfile = () => {
         dateOfBirth: form.dateOfBirth || undefined,
         degree: form.degree.trim(),
         profession: form.profession.trim(),
+        experienceYears: form.experienceYears !== '' ? Number(form.experienceYears) : undefined,
+        qualification: form.qualification.trim(),
+        languages: finalLanguages,
         email: form.email.trim(),
       })
       apply(res?.data?.patient || res?.data || { ...profile, ...form })
@@ -144,6 +176,11 @@ const PatientProfile = () => {
               <RoleSwitcher currentRole="patient" className="w-full justify-center py-2.5 text-sm" />
             </div>
           </Card>
+
+          <ShareReferralCard
+            referralCode={profile?.referralCode}
+            referralCount={profile?.referralCount || 0}
+          />
         </div>
 
         {/* Details */}
@@ -162,6 +199,9 @@ const PatientProfile = () => {
               <div className="grid divide-y divide-slate-100 sm:grid-cols-2 sm:gap-x-8 sm:divide-y-0">
                 <Row icon={IoSchoolOutline} label="Degree" value={profile?.degree} />
                 <Row icon={IoBriefcaseOutline} label="Profession" value={profile?.profession} />
+                <Row icon={IoSchoolOutline} label="Qualification" value={profile?.qualification} />
+                <Row icon={IoTimeOutline} label="Experience" value={profile?.experienceYears !== undefined && profile?.experienceYears !== null && profile?.experienceYears !== '' ? `${profile.experienceYears} years` : ''} />
+                <Row icon={IoLanguageOutline} label="Languages" value={Array.isArray(profile?.languages) && profile.languages.length > 0 ? profile.languages.join(', ') : ''} />
                 <Row icon={IoMailOutline} label="Email" value={profile?.email} />
                 <Row icon={IoCallOutline} label="Mobile" value={profile?.phone} />
                 <Row icon={IoSwapHorizontalOutline} label="Gender" value={profile?.gender ? profile.gender.charAt(0).toUpperCase() + profile.gender.slice(1) : ''} />
@@ -173,6 +213,45 @@ const PatientProfile = () => {
                 <Field label="Last name"><input className={fieldClass} value={form.lastName} onChange={set('lastName')} maxLength={50} /></Field>
                 <Field label="Degree" required={isDoctor}><input className={fieldClass} value={form.degree} onChange={set('degree')} placeholder="e.g. MBBS, BAMS" maxLength={100} /></Field>
                 <Field label="Profession" required={isDoctor}><input className={fieldClass} value={form.profession} onChange={set('profession')} placeholder="e.g. General Practitioner" maxLength={100} /></Field>
+                <Field label="Qualification (Optional)"><input className={fieldClass} value={form.qualification} onChange={set('qualification')} placeholder="e.g. MD, DNB, Fellowship" maxLength={120} /></Field>
+                <Field label="Experience in Years (Optional)"><input type="number" min="0" max="80" className={fieldClass} value={form.experienceYears} onChange={(e) => setForm((f) => ({ ...f, experienceYears: e.target.value.replace(/\D/g, '').slice(0, 2) }))} placeholder="e.g. 5" /></Field>
+                <Field label="Languages (Optional)" className="sm:col-span-2">
+                  <div className="space-y-2">
+                    {form.languages.length > 0 && (
+                      <div className="flex flex-wrap gap-1.5">
+                        {form.languages.map((lang) => (
+                          <span key={lang} className="inline-flex items-center gap-1 rounded-full bg-primary/10 px-2.5 py-1 text-xs font-semibold text-primary-dark">
+                            {lang}
+                            <button type="button" onClick={() => removeLanguage(lang)} aria-label={`Remove ${lang}`} className="hover:text-red-600">
+                              <IoCloseOutline className="h-3.5 w-3.5" />
+                            </button>
+                          </span>
+                        ))}
+                      </div>
+                    )}
+                    <div className="flex gap-2">
+                      <input
+                        className={fieldClass}
+                        value={languageInput}
+                        onChange={(e) => setLanguageInput(e.target.value)}
+                        onKeyDown={(e) => {
+                          if (e.key === 'Enter') {
+                            e.preventDefault()
+                            addLanguage()
+                          }
+                        }}
+                        placeholder="e.g. English, Hindi (press Enter or Add)"
+                      />
+                      <button
+                        type="button"
+                        onClick={addLanguage}
+                        className="inline-flex shrink-0 items-center gap-1 rounded-xl bg-primary px-3.5 text-xs font-semibold text-white hover:bg-primary-dark"
+                      >
+                        <IoAddOutline className="h-4 w-4" /> Add
+                      </button>
+                    </div>
+                  </div>
+                </Field>
                 <Field label="Email" required><input type="email" className={fieldClass} value={form.email} onChange={set('email')} /></Field>
                 <Field label="Mobile" hint="Used to sign in, so it can’t be changed here."><input className={fieldClass} value={profile?.phone || ''} disabled /></Field>
                 <Field label="Gender">
@@ -193,7 +272,7 @@ const PatientProfile = () => {
       {!editing && <AccountActions className="mt-12" onSignOut={signOut} onDelete={deletePatientAccount} />}
 
       {editing && (
-        <div className="fixed inset-x-0 bottom-[calc(3.8rem+var(--app-safe-bottom))] z-30 flex gap-3 border-t border-slate-200 bg-white/95 px-4 py-3 backdrop-blur md:bottom-0 lg:static lg:mt-6 lg:justify-end lg:border-0 lg:bg-transparent lg:p-0">
+        <div className={`${keyboardOpen ? 'static mt-6 border-t border-slate-200 bg-white pt-4' : 'fixed inset-x-0 bottom-[calc(3.8rem+var(--app-safe-bottom))] z-30 border-t border-slate-200 bg-white/95 px-4 py-3 backdrop-blur md:bottom-0'} flex gap-3 lg:static lg:mt-6 lg:justify-end lg:border-0 lg:bg-transparent lg:p-0`}>
           <SecondaryButton type="button" onClick={() => { setForm(toForm(profile)); setEditing(false) }} className="flex-1 lg:flex-none lg:px-8">Cancel</SecondaryButton>
           <PrimaryButton type="submit" disabled={saving} className="flex-1 lg:flex-none lg:px-8">{saving ? 'Saving…' : 'Save changes'}</PrimaryButton>
         </div>

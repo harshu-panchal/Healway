@@ -76,7 +76,7 @@ const sendMobileOtp = async ({ phone, otp }) => {
   const apiUrl = process.env.SMS_INDIA_HUB_BASE_URL || 'http://cloud.smsindiahub.in/api/mt/SendSMS';
   // Must match the DLT-approved template text character for character (incl. the trailing sender ID),
   // otherwise SMS India Hub answers 006 "Invalid template text". Template: "App Login".
-  const message = `Welcome to Healway, powered by SMSINDIAHUB. Your OTP for registration ${otp}. This OTP is valid for 10 minutes. Please do not share it with anyone.${senderId}`;
+  const message = `Welcome to RefNex, powered by SMSINDIAHUB. Your OTP for registration ${otp}. This OTP is valid for 10 minutes. Please do not share it with anyone.${senderId}`;
 
   return sendSmsRequest({
     apiUrl,
