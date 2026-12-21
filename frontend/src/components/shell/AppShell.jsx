@@ -89,6 +89,8 @@ const AppShell = ({ role, children, bare = false }) => {
     return () => document.removeEventListener('mousedown', close)
   }, [])
 
+  const keyboardOpen = useKeyboardOpen()
+
   if (bare) return children
 
   const fullName = [profile?.firstName, profile?.lastName].filter(Boolean).join(' ')
@@ -112,7 +114,6 @@ const AppShell = ({ role, children, bare = false }) => {
   }
 
   const hideTabBar = false
-  const keyboardOpen = useKeyboardOpen()
   const isAndroid = typeof navigator !== 'undefined' && /Android/i.test(navigator.userAgent)
 
   return (
