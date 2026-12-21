@@ -5,6 +5,7 @@ const { protect } = require('../../middleware/authMiddleware');
 const { uploadImage } = require('../../middleware/uploadMiddleware');
 const { uploadImage: uploadImageToCloud, deleteFile, STANDARDS } = require('../../services/fileUploadService');
 const { ROLES } = require('../../utils/constants');
+const { buildSpecialtyMatchFilter } = require('../../utils/providerCategoryMatch');
 const asyncHandler = require('../../middleware/asyncHandler');
 
 // @desc    Get all specialties (including inactive)
@@ -18,7 +19,7 @@ router.get('/', protect(ROLES.ADMIN), asyncHandler(async (req, res) => {
 
     const specialtiesWithCounts = await Promise.all(specialties.map(async (specialty) => {
         const count = await Doctor.countDocuments({
-            specialization: new RegExp(`^${specialty.name}$`, 'i'),
+            ...buildSpecialtyMatchFilter(specialty.name, { exact: true, specialtyId: specialty._id }),
             status: APPROVAL_STATUS.APPROVED,
             isActive: true
         });
@@ -239,7 +240,7 @@ router.get('/stats', protect(ROLES.ADMIN), asyncHandler(async (req, res) => {
 
     const specialtiesWithStats = await Promise.all(specialties.map(async (specialty) => {
         const count = await Doctor.countDocuments({
-            specialization: new RegExp(`^${specialty.name}$`, 'i'),
+            ...buildSpecialtyMatchFilter(specialty.name, { exact: true, specialtyId: specialty._id }),
             status: APPROVAL_STATUS.APPROVED,
             isActive: true
         });

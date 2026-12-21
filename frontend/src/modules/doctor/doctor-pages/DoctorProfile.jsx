@@ -24,6 +24,7 @@ import ImagePicker from '../../../components/ImagePicker'
 import ShareReferralCard from '../../../components/ShareReferralCard'
 import SearchableSelect from '../../../components/SearchableSelect'
 import { isInPersonService } from '../../../utils/inPersonServices'
+import { isCentreSpecialization, isCentreType } from '../../../utils/providerTypes'
 
 import {
   IoPersonOutline,
@@ -2206,8 +2207,12 @@ const DoctorProfile = () => {
     PROFILE_SECTIONS.find((item) => item.id === activeSection) ||
     PROFILE_SECTIONS[0];
   const CurrentSectionIcon = currentSection.icon;
-  const fullName =
-    `${formData.firstName || ""} ${formData.lastName || ""}`.trim() || "Doctor";
+  const isCentreProfile =
+    isCentreType(formData.providerType) ||
+    isCentreSpecialization(formData.specialization);
+  const centreName = (formData.clinicDetails?.name || "").trim();
+  const doctorPersonName = `${formData.firstName || ""} ${formData.lastName || ""}`.trim();
+  const fullName = (isCentreProfile && centreName) ? centreName : (doctorPersonName || "Doctor");
   const avatarFallback = `https://ui-avatars.com/api/?name=${encodeURIComponent(fullName)}&background=ffffff&color=11496c&size=128&bold=true`;
 
   // Show loading state
@@ -2393,15 +2398,12 @@ const DoctorProfile = () => {
                 <div className="relative">
                   <div className="relative h-24 w-24 sm:h-28 sm:w-28">
                     <img
-                      src={
-                        formData.profileImage ||
-                        `https://ui-avatars.com/api/?name=${encodeURIComponent((formData.firstName + " " + formData.lastName).trim() || "Doctor")}&background=ffffff&color=11496c&size=128&bold=true`
-                      }
-                      alt={`${formData.firstName} ${formData.lastName}`}
+                      src={formData.profileImage || avatarFallback}
+                      alt={fullName}
                       className="h-full w-full rounded-full object-cover ring-2 ring-white/50 shadow-lg bg-slate-100"
                       onError={(e) => {
                         e.target.onerror = null;
-                        e.target.src = `https://ui-avatars.com/api/?name=${encodeURIComponent((formData.firstName + " " + formData.lastName).trim() || "Doctor")}&background=ffffff&color=11496c&size=128&bold=true`;
+                        e.target.src = avatarFallback;
                       }}
                     />
                                       </div>
@@ -2413,9 +2415,7 @@ const DoctorProfile = () => {
 
                 {/* Name - Centered */}
                 <h1 className="text-xl sm:text-2xl font-bold text-white text-center">
-                  {formData.firstName || formData.lastName
-                    ? `${formData.firstName || ""} ${formData.lastName || ""}`.trim()
-                    : "Doctor"}
+                  {fullName}
                 </h1>
 
                 {/* Email - Centered */}
@@ -2550,6 +2550,27 @@ const DoctorProfile = () => {
               {(activeSection === "personal" || isEditing) && (
                 <div className="px-3 sm:px-5 pb-4 sm:pb-5 border-t border-slate-100 lg:border-t-0 lg:p-6">
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4 pt-3 sm:pt-4">
+                    {isCentreProfile && (
+                      <div className="sm:col-span-2">
+                        <label className="mb-1 block text-[10px] font-semibold uppercase tracking-wide text-slate-500">
+                          Centre Name
+                        </label>
+                        {isEditing ? (
+                          <input
+                            type="text"
+                            value={formData.clinicDetails?.name || ""}
+                            onChange={(e) =>
+                              handleInputChange("clinicDetails.name", e.target.value)
+                            }
+                            className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs sm:text-sm font-medium text-slate-900 focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
+                          />
+                        ) : (
+                          <p className="text-sm sm:text-base font-semibold text-slate-900">
+                            {centreName || "Not set"}
+                          </p>
+                        )}
+                      </div>
+                    )}
                     <div>
                       <label className="mb-1 block text-[10px] font-semibold uppercase tracking-wide text-slate-500">
                         First Name

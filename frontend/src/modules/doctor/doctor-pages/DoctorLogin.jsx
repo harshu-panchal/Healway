@@ -24,6 +24,7 @@ import {
   IoGiftOutline,
   IoCheckmarkCircleOutline,
   IoAlertCircleOutline,
+  IoBusinessOutline,
 } from 'react-icons/io5'
 import {
   clearPendingReferralCode,
@@ -52,7 +53,12 @@ import {
   storePatientTokensFromDoctor,
 } from '../doctor-services/doctorService'
 import { registerFCMToken } from '../../../services/pushNotificationService'
-import { REFERRER_TYPE_OPTIONS, PROVIDER_TYPES } from '../../../utils/providerTypes'
+import {
+  REFERRER_TYPE_OPTIONS,
+  PROVIDER_TYPES,
+  inferProviderTypeFromSpecialization,
+  isCentreSpecialization,
+} from '../../../utils/providerTypes'
 
 // Helper to get initial login state based on role and saved "remember me" values
 const getInitialLoginStateForRole = (role) => {
@@ -165,6 +171,7 @@ const DoctorLogin = ({ embedded = false, initialMode, initialRole }) => {
     lastName: '',
     email: '',
     phone: '',
+    specialtyId: '',
     specialization: '',
     gender: '',
     licenseNumber: '',
@@ -206,7 +213,11 @@ const DoctorLogin = ({ embedded = false, initialMode, initialRole }) => {
       providerType: PROVIDER_TYPES.CONSULTANT_DOCTOR,
     }
   })
-  const isConsultantDoctorType = doctorSignupData.providerType === PROVIDER_TYPES.CONSULTANT_DOCTOR
+  const isConsultantDoctorType =
+    !doctorSignupData.providerType ||
+    doctorSignupData.providerType === PROVIDER_TYPES.CONSULTANT_DOCTOR ||
+    Boolean(doctorSignupData.specialization)
+  const isCentreCategory = isCentreSpecialization(doctorSignupData.specialization)
 
   // Patient signup state
   const initialPatientSignupState = {
@@ -430,8 +441,12 @@ const DoctorLogin = ({ embedded = false, initialMode, initialRole }) => {
     const fetchData = async () => {
       try {
         const specialtiesRes = await getSpecialties()
-        if (specialtiesRes) {
-          setAvailableSpecializations(specialtiesRes.map(s => s.name))
+        if (Array.isArray(specialtiesRes)) {
+          setAvailableSpecializations(
+            specialtiesRes
+              .filter((s) => s && s.name)
+              .map((s) => ({ _id: s._id || '', name: s.name }))
+          )
         }
       } catch (error) {
         console.error('Error fetching signup data:', error)
@@ -463,8 +478,8 @@ const DoctorLogin = ({ embedded = false, initialMode, initialRole }) => {
   // Filtered specializations for dropdown
   const filteredSpecializations = useMemo(() => {
     const term = specializationSearchTerm.toLowerCase()
-    return availableSpecializations.filter(s =>
-      s.toLowerCase().includes(term)
+    return availableSpecializations.filter((s) =>
+      String(s?.name ?? s).toLowerCase().includes(term)
     )
   }, [availableSpecializations, specializationSearchTerm])
 
@@ -992,7 +1007,19 @@ const DoctorLogin = ({ embedded = false, initialMode, initialRole }) => {
       return
     }
 
-    // Clinic name validation: max 100 chars
+    // Specialization selection: store both ObjectId and name, and infer providerType
+    if (name === 'specialization') {
+      const matched = availableSpecializations.find((s) => s.name === value)
+      setDoctorSignupData((prev) => ({
+        ...prev,
+        specialization: value,
+        specialtyId: matched?._id || '',
+        providerType: value ? inferProviderTypeFromSpecialization(value) : PROVIDER_TYPES.CONSULTANT_DOCTOR,
+      }))
+      return
+    }
+
+    // Clinic / centre name validation: max 100 chars
     if (name === 'clinicDetails.name') {
       const truncatedValue = value.slice(0, 100)
       setDoctorSignupData((prev) => ({
@@ -1235,15 +1262,27 @@ const DoctorLogin = ({ embedded = false, initialMode, initialRole }) => {
       return
     }
 
-    if (!doctorSignupData.firstName || !doctorSignupData.email || !doctorSignupData.phone || (isConsultantDoctorType && !doctorSignupData.specialization)) {
-      toast.error('Please fill in all required fields.')
-      return
-    }
+    const centreNameValue = (doctorSignupData.clinicDetails?.name || '').trim()
+    const selectedSpec = availableSpecializations.find((s) => s.name === doctorSignupData.specialization)
 
-    // Validate firstName
-    if (doctorSignupData.firstName.trim().length < 2) {
-      toast.error('First name must be at least 2 characters')
-      return
+    if (isCentreCategory) {
+      if (!centreNameValue || !doctorSignupData.email || !doctorSignupData.phone || !doctorSignupData.specialization) {
+        toast.error('Please fill in all required fields.')
+        return
+      }
+      if (centreNameValue.length < 2) {
+        toast.error('Centre name must be at least 2 characters')
+        return
+      }
+    } else {
+      if (!doctorSignupData.firstName || !doctorSignupData.email || !doctorSignupData.phone || (isConsultantDoctorType && !doctorSignupData.specialization)) {
+        toast.error('Please fill in all required fields.')
+        return
+      }
+      if (doctorSignupData.firstName.trim().length < 2) {
+        toast.error('First name must be at least 2 characters')
+        return
+      }
     }
 
     // Validate email format
@@ -1259,7 +1298,7 @@ const DoctorLogin = ({ embedded = false, initialMode, initialRole }) => {
       return
     }
 
-    if (isConsultantDoctorType && !availableSpecializations.includes(doctorSignupData.specialization)) {
+    if (isConsultantDoctorType && !selectedSpec) {
       toast.error('Please select a specialization from the list.')
       return
     }
@@ -1293,8 +1332,10 @@ const DoctorLogin = ({ embedded = false, initialMode, initialRole }) => {
         lastName: doctorSignupData.lastName.trim() || '',
         email: doctorSignupData.email.trim(),
         phone: doctorSignupData.phone,
-        providerType: doctorSignupData.providerType,
+        providerType: inferProviderTypeFromSpecialization(doctorSignupData.specialization),
+        specialtyId: doctorSignupData.specialtyId || selectedSpec?._id || undefined,
         specialization: isConsultantDoctorType ? doctorSignupData.specialization : undefined,
+        centreName: isCentreCategory ? centreNameValue : undefined,
         gender: doctorSignupData.gender,
         licenseNumber: doctorSignupData.licenseNumber,
         experienceYears: doctorSignupData.experienceYears ? Number(doctorSignupData.experienceYears) : undefined,
@@ -1339,7 +1380,9 @@ const DoctorLogin = ({ embedded = false, initialMode, initialRole }) => {
       delete payload.services
       delete payload.consultationModes
       delete payload.education
-      delete payload.clinicName
+      if (!isCentreCategory) {
+        delete payload.clinicName
+      }
       delete payload.clinicAddress
       delete payload.clinicImages
       delete payload.documents
@@ -1921,47 +1964,134 @@ const DoctorLogin = ({ embedded = false, initialMode, initialRole }) => {
                         <h3 className="text-xl font-bold text-slate-900 mb-1">Basic Information</h3>
                         <p className="text-xs text-slate-500">Let's start with your essential details</p>
                       </div>
-                      {/* Basic Information */}
-                      <section className="grid gap-3 sm:gap-4 sm:grid-cols-2">
-                        <div className="flex flex-col gap-1.5">
-                          <label htmlFor="firstName" className="text-sm font-semibold text-slate-700">
-                            First Name <span className="text-red-500">*</span>
-                          </label>
-                          <div className="relative">
-                            <span className="absolute inset-y-0 left-3 flex items-center text-primary">
-                              <IoPersonOutline className="h-5 w-5" aria-hidden="true" />
-                            </span>
-                            <input
-                              id="firstName"
-                              name="firstName"
-                              type="text"
-                              value={doctorSignupData.firstName}
-                              onChange={handleDoctorSignupChange}
-                              required
-                              placeholder="John"
-                              maxLength={50}
-                              minLength={2}
-                              className="w-full rounded-xl border border-slate-200 bg-white px-4 py-3.5 pl-11 text-sm text-slate-900 shadow-sm outline-none transition focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
-                              style={{ '--tw-ring-color': 'var(--color-primary-border)' }}
-                            />
+
+                      {/* Category / Specialization first, before name */}
+                      <section className="grid gap-3 sm:gap-4">
+                        {isConsultantDoctorType && (
+                          <div className="flex flex-col gap-1.5">
+                            <label htmlFor="specialization" className="text-sm font-semibold text-slate-700">
+                              Specialization / Category <span className="text-red-500">*</span>
+                            </label>
+                            <div className="relative">
+                              <span className="absolute inset-y-0 left-3 flex items-center text-primary">
+                                <IoMedicalOutline className="h-5 w-5" aria-hidden="true" />
+                              </span>
+                              <select
+                                id="specialization"
+                                name="specialization"
+                                value={doctorSignupData.specialization}
+                                onChange={handleDoctorSignupChange}
+                                required
+                                className="w-full rounded-xl border border-slate-200 bg-white px-4 py-3.5 pl-11 text-sm text-slate-900 shadow-sm outline-none transition focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
+                                style={{ '--tw-ring-color': 'var(--color-primary-border)' }}
+                              >
+                                <option value="">Select specialization</option>
+                                {availableSpecializations.map((spec) => (
+                                  <option key={spec._id || spec.name} value={spec.name}>
+                                    {spec.name}
+                                  </option>
+                                ))}
+                              </select>
+                            </div>
+                            <p className="text-xs text-slate-500">
+                              Only specializations added by admin can be selected.
+                            </p>
                           </div>
-                        </div>
-                        <div className="flex flex-col gap-1.5">
-                          <label htmlFor="lastName" className="text-sm font-semibold text-slate-700">
-                            Last Name
-                          </label>
-                          <input
-                            id="lastName"
-                            name="lastName"
-                            type="text"
-                            value={doctorSignupData.lastName}
-                            onChange={handleDoctorSignupChange}
-                            placeholder="Doe"
-                            maxLength={50}
-                            className="w-full rounded-xl border border-slate-200 bg-white px-4 py-3.5 text-sm text-slate-900 shadow-sm outline-none transition focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
-                            style={{ '--tw-ring-color': 'var(--color-primary-border)' }}
-                          />
-                        </div>
+                        )}
+                      </section>
+
+                      {/* Name & Contact Information */}
+                      <section className="grid gap-3 sm:gap-4 sm:grid-cols-2">
+                        {isCentreCategory ? (
+                          <>
+                            <div className="flex flex-col gap-1.5">
+                              <label htmlFor="centreName" className="text-sm font-semibold text-slate-700">
+                                Centre Name <span className="text-red-500">*</span>
+                              </label>
+                              <div className="relative">
+                                <span className="absolute inset-y-0 left-3 flex items-center text-primary">
+                                  <IoBusinessOutline className="h-5 w-5" aria-hidden="true" />
+                                </span>
+                                <input
+                                  id="centreName"
+                                  name="clinicDetails.name"
+                                  type="text"
+                                  value={doctorSignupData.clinicDetails?.name || ''}
+                                  onChange={handleDoctorSignupChange}
+                                  required
+                                  placeholder="e.g., City Diagnostic Centre"
+                                  maxLength={100}
+                                  minLength={2}
+                                  className="w-full rounded-xl border border-slate-200 bg-white px-4 py-3.5 pl-11 text-sm text-slate-900 shadow-sm outline-none transition focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
+                                  style={{ '--tw-ring-color': 'var(--color-primary-border)' }}
+                                />
+                              </div>
+                            </div>
+                            <div className="flex flex-col gap-1.5">
+                              <label htmlFor="firstName" className="text-sm font-semibold text-slate-700">
+                                Doctor Name (Optional)
+                              </label>
+                              <div className="relative">
+                                <span className="absolute inset-y-0 left-3 flex items-center text-primary">
+                                  <IoPersonOutline className="h-5 w-5" aria-hidden="true" />
+                                </span>
+                                <input
+                                  id="firstName"
+                                  name="firstName"
+                                  type="text"
+                                  value={doctorSignupData.firstName}
+                                  onChange={handleDoctorSignupChange}
+                                  placeholder="Optional doctor name"
+                                  maxLength={50}
+                                  className="w-full rounded-xl border border-slate-200 bg-white px-4 py-3.5 pl-11 text-sm text-slate-900 shadow-sm outline-none transition focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
+                                  style={{ '--tw-ring-color': 'var(--color-primary-border)' }}
+                                />
+                              </div>
+                            </div>
+                          </>
+                        ) : (
+                          <>
+                            <div className="flex flex-col gap-1.5">
+                              <label htmlFor="firstName" className="text-sm font-semibold text-slate-700">
+                                First Name <span className="text-red-500">*</span>
+                              </label>
+                              <div className="relative">
+                                <span className="absolute inset-y-0 left-3 flex items-center text-primary">
+                                  <IoPersonOutline className="h-5 w-5" aria-hidden="true" />
+                                </span>
+                                <input
+                                  id="firstName"
+                                  name="firstName"
+                                  type="text"
+                                  value={doctorSignupData.firstName}
+                                  onChange={handleDoctorSignupChange}
+                                  required
+                                  placeholder="John"
+                                  maxLength={50}
+                                  minLength={2}
+                                  className="w-full rounded-xl border border-slate-200 bg-white px-4 py-3.5 pl-11 text-sm text-slate-900 shadow-sm outline-none transition focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
+                                  style={{ '--tw-ring-color': 'var(--color-primary-border)' }}
+                                />
+                              </div>
+                            </div>
+                            <div className="flex flex-col gap-1.5">
+                              <label htmlFor="lastName" className="text-sm font-semibold text-slate-700">
+                                Last Name
+                              </label>
+                              <input
+                                id="lastName"
+                                name="lastName"
+                                type="text"
+                                value={doctorSignupData.lastName}
+                                onChange={handleDoctorSignupChange}
+                                placeholder="Doe"
+                                maxLength={50}
+                                className="w-full rounded-xl border border-slate-200 bg-white px-4 py-3.5 text-sm text-slate-900 shadow-sm outline-none transition focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
+                                style={{ '--tw-ring-color': 'var(--color-primary-border)' }}
+                              />
+                            </div>
+                          </>
+                        )}
                         <div className="flex flex-col gap-1.5">
                           <label htmlFor="doctor-email" className="text-sm font-semibold text-slate-700">
                             Email Address <span className="text-red-500">*</span>
@@ -2013,37 +2143,6 @@ const DoctorLogin = ({ embedded = false, initialMode, initialRole }) => {
                       </section>
 
                       <section className="grid gap-3 sm:gap-4">
-                        {isConsultantDoctorType && (
-<div className="flex flex-col gap-1.5">
-                          <label htmlFor="specialization" className="text-sm font-semibold text-slate-700">
-                            Specializations <span className="text-red-500">*</span>
-                          </label>
-                          <div className="relative">
-                            <span className="absolute inset-y-0 left-3 flex items-center text-primary">
-                              <IoMedicalOutline className="h-5 w-5" aria-hidden="true" />
-                            </span>
-                            <select
-                              id="specialization"
-                              name="specialization"
-                              value={doctorSignupData.specialization}
-                              onChange={handleDoctorSignupChange}
-                              required
-                              className="w-full rounded-xl border border-slate-200 bg-white px-4 py-3.5 pl-11 text-sm text-slate-900 shadow-sm outline-none transition focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
-                              style={{ '--tw-ring-color': 'var(--color-primary-border)' }}
-                            >
-                              <option value="">Select specialization</option>
-                              {availableSpecializations.map((specialization) => (
-                                <option key={specialization} value={specialization}>
-                                  {specialization}
-                                </option>
-                              ))}
-                            </select>
-                          </div>
-                          <p className="text-xs text-slate-500">
-                            Only specializations added by admin can be selected.
-                          </p>
-                        </div>
-)}
 
                         <div className="flex flex-col gap-1.5">
                           <label htmlFor="doctor-referralCode" className="text-sm font-semibold text-slate-700">

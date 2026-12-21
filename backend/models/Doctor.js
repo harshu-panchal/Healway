@@ -31,6 +31,11 @@ const doctorSchema = new mongoose.Schema(
       expiresAt: { type: Date },
     },
     // Required only for consultant doctors (centres, agents and marketers have none)
+    specialtyId: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: 'Specialty',
+      index: true,
+    },
     specialization: {
       type: String,
       trim: true,
@@ -39,7 +44,13 @@ const doctorSchema = new mongoose.Schema(
       },
     },
     gender: { type: String, enum: ['male', 'female', 'other', 'prefer_not_to_say'] },
-    licenseNumber: { type: String, trim: true, unique: true, sparse: true },
+    licenseNumber: {
+      type: String,
+      trim: true,
+      unique: true,
+      sparse: true,
+      set: (v) => (v && String(v).trim() ? String(v).trim() : undefined),
+    },
     experienceYears: { type: Number, min: 0 },
     education: [{ institution: String, degree: String, year: Number }],
     qualification: { type: String, trim: true },

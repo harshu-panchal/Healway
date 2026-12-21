@@ -226,7 +226,29 @@ app.use((req, res) => {
 
 // Error handling middleware
 app.use((err, req, res, next) => {
-  const status = err.status || 500;
+  let status = err.status || err.statusCode || 500;
+  let message = err.message || "Something went wrong. Please try again later.";
+
+  if (err.code === 11000) {
+    status = 400;
+    const dupField = Object.keys(err.keyPattern || err.keyValue || {})[0];
+    const fieldMessages = {
+      email: "This email is already registered.",
+      phone: "This phone number is already registered.",
+      licenseNumber: "This license number is already registered.",
+      referralCode: "This referral code is already in use.",
+    };
+    message = fieldMessages[dupField] || "A record with these details already exists.";
+  } else if (err.name === "ValidationError") {
+    status = 400;
+    const firstErr = Object.values(err.errors || {})[0];
+    message = firstErr?.message || "Please check your input and try again.";
+  } else if (err.name === "CastError") {
+    status = 400;
+    message = "Invalid request data.";
+  } else if (status >= 500) {
+    message = "Something went wrong. Please try again later.";
+  }
 
   // Silently handle 401 errors (authentication failures are expected after logout)
   // Only log non-401 errors or if in development mode
@@ -242,7 +264,7 @@ app.use((err, req, res, next) => {
 
   res.status(status).json({
     success: false,
-    message: err.message || "Internal server error",
+    message,
     ...(process.env.NODE_ENV === "development" && { stack: err.stack }),
   });
 });

@@ -7,6 +7,7 @@ const { requestLoginOtp, verifyLoginOtp } = require('../../services/loginOtpServ
 const { getProfileByRoleAndId, updateProfileByRoleAndId } = require('../../services/profileService');
 const { notifyAdminsOfPendingSignup } = require('../../services/adminNotificationService');
 const { ROLES, APPROVAL_STATUS, PROVIDER_TYPES } = require('../../utils/constants');
+const { inferProviderTypeFromSpecialization } = require('../../utils/providerCategoryMatch');
 const {
   LOCATION_SOURCES,
   normalizeLocationSource,
@@ -62,7 +63,10 @@ exports.registerDoctor = asyncHandler(async (req, res) => {
     email,
     phone,
     gender,
+    specialtyId,
     specialization,
+    centreName,
+    centerName,
     licenseNumber,
     experienceYears,
     experience,
@@ -93,11 +97,10 @@ exports.registerDoctor = asyncHandler(async (req, res) => {
     providerType: rawProviderType,
   } = req.body;
 
-  const providerType = rawProviderType || PROVIDER_TYPES.CONSULTANT_DOCTOR;
+  let providerType = rawProviderType || PROVIDER_TYPES.CONSULTANT_DOCTOR;
   if (!Object.values(PROVIDER_TYPES).includes(providerType)) {
     return res.status(400).json({ success: false, message: 'Invalid provider type.' });
   }
-  const isConsultantDoctor = providerType === PROVIDER_TYPES.CONSULTANT_DOCTOR;
 
   // Debug: Log received data
   console.log('📥 Registration Request Received:', {
@@ -111,13 +114,62 @@ exports.registerDoctor = asyncHandler(async (req, res) => {
     allBodyKeys: Object.keys(req.body)
   });
 
-  const resolvedName = parseName({ name, firstName, lastName });
+  const normalizedSpecialization = specialization ? String(specialization).trim() : '';
+  const escapeSpecRegex = (v) => String(v).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  let specialtyDoc = null;
+  if (specialtyId && /^[0-9a-fA-F]{24}$/.test(String(specialtyId))) {
+    specialtyDoc = await Specialty.findOne({ _id: specialtyId, isActive: true }).lean();
+  }
+  if (!specialtyDoc && normalizedSpecialization) {
+    specialtyDoc = await Specialty.findOne({
+      name: new RegExp(`^${escapeSpecRegex(normalizedSpecialization)}$`, 'i'),
+      isActive: true,
+    }).lean();
+  }
 
-  if (!resolvedName.firstName || !email || !phone || (isConsultantDoctor && !specialization)) {
+  const resolvedSpecialization = specialtyDoc ? specialtyDoc.name : normalizedSpecialization;
+  const resolvedSpecialtyId = specialtyDoc ? specialtyDoc._id : undefined;
+
+  if ((!rawProviderType || rawProviderType === PROVIDER_TYPES.CONSULTANT_DOCTOR) && resolvedSpecialization) {
+    const inferredType = inferProviderTypeFromSpecialization(resolvedSpecialization);
+    if (inferredType) providerType = inferredType;
+  }
+
+  const isConsultantDoctor = providerType === PROVIDER_TYPES.CONSULTANT_DOCTOR;
+  const isCentreCategory = [
+    PROVIDER_TYPES.RADIOLOGY_CENTRE,
+    PROVIDER_TYPES.LABORATORY,
+    PROVIDER_TYPES.SONOGRAPHY_CENTRE,
+    PROVIDER_TYPES.XRAY_CENTRE,
+    PROVIDER_TYPES.MRI_CENTRE,
+  ].includes(providerType);
+
+  const resolvedName = parseName({ name, firstName, lastName });
+  const resolvedCentreName = String(centreName || centerName || clinicName || clinicDetails?.name || '').trim();
+
+  if (isCentreCategory && !resolvedCentreName && !resolvedName.firstName) {
+    return res.status(400).json({
+      success: false,
+      message: 'Required fields missing. Provide centre name, email, phone and specialization.',
+    });
+  }
+
+  if (!isCentreCategory && (!resolvedName.firstName || !email || !phone || (isConsultantDoctor && !resolvedSpecialization))) {
     return res.status(400).json({
       success: false,
       message: 'Required fields missing. Provide name, email, phone' + (isConsultantDoctor ? ' and specialization.' : '.'),
     });
+  }
+
+  if (!email || !phone) {
+    return res.status(400).json({
+      success: false,
+      message: 'Required fields missing. Provide email and phone.',
+    });
+  }
+
+  if (isCentreCategory && !resolvedName.firstName) {
+    resolvedName.firstName = resolvedCentreName;
   }
 
   const expValue = experienceYears !== undefined ? experienceYears : experience;
@@ -138,11 +190,10 @@ exports.registerDoctor = asyncHandler(async (req, res) => {
 
   const normalizedEmail = String(email).trim().toLowerCase();
   const normalizedPhone = String(phone).trim();
-  const normalizedSpecialization = specialization ? String(specialization).trim() : '';
   const normalizedLicenseNumber = licenseNumber ? String(licenseNumber).trim() : undefined;
 
-  const specialtyExists = isConsultantDoctor
-    ? await Specialty.findOne({ name: normalizedSpecialization, isActive: true }).lean()
+  const specialtyExists = (isConsultantDoctor || normalizedSpecialization || specialtyId)
+    ? Boolean(specialtyDoc)
     : true;
 
   if (!specialtyExists) {
@@ -218,8 +269,8 @@ exports.registerDoctor = asyncHandler(async (req, res) => {
     }
   }
 
-  if (clinicName) {
-    clinicPayload.name = clinicName;
+  if (resolvedCentreName) {
+    clinicPayload.name = resolvedCentreName;
   }
 
   const legacyLocation = parseGeoPoint({
@@ -577,7 +628,8 @@ exports.registerDoctor = asyncHandler(async (req, res) => {
     email: normalizedEmail,
     phone: normalizedPhone,
     providerType,
-    specialization: isConsultantDoctor ? normalizedSpecialization : undefined,
+    ...(resolvedSpecialtyId ? { specialtyId: resolvedSpecialtyId } : {}),
+    ...(resolvedSpecialization ? { specialization: resolvedSpecialization } : {}),
     licenseNumber: normalizedLicenseNumber || undefined,
     gender,
     experienceYears: experienceYears ?? experience,
@@ -778,6 +830,23 @@ exports.submitForApproval = asyncHandler(async (req, res) => {
 
 exports.updateDoctorProfile = asyncHandler(async (req, res) => {
   const updates = { ...req.body };
+
+  if (updates.specialtyId || updates.specialization) {
+    const specId = updates.specialtyId;
+    const specName = updates.specialization ? String(updates.specialization).trim() : '';
+    let matchedSpecialty = null;
+    if (specId && /^[0-9a-fA-F]{24}$/.test(String(specId))) {
+      matchedSpecialty = await Specialty.findById(specId).select('_id name').lean();
+    }
+    if (!matchedSpecialty && specName) {
+      const escaped = specName.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+      matchedSpecialty = await Specialty.findOne({ name: new RegExp(`^${escaped}$`, 'i') }).select('_id name').lean();
+    }
+    if (matchedSpecialty) {
+      updates.specialtyId = matchedSpecialty._id;
+      updates.specialization = matchedSpecialty.name;
+    }
+  }
 
   if (updates.name && !updates.firstName) {
     const resolvedName = parseName({ name: updates.name });

@@ -48,6 +48,7 @@ const AdminDoctorForm = () => {
   
   // Lists for dropdowns
   const [availableSpecializations, setAvailableSpecializations] = useState([])
+  const [specialtyObjects, setSpecialtyObjects] = useState([])
   const [availableServices, setAvailableServices] = useState([])
   const [statesList, setStatesList] = useState([])
   const [citiesList, setCitiesList] = useState([])
@@ -117,7 +118,11 @@ const AdminDoctorForm = () => {
         adminService.getAllServices(),
         adminService.getStates()
       ])
-      if (specialtiesRes && specialtiesRes.success) setAvailableSpecializations((specialtiesRes.data || []).map(s => s.name))
+      if (specialtiesRes && specialtiesRes.success) {
+        const list = specialtiesRes.data || []
+        setSpecialtyObjects(list)
+        setAvailableSpecializations(list.map(s => s.name))
+      }
       if (servicesRes && servicesRes.success) setAvailableServices((servicesRes.data || []).map(s => s.name))
       if (statesRes && statesRes.success) setStatesList(statesRes.data || [])
     } catch (error) {
@@ -536,6 +541,7 @@ const AdminDoctorForm = () => {
         phone: formData.phone.trim(),
         gender: formData.gender,
         providerType: formData.providerType,
+        specialtyId: specialtyObjects.find(s => s.name?.toLowerCase() === formData.specialization.trim().toLowerCase())?._id || undefined,
         specialization: formData.specialization.trim(),
         licenseNumber: formData.licenseNumber.trim(),
         experienceYears: formData.experienceYears ? Number(formData.experienceYears) : undefined,

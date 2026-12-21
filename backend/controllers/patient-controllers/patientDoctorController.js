@@ -5,6 +5,7 @@ const Specialty = require('../../models/Specialty');
 const City = require('../../models/City');
 const State = require('../../models/State');
 const { APPROVAL_STATUS } = require('../../utils/constants');
+const { isCategoryMappedSpecialty, buildProviderTypeFilter, buildSpecialtyMatchFilter } = require('../../utils/providerCategoryMatch');
 const { getReferralBlockReason, hasActiveSubscription } = require('../../utils/referralAccess');
 const { isDoctorVisibleToPatients, isDoctorBookableByPatients, getDoctorAccessMode } = require('../../utils/doctorAccess');
 
@@ -116,19 +117,20 @@ exports.getDoctors = asyncHandler(async (req, res) => {
   const { page, limit, skip } = buildPagination(req);
 
   const filter = { status: APPROVAL_STATUS.APPROVED, isActive: true };
+  const andConditions = [];
+  const trimmedSpecialty = specialty && specialty !== 'undefined' ? specialty.trim() : '';
 
-  // Provider type category (consultants without the field are consultant doctors)
+  // Provider type category (consultants without the field are consultant doctors).
+  // Skip restricting to consultant_doctor when filtering by a category-mapped specialty (e.g. Laboratories).
   if (providerType && providerType !== 'undefined') {
-    if (providerType === 'consultant_doctor') {
-      filter.$or = [{ providerType: 'consultant_doctor' }, { providerType: { $exists: false } }];
-    } else {
-      filter.providerType = providerType;
+    if (!(providerType === 'consultant_doctor' && isCategoryMappedSpecialty(trimmedSpecialty))) {
+      const typeFilter = buildProviderTypeFilter(providerType);
+      if (Object.keys(typeFilter).length) andConditions.push(typeFilter);
     }
   }
 
-  if (specialty && specialty !== 'undefined' && specialty.trim()) {
-    const trimmedSpecialty = specialty.trim();
-    filter.specialization = new RegExp(trimmedSpecialty, 'i');
+  if (trimmedSpecialty) {
+    andConditions.push(buildSpecialtyMatchFilter(trimmedSpecialty));
     if (page === 1) {
       const escaped = trimmedSpecialty.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
       Specialty.updateOne(
@@ -169,9 +171,12 @@ exports.getDoctors = asyncHandler(async (req, res) => {
     ])
     : {};
 
-  const finalFilter = Object.keys(searchFilter).length
-    ? { $and: [filter, searchFilter] }
-    : filter;
+  const finalFilter = {
+    ...filter,
+    ...(andConditions.length || Object.keys(searchFilter).length
+      ? { $and: [...andConditions, ...(Object.keys(searchFilter).length ? [searchFilter] : [])] }
+      : {}),
+  };
 
   // Generate a unique cache key based on query parameters
   const cacheKey = `doctors:list:${JSON.stringify({
@@ -417,7 +422,7 @@ exports.getSpecialties = asyncHandler(async (req, res) => {
   // Dynamically calculate doctorCount for each specialty to ensure accuracy
   const specialtiesWithCounts = await Promise.all(specialties.map(async (specialty) => {
     const count = await Doctor.countDocuments({
-      specialization: new RegExp(`^${specialty.name}$`, 'i'),
+      ...buildSpecialtyMatchFilter(specialty.name, { exact: true, specialtyId: specialty._id }),
       status: APPROVAL_STATUS.APPROVED,
       isActive: true
     });
@@ -451,22 +456,20 @@ exports.getSpecialtyDoctors = asyncHandler(async (req, res) => {
     Specialty.updateOne({ _id: specialty._id }, { $inc: { searchCount: 1 } }).catch(() => {});
   }
 
+  const specialtyFilter = {
+    ...buildSpecialtyMatchFilter(specialty.name, { specialtyId: specialty._id }),
+    status: APPROVAL_STATUS.APPROVED,
+    isActive: true,
+  };
+
   const [doctors, total] = await Promise.all([
-    Doctor.find({
-      specialization: new RegExp(specialty.name, 'i'),
-      status: APPROVAL_STATUS.APPROVED,
-      isActive: true,
-    })
+    Doctor.find(specialtyFilter)
       .select('firstName lastName specialization profileImage consultationFee original_fees discount_amount fees clinicDetails experienceYears experience sortOrder accessMode providerType status isActive subscription')
       .sort({ sortOrder: 1, createdAt: -1 })
       .skip(skip)
       .limit(limit)
       .lean(),
-    Doctor.countDocuments({
-      specialization: new RegExp(specialty.name, 'i'),
-      status: APPROVAL_STATUS.APPROVED,
-      isActive: true,
-    }),
+    Doctor.countDocuments(specialtyFilter),
   ]);
 
   return res.status(200).json({

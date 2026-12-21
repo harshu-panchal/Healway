@@ -3,6 +3,7 @@ export const PROVIDER_TYPES = {
   CONSULTANT_DOCTOR: 'consultant_doctor',
   RADIOLOGY_CENTRE: 'radiology_centre',
   LABORATORY: 'laboratory',
+  OTHER_SPECIALIST: 'other_specialist',
   SONOGRAPHY_CENTRE: 'sonography_centre',
   XRAY_CENTRE: 'xray_centre',
   MRI_CENTRE: 'mri_centre',
@@ -14,6 +15,7 @@ export const PROVIDER_TYPE_OPTIONS = [
   { value: PROVIDER_TYPES.CONSULTANT_DOCTOR, label: 'Consultant Doctor', hint: 'Receives referrals as a specialist' },
   { value: PROVIDER_TYPES.RADIOLOGY_CENTRE, label: 'Radiology Centre', hint: 'Diagnostic centre' },
   { value: PROVIDER_TYPES.LABORATORY, label: 'Laboratory', hint: 'Diagnostic centre' },
+  { value: PROVIDER_TYPES.OTHER_SPECIALIST, label: 'Other Specialist', hint: 'Allied & other healthcare specialists' },
 ]
 
 const LEGACY_PROVIDER_LABELS = {
@@ -42,6 +44,19 @@ export const isCentreType = (type) =>
     PROVIDER_TYPES.XRAY_CENTRE,
     PROVIDER_TYPES.MRI_CENTRE,
   ].includes(type)
+
+export const inferProviderTypeFromSpecialization = (name) => {
+  const value = String(name || '').trim()
+  if (/^laborator(y|ies)$/i.test(value)) return PROVIDER_TYPES.LABORATORY
+  if (/^(radiology|sonography|x-?ray|mri)\s*cent(re|er)s?$/i.test(value)) return PROVIDER_TYPES.RADIOLOGY_CENTRE
+  if (/^other\s*specialists?$/i.test(value)) return PROVIDER_TYPES.OTHER_SPECIALIST
+  return PROVIDER_TYPES.CONSULTANT_DOCTOR
+}
+
+export const isCentreSpecialization = (name) =>
+  [PROVIDER_TYPES.RADIOLOGY_CENTRE, PROVIDER_TYPES.LABORATORY].includes(
+    inferProviderTypeFromSpecialization(name)
+  )
 
 export const getProviderTypeLabel = (type) =>
   PROVIDER_TYPE_OPTIONS.find((o) => o.value === type)?.label || LEGACY_PROVIDER_LABELS[type] || 'Consultant Doctor'

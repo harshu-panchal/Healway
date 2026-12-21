@@ -16,6 +16,7 @@ import { getPatientProfile } from '../../modules/patient/patient-services/patien
 import { getDoctorProfile } from '../../modules/doctor/doctor-services/doctorService'
 import { getFileUrl } from '../../utils/apiClient'
 import { useKeyboardOpen } from '../../hooks/useKeyboardOpen'
+import { isCentreSpecialization, isCentreType } from '../../utils/providerTypes'
 
 const initials = (name) =>
   name.split(' ').filter(Boolean).slice(0, 2).map((p) => p[0]?.toUpperCase()).join('') || 'U'
@@ -94,7 +95,18 @@ const AppShell = ({ role, children, bare = false }) => {
   if (bare) return children
 
   const fullName = [profile?.firstName, profile?.lastName].filter(Boolean).join(' ')
-  const displayName = role === 'doctor' && (!profile?.providerType || profile.providerType === 'consultant_doctor') && fullName ? `Dr. ${fullName}` : role === 'patient' && fullName ? `Dr. ${fullName}` : fullName
+  const isCentreProfile =
+    role === 'doctor' &&
+    (isCentreType(profile?.providerType) || isCentreSpecialization(profile?.specialization))
+  const centreName = (profile?.clinicDetails?.name || '').trim()
+  const displayName =
+    isCentreProfile && centreName
+      ? centreName
+      : role === 'doctor' && (!profile?.providerType || profile.providerType === 'consultant_doctor') && fullName
+        ? `Dr. ${fullName}`
+        : role === 'patient' && fullName
+          ? `Dr. ${fullName}`
+          : fullName
 
   const handleLogout = async () => {
     try {
