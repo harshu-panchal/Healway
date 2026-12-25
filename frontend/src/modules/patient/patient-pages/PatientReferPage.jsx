@@ -3,7 +3,7 @@ import { useNavigate, useParams } from 'react-router-dom'
 import { IoArrowBackOutline, IoCheckmarkOutline, IoChevronDownOutline, IoLocationOutline, IoShieldCheckmarkOutline } from 'react-icons/io5'
 import { createReferral, getDoctorById, getReferralById, updateReferral, uploadVoiceNote } from '../patient-services/patientService'
 import { getFileUrl } from '../../../utils/apiClient'
-import { getProviderTypeLabel } from '../../../utils/providerTypes'
+import { getProviderTypeLabel, isCentreProvider } from '../../../utils/providerTypes'
 import VoiceRecorder from '../patient-components/VoiceRecorder'
 import { Avatar } from '../../../components/shell/AppShell'
 import { Card, Field, fieldClass } from '../../../components/ui'
@@ -172,9 +172,12 @@ const PatientReferPage = () => {
   }
 
   const isConsultant = provider.providerType === 'consultant_doctor'
+  const isCentre = isCentreProvider(provider)
   const fullName = [provider.firstName, provider.lastName].filter(Boolean).join(' ')
-  const providerName = isConsultant ? `Dr. ${fullName}` : fullName
   const clinic = provider.clinicDetails
+  const providerName = isCentre
+    ? (clinic?.name || (fullName ? `Dr. ${fullName}` : getProviderTypeLabel(provider.providerType)))
+    : (isConsultant ? `Dr. ${fullName}` : fullName)
   const address = clinic?.address || {}
   const addressText = [address.line1, address.line2, address.city, address.state, address.postalCode].filter(Boolean).join(', ')
   const fee = Number(provider.fees?.inPerson?.final ?? provider.consultationFee) || 0
@@ -236,9 +239,12 @@ const PatientReferPage = () => {
           <Card className="p-4 sm:p-5 lg:sticky lg:top-24">
             <p className="mb-3 text-xs font-semibold uppercase tracking-wide text-slate-400">Referring to</p>
             <div className="flex items-center gap-3">
-              <Avatar name={fullName} src={provider.profileImage} size="h-14 w-14" text="text-lg" />
+              <Avatar name={isCentre ? (clinic?.name || fullName) : fullName} src={provider.profileImage} size="h-14 w-14" text="text-lg" />
               <div className="min-w-0">
                 <p className="truncate font-bold text-secondary">{providerName}</p>
+                {isCentre && fullName && (
+                  <p className="truncate text-xs font-semibold text-slate-700">Doctor: Dr. {fullName}</p>
+                )}
                 <p className="truncate text-sm text-slate-500">{isConsultant ? provider.specialization : getProviderTypeLabel(provider.providerType)}</p>
               </div>
             </div>

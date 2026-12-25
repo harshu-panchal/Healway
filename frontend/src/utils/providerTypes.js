@@ -26,7 +26,7 @@ const LEGACY_PROVIDER_LABELS = {
   [PROVIDER_TYPES.MARKETING_PERSON]: 'Marketing Person',
 }
 
-// "I am registering as" choices for a Referring Doctor account
+// "I am registering as" choices for a Referring Doctor / Supporting Partner account
 export const REFERRER_TYPE_OPTIONS = [
   { value: 'doctor', label: 'Doctor' },
   { value: 'marketing_person', label: 'Marketing Person' },
@@ -35,6 +35,8 @@ export const REFERRER_TYPE_OPTIONS = [
   { value: 'pro', label: 'P.R.O.' },
   { value: 'other', label: 'Other' },
 ]
+
+export const SUPPORTING_PARTNER_TYPE_OPTIONS = REFERRER_TYPE_OPTIONS.filter((o) => o.value !== 'doctor')
 
 export const isCentreType = (type) =>
   [
@@ -57,6 +59,23 @@ export const isCentreSpecialization = (name) =>
   [PROVIDER_TYPES.RADIOLOGY_CENTRE, PROVIDER_TYPES.LABORATORY].includes(
     inferProviderTypeFromSpecialization(name)
   )
+
+export const isCentreProvider = (provider) =>
+  isCentreType(provider?.providerType) || isCentreSpecialization(provider?.specialization)
+
+export const getCentreKindLabel = (provider) => {
+  const inferred = inferProviderTypeFromSpecialization(provider?.specialization)
+  if (provider?.providerType === PROVIDER_TYPES.LABORATORY || inferred === PROVIDER_TYPES.LABORATORY) {
+    return 'Lab Name'
+  }
+  if (
+    isCentreType(provider?.providerType) ||
+    inferred === PROVIDER_TYPES.RADIOLOGY_CENTRE
+  ) {
+    return 'Radiology Centre Name'
+  }
+  return 'Centre Name'
+}
 
 export const getProviderTypeLabel = (type) =>
   PROVIDER_TYPE_OPTIONS.find((o) => o.value === type)?.label || LEGACY_PROVIDER_LABELS[type] || 'Consultant Doctor'

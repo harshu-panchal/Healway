@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useState } from 'react'
 import { useLocation, useNavigate, useSearchParams } from 'react-router-dom'
-import { IoArrowBackOutline, IoBusinessOutline, IoSearchOutline, IoLocationOutline, IoSchoolOutline, IoLanguageOutline } from 'react-icons/io5'
+import { IoArrowBackOutline, IoBusinessOutline, IoSearchOutline, IoLocationOutline, IoSchoolOutline, IoLanguageOutline, IoPersonOutline } from 'react-icons/io5'
 import { getDiscoveryDoctors, getSpecialties } from '../patient-services/patientService'
 import { getCategory } from '../../../utils/providerCategories'
+import { isCentreSpecialization, isCentreType } from '../../../utils/providerTypes'
 import { Avatar } from '../../../components/shell/AppShell'
 import { Card, EmptyState, PageHeader, fieldClass } from '../../../components/ui'
 import { canBookDoctor } from '../patient-utils/doctorAccess'
@@ -124,21 +125,34 @@ const PatientProviderList = () => {
             {items.map((p) => {
               const name = [p.firstName, p.lastName].filter(Boolean).join(' ')
               const clinic = p.clinicDetails
+              const isCentre = isCentreType(p.providerType) || isCentreSpecialization(p.specialization)
+              const displayTitle = isCentre
+                ? (clinic?.name || (name ? `Dr. ${name}` : 'Diagnostic Centre'))
+                : (isConsultant ? `Dr. ${name}` : name)
               const city = clinic?.address?.city
               const fee = p.fees?.inPerson?.final ?? p.consultationFee
               return (
                 <Card key={p._id} className="flex flex-col p-5 transition hover:shadow-md">
                   <div className="flex gap-3">
-                    <Avatar name={name} src={p.profileImage} size="h-14 w-14" text="text-lg" />
+                    <Avatar name={isCentre ? (clinic?.name || name) : name} src={p.profileImage} size="h-14 w-14" text="text-lg" />
                     <div className="min-w-0 flex-1">
-                      <p className="truncate font-bold text-slate-900">{isConsultant ? `Dr. ${name}` : name}</p>
-                      {clinic?.name && (
-                        <p className="mt-0.5 inline-flex max-w-full items-center gap-1 rounded-md bg-secondary/10 px-2 py-0.5 text-xs font-semibold text-secondary">
-                          <IoBusinessOutline className="h-3.5 w-3.5 shrink-0" />
-                          <span className="truncate">{clinic.name}</span>
-                        </p>
+                      <p className="truncate font-bold text-slate-900">{displayTitle}</p>
+                      {isCentre ? (
+                        name && (
+                          <p className="mt-0.5 inline-flex max-w-full items-center gap-1 rounded-md bg-secondary/10 px-2 py-0.5 text-xs font-semibold text-secondary">
+                            <IoPersonOutline className="h-3.5 w-3.5 shrink-0" />
+                            <span className="truncate">Dr. {name}</span>
+                          </p>
+                        )
+                      ) : (
+                        clinic?.name && (
+                          <p className="mt-0.5 inline-flex max-w-full items-center gap-1 rounded-md bg-secondary/10 px-2 py-0.5 text-xs font-semibold text-secondary">
+                            <IoBusinessOutline className="h-3.5 w-3.5 shrink-0" />
+                            <span className="truncate">{clinic.name}</span>
+                          </p>
+                        )
                       )}
-                      {isConsultant && p.specialization && <p className="mt-0.5 truncate text-sm font-medium text-primary-dark">{p.specialization}</p>}
+                      {p.specialization && <p className="mt-0.5 truncate text-sm font-medium text-primary-dark">{p.specialization}</p>}
                       {p.qualification && (
                         <p className="mt-0.5 flex items-center gap-1 truncate text-xs font-medium text-slate-600">
                           <IoSchoolOutline className="h-3.5 w-3.5 shrink-0 text-slate-400" />

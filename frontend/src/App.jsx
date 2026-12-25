@@ -57,6 +57,7 @@ const AdminDashboard = lazy(() => import('./modules/admin/admin-pages/AdminDashb
 const AdminUsers = lazy(() => import('./modules/admin/admin-pages/AdminUsers'))
 const AdminUserForm = lazy(() => import('./modules/admin/admin-pages/AdminUserForm'))
 const AdminDoctors = lazy(() => import('./modules/admin/admin-pages/AdminDoctors'))
+const AdminDoctorsDirectory = lazy(() => import('./modules/admin/admin-pages/AdminDoctorsDirectory'))
 const AdminFeaturedDoctors = lazy(() => import('./modules/admin/admin-pages/AdminFeaturedDoctors'))
 const AdminDoctorForm = lazy(() => import('./modules/admin/admin-pages/AdminDoctorForm'))
 const AdminReferrals = lazy(() => import('./modules/admin/admin-pages/AdminReferrals'))
@@ -207,6 +208,9 @@ function AdminRoutes() {
           } />
           <Route path="/doctors" element={
             <Suspense fallback={<PageLoader />}><ProtectedRoute module="admin"><AdminDoctors /></ProtectedRoute></Suspense>
+          } />
+          <Route path="/doctors-directory" element={
+            <Suspense fallback={<PageLoader />}><ProtectedRoute module="admin"><AdminDoctorsDirectory /></ProtectedRoute></Suspense>
           } />
           <Route path="/featured-doctors" element={
             <Suspense fallback={<PageLoader />}><ProtectedRoute module="admin"><AdminFeaturedDoctors /></ProtectedRoute></Suspense>

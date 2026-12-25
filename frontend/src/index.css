@@ -22,6 +22,15 @@ body::-webkit-scrollbar {
   /* Chrome, Safari, Opera */
 }
 
+/* Lock background scroll when any modal/dialog is open */
+html:has(.fixed.inset-0.z-50),
+html:has(.fixed.inset-0.z-50) body,
+html:has([role="dialog"]),
+html:has([role="dialog"]) body {
+  overflow: hidden !important;
+  overscroll-behavior: contain;
+}
+
 /* Hide scrollbar on all scrollable elements */
 *::-webkit-scrollbar {
   display: none;

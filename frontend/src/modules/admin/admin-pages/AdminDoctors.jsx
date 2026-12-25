@@ -1,6 +1,6 @@
 import { confirmDialog } from '../../../utils/dialog'
 import ReferralStatusBadge from '../../../components/ReferralStatusBadge'
-import { PROVIDER_TYPE_OPTIONS, REFERRER_TYPE_OPTIONS } from '../../../utils/providerTypes'
+import { isCentreProvider, PROVIDER_TYPE_OPTIONS, REFERRER_TYPE_OPTIONS } from '../../../utils/providerTypes'
 import { useState, useEffect } from 'react'
 import { useNavigate, useLocation, Link } from 'react-router-dom'
 import { IoSearchOutline, IoMedicalOutline, IoMailOutline, IoCallOutline, IoLocationOutline, IoCheckmarkCircleOutline, IoTimeOutline, IoCloseCircleOutline, IoAddOutline, IoCloseOutline, IoEyeOutline, IoDownloadOutline, IoDocumentTextOutline, IoStarOutline, IoStar, IoMenuOutline, IoPeopleOutline, IoCalendarOutline, IoStatsChartOutline, IoChevronDownOutline, IoChevronUpOutline, IoPencilOutline, IoTrashOutline, IoToggleOutline, IoToggle, IoPersonOutline } from 'react-icons/io5'
@@ -131,27 +131,34 @@ const AdminDoctors = () => {
           return parts.length > 0 ? parts.join(', ') : ''
         }
 
-        const transformedDoctors = doctorsData.map(doctor => ({
-          id: doctor._id || doctor.id,
-          name: `${doctor.firstName || ''} ${doctor.lastName || ''}`.trim() || 'N/A',
-          email: doctor.email || '',
-          phone: doctor.phone || '',
-          specialty: doctor.specialization || '',
-          clinic: doctor.clinicDetails?.name || '',
-          location: formatFullAddress(doctor.clinicDetails),
-          totalConsultations: 0,
-          status: doctor.status === 'approved' ? 'verified' : doctor.status || 'pending',
-          isFeatured: !!doctor.isFeatured,
-          featuredOrder: doctor.featuredOrder || 0,
-          isActive: doctor.isActive !== false,
-          accessMode: doctor.accessMode || (doctor.isActive === false ? 'hidden' : 'active'),
-          registeredAt: doctor.createdAt || new Date().toISOString(),
-          rejectionReason: doctor.rejectionReason || '',
-          referenceName: doctor.referenceName || '',
-          followersCount: doctor.followerCount || 0,
-          profileViews: doctor.viewCount || 0,
-          subscription: doctor.subscription,
-        }))
+        const transformedDoctors = doctorsData.map(doctor => {
+          const isCentre = isCentreProvider(doctor)
+          const personName = `${doctor.firstName || ''} ${doctor.lastName || ''}`.trim()
+          const clinicName = doctor.clinicDetails?.name || ''
+          return {
+            id: doctor._id || doctor.id,
+            isCentre,
+            doctorName: personName,
+            name: isCentre ? (clinicName || personName || 'N/A') : (personName || 'N/A'),
+            email: doctor.email || '',
+            phone: doctor.phone || '',
+            specialty: doctor.specialization || '',
+            clinic: clinicName,
+            location: formatFullAddress(doctor.clinicDetails),
+            totalConsultations: 0,
+            status: doctor.status === 'approved' ? 'verified' : doctor.status || 'pending',
+            isFeatured: !!doctor.isFeatured,
+            featuredOrder: doctor.featuredOrder || 0,
+            isActive: doctor.isActive !== false,
+            accessMode: doctor.accessMode || (doctor.isActive === false ? 'hidden' : 'active'),
+            registeredAt: doctor.createdAt || new Date().toISOString(),
+            rejectionReason: doctor.rejectionReason || '',
+            referenceName: doctor.referenceName || '',
+            followersCount: doctor.followerCount || 0,
+            profileViews: doctor.viewCount || 0,
+            subscription: doctor.subscription,
+          }
+        })
         setDoctors(transformedDoctors)
         setTotalPages(pagination.totalPages || 1)
         setTotalItems(pagination.total || 0)
@@ -1799,6 +1806,9 @@ const DoctorItem = ({
           <div className="flex flex-col gap-3 md:flex-row md:items-start md:justify-between">
             <div className="flex-1 min-w-0">
               <h3 className="text-base font-semibold text-slate-900">{doctor.name}</h3>
+              {doctor.isCentre && doctor.doctorName && (
+                <p className="mt-0.5 text-xs font-semibold text-secondary">Doctor: Dr. {doctor.doctorName}</p>
+              )}
               <p className="mt-0.5 text-sm font-medium text-primary">{doctor.specialty}</p>
               <div className="mt-1.5 space-y-1 text-sm text-slate-600">
                 <div className="flex items-start gap-2">

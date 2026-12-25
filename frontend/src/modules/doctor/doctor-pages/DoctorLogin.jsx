@@ -54,7 +54,7 @@ import {
 } from '../doctor-services/doctorService'
 import { registerFCMToken } from '../../../services/pushNotificationService'
 import {
-  REFERRER_TYPE_OPTIONS,
+  SUPPORTING_PARTNER_TYPE_OPTIONS,
   PROVIDER_TYPES,
   inferProviderTypeFromSpecialization,
   isCentreSpecialization,
@@ -62,7 +62,7 @@ import {
 
 // Helper to get initial login state based on role and saved "remember me" values
 const getInitialLoginStateForRole = (role) => {
-  if (role === 'patient') {
+  if (role === 'patient' || role === 'supporting_partner') {
     return {
       phone: typeof window !== 'undefined' ? (localStorage.getItem('rememberedPatientPhone') || '') : '',
       otp: '',
@@ -114,16 +114,16 @@ const DoctorLogin = ({ embedded = false, initialMode, initialRole }) => {
   }) // 'login' | 'signup'
   const [userRole, setUserRole] = useState(() => {
     const restoreRole = location.state?.restoreAuthView?.userRole
-    if (restoreRole === 'doctor' || restoreRole === 'patient') return restoreRole
-    if (initialRole === 'doctor' || initialRole === 'patient') return initialRole
+    if (restoreRole === 'doctor' || restoreRole === 'patient' || restoreRole === 'supporting_partner') return restoreRole
+    if (initialRole === 'doctor' || initialRole === 'patient' || initialRole === 'supporting_partner') return initialRole
     const savedRole = localStorage.getItem('doctorAuthRole')
-    if (savedRole === 'doctor' || savedRole === 'patient') return savedRole
-    return 'patient'
-  }) // 'doctor' | 'patient'
+    if (savedRole === 'doctor' || savedRole === 'patient' || savedRole === 'supporting_partner') return savedRole
+    return 'doctor'
+  }) // 'doctor' | 'patient' | 'supporting_partner'
 
-  // OTP-based login data states (shared for both doctor/patient roles)
+  // OTP-based login data states (shared for doctor/patient/supporting_partner roles)
   const [doctorLoginData, setDoctorLoginData] = useState(() =>
-    getInitialLoginStateForRole('patient')
+    getInitialLoginStateForRole(userRole)
   )
 
 
@@ -243,7 +243,7 @@ const DoctorLogin = ({ embedded = false, initialMode, initialRole }) => {
   })
 
   const [referralStatus, setReferralStatus] = useState({ loading: false, valid: false, referrerName: '', error: '' })
-  const activeReferralCode = userRole === 'patient' ? patientSignupData.referralCode : doctorSignupData.referralCode
+  const activeReferralCode = userRole === 'doctor' ? doctorSignupData.referralCode : patientSignupData.referralCode
 
   // Sync URL ?ref= param if user navigates with a referral link
   useEffect(() => {
@@ -334,7 +334,12 @@ const DoctorLogin = ({ embedded = false, initialMode, initialRole }) => {
   }
 
   const isLogin = mode === 'login'
-  const roleLabel = userRole === 'patient' ? 'Referring Doctor' : 'Consultant Doctor'
+  const roleLabel =
+    userRole === 'doctor'
+      ? 'Consultant Doctor'
+      : userRole === 'patient'
+        ? 'Referring Doctor'
+        : 'Supporting Partner'
 
   useEffect(() => {
     const restoreAuthView = location.state?.restoreAuthView
@@ -344,7 +349,11 @@ const DoctorLogin = ({ embedded = false, initialMode, initialRole }) => {
       setMode(restoreAuthView.mode)
     }
 
-    if (restoreAuthView.userRole === 'doctor' || restoreAuthView.userRole === 'patient') {
+    if (
+      restoreAuthView.userRole === 'doctor' ||
+      restoreAuthView.userRole === 'patient' ||
+      restoreAuthView.userRole === 'supporting_partner'
+    ) {
       setUserRole(restoreAuthView.userRole)
       setDoctorLoginData({
         ...getInitialLoginStateForRole(restoreAuthView.userRole),
@@ -428,6 +437,16 @@ const DoctorLogin = ({ embedded = false, initialMode, initialRole }) => {
 
   const handleRoleChange = (role) => {
     setUserRole(role)
+    if (role === 'patient') {
+      setPatientSignupData((prev) => ({ ...prev, registeringAs: 'doctor' }))
+    } else if (role === 'supporting_partner') {
+      setPatientSignupData((prev) => ({
+        ...prev,
+        registeringAs: SUPPORTING_PARTNER_TYPE_OPTIONS.some((o) => o.value === prev.registeringAs)
+          ? prev.registeringAs
+          : SUPPORTING_PARTNER_TYPE_OPTIONS[0].value,
+      }))
+    }
     // Reset states when switching roles
     setOtpSent(false)
     setOtpTimer(0)
@@ -628,7 +647,7 @@ const DoctorLogin = ({ embedded = false, initialMode, initialRole }) => {
 
     try {
       // Call the appropriate OTP endpoint based on role
-      const response = userRole === 'patient'
+      const response = (userRole === 'patient' || userRole === 'supporting_partner')
         ? await requestPatientLoginOtp(cleanPhone)
         : await requestDoctorOtp(cleanPhone)
 
@@ -685,8 +704,8 @@ const DoctorLogin = ({ embedded = false, initialMode, initialRole }) => {
     setIsSubmitting(true)
 
     try {
-      if (userRole === 'patient') {
-        // Patient login flow
+      if (userRole === 'patient' || userRole === 'supporting_partner') {
+        // Patient / Referring Doctor / Supporting Partner login flow
         const response = await loginPatientFromDoctor({ phone: loginData.phone, otp: loginData.otp })
 
         if (response && response.tokens) {
@@ -814,7 +833,14 @@ const DoctorLogin = ({ embedded = false, initialMode, initialRole }) => {
       return
     }
 
-    if (!patientSignupData.firstName || !patientSignupData.email || !patientSignupData.phone || (patientSignupData.registeringAs === 'doctor' && (!patientSignupData.degree.trim() || !patientSignupData.profession.trim()))) {
+    const effectiveRegisteringAs =
+      userRole === 'patient'
+        ? 'doctor'
+        : SUPPORTING_PARTNER_TYPE_OPTIONS.some((o) => o.value === patientSignupData.registeringAs)
+          ? patientSignupData.registeringAs
+          : SUPPORTING_PARTNER_TYPE_OPTIONS[0].value
+
+    if (!patientSignupData.firstName || !patientSignupData.email || !patientSignupData.phone || (effectiveRegisteringAs === 'doctor' && (!patientSignupData.degree.trim() || !patientSignupData.profession.trim()))) {
       toast.error('Please fill in all required fields.')
       return
     }
@@ -865,7 +891,7 @@ const DoctorLogin = ({ embedded = false, initialMode, initialRole }) => {
         email: patientSignupData.email,
         phone: patientSignupData.phone,
         referralCode: patientSignupData.referralCode || undefined,
-        registeringAs: patientSignupData.registeringAs,
+        registeringAs: effectiveRegisteringAs,
         degree: patientSignupData.degree.trim(),
         profession: patientSignupData.profession.trim(),
       }
@@ -1482,15 +1508,20 @@ const DoctorLogin = ({ embedded = false, initialMode, initialRole }) => {
             </div>
           </div>
 
-          {/* Role Toggle (General Practitioner / Consultant) */}
+          {/* Role Toggle (Consultant Doctor / Referring Doctor / Supporting Partner) */}
           <div className="mb-7 flex items-center justify-center">
-            <div className="relative flex w-full items-center gap-1 rounded-xl bg-slate-100 p-1">
+            <div className="relative grid w-full grid-cols-3 items-center gap-1 rounded-xl bg-slate-100 p-1">
               {/* Sliding background indicator */}
               <motion.div
                 className="absolute rounded-lg bg-secondary shadow"
                 style={{
-                  left: userRole === 'patient' ? '0.25rem' : 'calc(50% + 0.125rem)',
-                  width: 'calc(50% - 0.375rem)',
+                  left:
+                    userRole === 'doctor'
+                      ? '0.25rem'
+                      : userRole === 'patient'
+                        ? 'calc(0.25rem + (100% - 0.5rem) / 3)'
+                        : 'calc(0.25rem + 2 * (100% - 0.5rem) / 3)',
+                  width: 'calc((100% - 0.5rem) / 3)',
                   height: 'calc(100% - 0.5rem)',
                 }}
                 transition={{
@@ -1501,25 +1532,36 @@ const DoctorLogin = ({ embedded = false, initialMode, initialRole }) => {
               />
               <motion.button
                 type="button"
-                onClick={() => handleRoleChange('patient')}
-                className={`relative z-10 flex flex-1 items-center justify-center gap-2 whitespace-nowrap rounded-lg px-2 py-2.5 text-sm font-semibold transition-colors ${userRole === 'patient' ? 'text-white' : 'text-slate-500 hover:text-slate-700'}`}
+                onClick={() => handleRoleChange('doctor')}
+                className={`relative z-10 flex items-center justify-center gap-1 sm:gap-1.5 rounded-lg px-1.5 sm:px-2 py-2.5 text-[11px] sm:text-xs font-semibold leading-tight text-center transition-colors ${userRole === 'doctor' ? 'text-white' : 'text-slate-500 hover:text-slate-700'}`}
                 whileHover={{ scale: 1.02 }}
                 whileTap={{ scale: 0.98 }}
                 transition={{ type: 'spring', stiffness: 400, damping: 17 }}
               >
-                <FaStethoscope className="h-4 w-4 shrink-0" aria-hidden="true" />
+                <FaUserMd className="h-3.5 w-3.5 sm:h-4 sm:w-4 shrink-0" aria-hidden="true" />
+                <span>Consultant Doctor</span>
+              </motion.button>
+              <motion.button
+                type="button"
+                onClick={() => handleRoleChange('patient')}
+                className={`relative z-10 flex items-center justify-center gap-1 sm:gap-1.5 rounded-lg px-1.5 sm:px-2 py-2.5 text-[11px] sm:text-xs font-semibold leading-tight text-center transition-colors ${userRole === 'patient' ? 'text-white' : 'text-slate-500 hover:text-slate-700'}`}
+                whileHover={{ scale: 1.02 }}
+                whileTap={{ scale: 0.98 }}
+                transition={{ type: 'spring', stiffness: 400, damping: 17 }}
+              >
+                <FaStethoscope className="h-3.5 w-3.5 sm:h-4 sm:w-4 shrink-0" aria-hidden="true" />
                 <span>Referring Doctor</span>
               </motion.button>
               <motion.button
                 type="button"
-                onClick={() => handleRoleChange('doctor')}
-                className={`relative z-10 flex flex-1 items-center justify-center gap-2 whitespace-nowrap rounded-lg px-2 py-2.5 text-sm font-semibold transition-colors ${userRole === 'doctor' ? 'text-white' : 'text-slate-500 hover:text-slate-700'}`}
+                onClick={() => handleRoleChange('supporting_partner')}
+                className={`relative z-10 flex items-center justify-center gap-1 sm:gap-1.5 rounded-lg px-1.5 sm:px-2 py-2.5 text-[11px] sm:text-xs font-semibold leading-tight text-center transition-colors ${userRole === 'supporting_partner' ? 'text-white' : 'text-slate-500 hover:text-slate-700'}`}
                 whileHover={{ scale: 1.02 }}
                 whileTap={{ scale: 0.98 }}
                 transition={{ type: 'spring', stiffness: 400, damping: 17 }}
               >
-                <FaUserMd className="h-4 w-4 shrink-0" aria-hidden="true" />
-                <span>Consultant Doctor</span>
+                <IoBriefcaseOutline className="h-3.5 w-3.5 sm:h-4 sm:w-4 shrink-0" aria-hidden="true" />
+                <span>Supporting Partner</span>
               </motion.button>
             </div>
           </div>
@@ -1667,10 +1709,10 @@ const DoctorLogin = ({ embedded = false, initialMode, initialRole }) => {
                   </button>
                 </p>
               </motion.form>
-            ) : userRole === 'patient' ? (
-              /* Patient Signup Form */
+            ) : (userRole === 'patient' || userRole === 'supporting_partner') ? (
+              /* Referring Doctor / Supporting Partner Signup Form */
               <motion.form
-                key="signup-patient"
+                key={`signup-${userRole}`}
                 initial={{ opacity: 0, y: 10 }}
                 animate={{ opacity: 1, y: 0 }}
                 exit={{ opacity: 0, y: -10 }}
@@ -1679,26 +1721,38 @@ const DoctorLogin = ({ embedded = false, initialMode, initialRole }) => {
                 onSubmit={handlePatientSignupSubmit}
               >
                 <div className="mb-4 pb-4 border-b border-slate-200">
-                  <h3 className="text-xl font-bold text-slate-900 mb-1">Referring Doctor Registration</h3>
-                  <p className="text-xs text-slate-500">Create your account to refer patients to consultants and diagnostic centres</p>
+                  <h3 className="text-xl font-bold text-slate-900 mb-1">
+                    {userRole === 'supporting_partner' ? 'Supporting Partner Registration' : 'Referring Doctor Registration'}
+                  </h3>
+                  <p className="text-xs text-slate-500">
+                    {userRole === 'supporting_partner'
+                      ? 'Create your supporting partner account to refer patients to consultants and diagnostic centres'
+                      : 'Create your account to refer patients to consultants and diagnostic centres'}
+                  </p>
                 </div>
 
-                <div className="flex flex-col gap-1.5">
-                  <label htmlFor="patient-registeringAs" className="text-sm font-semibold text-slate-700">
-                    I am registering as <span className="text-red-500">*</span>
-                  </label>
-                  <select
-                    id="patient-registeringAs"
-                    name="registeringAs"
-                    value={patientSignupData.registeringAs}
-                    onChange={handlePatientSignupChange}
-                    className="w-full rounded-xl border border-slate-200 bg-white px-4 py-3.5 text-sm text-slate-900 shadow-sm outline-none transition focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
-                  >
-                    {REFERRER_TYPE_OPTIONS.map((o) => (
-                      <option key={o.value} value={o.value}>{o.label}</option>
-                    ))}
-                  </select>
-                </div>
+                {userRole === 'supporting_partner' && (
+                  <div className="flex flex-col gap-1.5">
+                    <label htmlFor="patient-registeringAs" className="text-sm font-semibold text-slate-700">
+                      I am registering as <span className="text-red-500">*</span>
+                    </label>
+                    <select
+                      id="patient-registeringAs"
+                      name="registeringAs"
+                      value={
+                        SUPPORTING_PARTNER_TYPE_OPTIONS.some((o) => o.value === patientSignupData.registeringAs)
+                          ? patientSignupData.registeringAs
+                          : SUPPORTING_PARTNER_TYPE_OPTIONS[0].value
+                      }
+                      onChange={handlePatientSignupChange}
+                      className="w-full rounded-xl border border-slate-200 bg-white px-4 py-3.5 text-sm text-slate-900 shadow-sm outline-none transition focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
+                    >
+                      {SUPPORTING_PARTNER_TYPE_OPTIONS.map((o) => (
+                        <option key={o.value} value={o.value}>{o.label}</option>
+                      ))}
+                    </select>
+                  </div>
+                )}
 
                 <section className="grid gap-3 sm:gap-4 sm:grid-cols-2">
                   <div className="flex flex-col gap-1.5">
@@ -1848,7 +1902,7 @@ const DoctorLogin = ({ embedded = false, initialMode, initialRole }) => {
 
                 <div className="flex flex-col gap-1.5">
                   <label htmlFor="patient-degree" className="text-sm font-semibold text-slate-700">
-                    Degree {patientSignupData.registeringAs === 'doctor' && <span className="text-red-500">*</span>}
+                    Degree {userRole === 'patient' && <span className="text-red-500">*</span>}
                   </label>
                   <input
                     id="patient-degree"
@@ -1856,7 +1910,7 @@ const DoctorLogin = ({ embedded = false, initialMode, initialRole }) => {
                     type="text"
                     value={patientSignupData.degree}
                     onChange={handlePatientSignupChange}
-                    required={patientSignupData.registeringAs === 'doctor'}
+                    required={userRole === 'patient'}
                     maxLength={100}
                     placeholder="e.g., MBBS, BAMS"
                     className="w-full rounded-xl border border-slate-200 bg-white px-4 py-3.5 text-sm text-slate-900 shadow-sm outline-none transition focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
@@ -1865,7 +1919,7 @@ const DoctorLogin = ({ embedded = false, initialMode, initialRole }) => {
 
                 <div className="flex flex-col gap-1.5">
                   <label htmlFor="patient-profession" className="text-sm font-semibold text-slate-700">
-                    Profession {patientSignupData.registeringAs === 'doctor' && <span className="text-red-500">*</span>}
+                    Profession {userRole === 'patient' && <span className="text-red-500">*</span>}
                   </label>
                   <input
                     id="patient-profession"
@@ -1873,7 +1927,7 @@ const DoctorLogin = ({ embedded = false, initialMode, initialRole }) => {
                     type="text"
                     value={patientSignupData.profession}
                     onChange={handlePatientSignupChange}
-                    required={patientSignupData.registeringAs === 'doctor'}
+                    required={userRole === 'patient'}
                     maxLength={100}
                     placeholder="e.g., General Practitioner"
                     className="w-full rounded-xl border border-slate-200 bg-white px-4 py-3.5 text-sm text-slate-900 shadow-sm outline-none transition focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
@@ -1896,7 +1950,7 @@ const DoctorLogin = ({ embedded = false, initialMode, initialRole }) => {
                         to="/terms"
                         state={{
                           fromPath: `${location.pathname}${location.search}`,
-                          restoreAuthView: { mode: 'signup', userRole: 'patient' },
+                          restoreAuthView: { mode: 'signup', userRole },
                         }}
                         className="text-primary hover:underline"
                       >
@@ -1907,7 +1961,7 @@ const DoctorLogin = ({ embedded = false, initialMode, initialRole }) => {
                         to="/privacy"
                         state={{
                           fromPath: `${location.pathname}${location.search}`,
-                          restoreAuthView: { mode: 'signup', userRole: 'patient' },
+                          restoreAuthView: { mode: 'signup', userRole },
                         }}
                         className="text-primary hover:underline"
                       >

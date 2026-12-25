@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
-import { IoArrowBackOutline, IoCloseOutline, IoHeart, IoHeartOutline, IoImagesOutline, IoLanguageOutline, IoLocationOutline, IoMedicalOutline, IoSchoolOutline, IoShieldCheckmarkOutline, IoTimeOutline } from 'react-icons/io5'
+import { IoArrowBackOutline, IoBusinessOutline, IoCloseOutline, IoHeart, IoHeartOutline, IoImagesOutline, IoLanguageOutline, IoLocationOutline, IoMedicalOutline, IoPersonOutline, IoSchoolOutline, IoShieldCheckmarkOutline, IoTimeOutline } from 'react-icons/io5'
 import { getDoctorById, getFollowStatus, toggleFollowDoctor } from '../patient-services/patientService'
-import { getProviderTypeLabel } from '../../../utils/providerTypes'
+import { getProviderTypeLabel, isCentreSpecialization, isCentreType } from '../../../utils/providerTypes'
 import { Avatar } from '../../../components/shell/AppShell'
 import { Card } from '../../../components/ui'
 import { canBookDoctor } from '../patient-utils/doctorAccess'
@@ -74,9 +74,13 @@ const PatientProviderDetails = () => {
   }
 
   const isConsultant = provider.providerType === 'consultant_doctor'
+  const isCentre = isCentreType(provider.providerType) || isCentreSpecialization(provider.specialization)
   const fullName = [provider.firstName, provider.lastName].filter(Boolean).join(' ')
-  const name = isConsultant ? `Dr. ${fullName}` : fullName
-  const subtitle = isConsultant ? provider.specialization : getProviderTypeLabel(provider.providerType)
+  const clinicName = provider.clinicDetails?.name
+  const name = isCentre
+    ? (clinicName || (fullName ? `Dr. ${fullName}` : getProviderTypeLabel(provider.providerType)))
+    : (isConsultant ? `Dr. ${fullName}` : fullName)
+  const subtitle = provider.specialization || getProviderTypeLabel(provider.providerType)
   const address = buildAddress(provider.clinicDetails)
   const clinicImages = Array.isArray(provider.clinicDetails?.images)
     ? provider.clinicDetails.images.map((img) => getFileUrl(img?.url || img)).filter(Boolean)
@@ -101,11 +105,23 @@ const PatientProviderDetails = () => {
             <div className="px-5 pb-6 sm:px-7">
               <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:gap-4">
                 <div className="relative -mt-12 w-fit shrink-0 rounded-full bg-white p-1">
-                  <Avatar name={fullName} src={provider.profileImage} size="h-24 w-24 sm:h-28 sm:w-28" text="text-3xl" />
+                  <Avatar name={isCentre ? (clinicName || fullName) : fullName} src={provider.profileImage} size="h-24 w-24 sm:h-28 sm:w-28" text="text-3xl" />
                 </div>
                 <div className="min-w-0 sm:pt-3">
                   <h1 className="break-words text-2xl font-bold tracking-tight text-secondary">{name}</h1>
                   <p className="text-sm font-medium text-slate-600">{subtitle}</p>
+                  {isCentre && fullName && (
+                    <p className="mt-1 flex items-center gap-1.5 text-sm font-semibold text-secondary">
+                      <IoPersonOutline className="h-4 w-4 shrink-0 text-primary" />
+                      <span>Doctor: Dr. {fullName}</span>
+                    </p>
+                  )}
+                  {!isCentre && clinicName && (
+                    <p className="mt-1 flex items-center gap-1.5 text-sm font-semibold text-secondary">
+                      <IoBusinessOutline className="h-4 w-4 shrink-0 text-primary" />
+                      <span>{clinicName}</span>
+                    </p>
+                  )}
                   {provider.qualification && (
                     <p className="mt-1 flex items-center gap-1.5 text-xs font-semibold text-slate-600">
                       <IoSchoolOutline className="h-3.5 w-3.5 shrink-0 text-primary" />

@@ -18,6 +18,7 @@ import { initSocket } from '../../../utils/socketClient'
 const sidebarNavItems = [
   { id: 'overview', label: 'Overview', to: '/admin/dashboard', Icon: IoBarChartOutline },
   { id: 'verification', label: 'Verification', to: '/admin/verification', Icon: IoShieldCheckmarkOutline },
+  { id: 'doctors-directory', label: 'All Doctors Directory', to: '/admin/doctors-directory', Icon: IoPeopleOutline },
   { id: 'doctors', label: 'Consultant Doctors', to: '/admin/doctors', Icon: TbStethoscope },
   { id: 'featured-doctors', label: 'Featured Doctors', to: '/admin/featured-doctors', Icon: IoStarOutline },
   { id: 'patients', label: 'Referring Doctors', to: '/admin/users', Icon: IoPeopleOutline },

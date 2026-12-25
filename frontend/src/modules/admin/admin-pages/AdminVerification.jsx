@@ -5,6 +5,7 @@ import { useNavigate } from 'react-router-dom'
 import { IoSearchOutline, IoMedicalOutline, IoPeopleOutline, IoCloseOutline, IoCheckmarkCircleOutline, IoCloseCircleOutline, IoTimeOutline, IoMailOutline, IoCallOutline, IoLocationOutline, IoCalendarOutline, IoEyeOutline, IoDocumentTextOutline, IoDownloadOutline, IoMaleFemaleOutline, IoSchoolOutline, IoRibbonOutline, IoLanguageOutline, IoBusinessOutline, IoWalletOutline, IoCardOutline, IoCashOutline, IoBriefcaseOutline, IoInformationCircleOutline } from 'react-icons/io5'
 import StatCard from '../admin-components/StatCard'
 import { isInPersonService } from '../../../utils/inPersonServices'
+import { isCentreProvider } from '../../../utils/providerTypes'
 import { useToast } from '../../../contexts/ToastContext'
 import {
   getDoctors,
@@ -57,10 +58,16 @@ const transformVerification = (item, type) => {
     // Only in-person consultations are offered
     const consultationModesList = ['In Person']
 
+    const isCentre = isCentreProvider(item)
+    const personName = `${item.firstName || ''} ${item.lastName || ''}`.trim()
+    const clinicName = item.clinicDetails?.name || ''
+
     return {
       id: item._id || item.id,
       type: 'doctor',
-      name: `${item.firstName || ''} ${item.lastName || ''}`.trim() || 'N/A',
+      isCentre,
+      doctorName: personName,
+      name: isCentre ? (clinicName || personName || 'N/A') : (personName || 'N/A'),
       firstName: item.firstName || '',
       lastName: item.lastName || '',
       email: item.email || '',
