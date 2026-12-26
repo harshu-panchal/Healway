@@ -196,6 +196,7 @@ const apiRequest = async (endpoint, options = {}, module = 'admin') => {
     endpoint.includes('/public/legal') ||
     endpoint.includes('/public/settings') ||
     endpoint.includes('/public/referral') ||
+    endpoint.includes('/public/doctors-directory') ||
     (endpoint.includes('/patients/doctors') && !endpoint.includes('/follow'))
   ) && !endpoint.includes('/admin/')
 

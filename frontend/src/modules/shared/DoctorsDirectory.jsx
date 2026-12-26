@@ -13,10 +13,12 @@ import {
   IoCheckmarkCircleOutline,
 } from 'react-icons/io5'
 import { TbStethoscope } from 'react-icons/tb'
-import apiClient from '../../utils/apiClient'
+import { ApiClient } from '../../utils/apiClient'
 import { getProviderTypeLabel, isCentreProvider, PROVIDER_TYPES } from '../../utils/providerTypes'
 import { useToast } from '../../contexts/ToastContext'
 import PageLoader from '../../components/PageLoader'
+
+const directoryApiClient = new ApiClient('patient')
 
 const initialFormState = {
   name: '',
@@ -103,7 +105,7 @@ const DoctorsDirectory = ({ backTo }) => {
     try {
       setLoading(true)
       try {
-        const res = await apiClient.get('/public/doctors-directory')
+        const res = await directoryApiClient.get('/public/doctors-directory')
         if (res?.success && Array.isArray(res?.data?.items)) {
           setDoctors(res.data.items)
           return
@@ -112,7 +114,7 @@ const DoctorsDirectory = ({ backTo }) => {
         // Fallback to /patients/doctors if public directory endpoint is unavailable
       }
 
-      const fallbackRes = await apiClient.get('/patients/doctors', { page: 1, limit: 500 })
+      const fallbackRes = await directoryApiClient.get('/patients/doctors', { page: 1, limit: 500 })
       const items = fallbackRes?.data?.items || []
       setDoctors(items.map(mapPatientDoctorToDirectory))
     } catch (error) {
@@ -169,7 +171,7 @@ const DoctorsDirectory = ({ backTo }) => {
 
     try {
       setSubmitting(true)
-      const res = await apiClient.post('/public/doctors-directory', {
+      const res = await directoryApiClient.post('/public/doctors-directory', {
         name: formData.name.trim(),
         specialization: formData.specialization.trim(),
         clinicName: formData.clinicName.trim(),
@@ -239,7 +241,7 @@ const DoctorsDirectory = ({ backTo }) => {
         </div>
 
         {/* Category tabs: All / Doctors / Laboratories / Radiology Centres */}
-        <div className="flex flex-wrap gap-2">
+        <div className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 sm:mx-0 sm:flex-wrap sm:px-0 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
           {CATEGORY_TABS.map((tab) => {
             const count = doctors.filter((d) => matchesCategoryTab(d, tab.key)).length
             const active = categoryTab === tab.key
@@ -251,7 +253,7 @@ const DoctorsDirectory = ({ backTo }) => {
                   setCategoryTab(tab.key)
                   setSelectedSpecialty('all')
                 }}
-                className={`rounded-full border px-4 py-1.5 text-xs font-bold transition ${
+                className={`shrink-0 whitespace-nowrap rounded-full border px-4 py-1.5 text-xs font-bold transition ${
                   active
                     ? 'border-secondary bg-secondary text-white shadow-sm'
                     : 'border-slate-200 bg-white text-slate-700 hover:border-secondary hover:text-secondary'
@@ -264,11 +266,11 @@ const DoctorsDirectory = ({ backTo }) => {
         </div>
 
         {specializations.length > 1 && (
-          <div className="flex flex-wrap gap-2">
+          <div className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 sm:mx-0 sm:flex-wrap sm:px-0 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
             <button
               type="button"
               onClick={() => setSelectedSpecialty('all')}
-              className={`rounded-full border px-3.5 py-1.5 text-xs font-semibold transition ${
+              className={`shrink-0 whitespace-nowrap rounded-full border px-3.5 py-1.5 text-xs font-semibold transition ${
                 selectedSpecialty === 'all'
                   ? 'border-primary bg-primary text-white shadow-sm'
                   : 'border-slate-200 bg-white text-slate-600 hover:border-primary hover:text-primary'
@@ -281,7 +283,7 @@ const DoctorsDirectory = ({ backTo }) => {
                 key={spec}
                 type="button"
                 onClick={() => setSelectedSpecialty(spec)}
-                className={`rounded-full border px-3.5 py-1.5 text-xs font-semibold transition ${
+                className={`shrink-0 whitespace-nowrap rounded-full border px-3.5 py-1.5 text-xs font-semibold transition ${
                   selectedSpecialty === spec
                     ? 'border-primary bg-primary text-white shadow-sm'
                     : 'border-slate-200 bg-white text-slate-600 hover:border-primary hover:text-primary'
