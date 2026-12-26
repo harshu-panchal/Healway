@@ -192,6 +192,7 @@ const trustBadges = [
 ]
 
 const HeroBanner = ({ appName, onJoin, onHow }) => {
+  const navigate = useNavigate()
   const trackRef = useRef(null)
   const [index, setIndex] = useState(0)
   const [paused, setPaused] = useState(false)
@@ -276,7 +277,14 @@ const HeroBanner = ({ appName, onJoin, onHow }) => {
                 <p className="text-lg text-slate-600 sm:text-xl">
                   {i === 0 ? `${appName} ${slide.text}` : slide.text}
                 </p>
-                <div className="flex flex-col gap-3 pt-2 sm:flex-row">
+                <div className="flex flex-col gap-3 pt-2 sm:flex-row sm:flex-wrap">
+                  <button
+                    onClick={() => navigate('/doctors-directory')}
+                    className="flex items-center justify-center gap-2 rounded-xl border-2 border-secondary bg-white px-7 py-3.5 text-base font-semibold text-secondary shadow-lg transition hover:bg-secondary hover:text-white hover:shadow-xl"
+                  >
+                    <IoSearchOutline /> Find Doctor
+                    <IoArrowForwardOutline />
+                  </button>
                   <button
                     onClick={() => onJoin('patient')}
                     className="flex items-center justify-center gap-2 rounded-xl bg-primary px-7 py-3.5 text-base font-semibold text-white shadow-lg transition hover:bg-primary-dark hover:shadow-xl"

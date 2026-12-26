@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { IoAddOutline, IoChevronBackOutline, IoChevronForwardOutline, IoCloseCircleOutline, IoDocumentTextOutline, IoTimeOutline, IoWalkOutline } from 'react-icons/io5'
+import { IoAddOutline, IoArrowForwardOutline, IoChevronBackOutline, IoChevronForwardOutline, IoCloseCircleOutline, IoDocumentTextOutline, IoSearchOutline, IoTimeOutline, IoWalkOutline } from 'react-icons/io5'
 import { getReferrals, getActiveBanners, getPatientProfile } from '../patient-services/patientService'
 import { getFileUrl } from '../../../utils/apiClient'
 import { formatReferralDate } from '../../../utils/referralStatus'
@@ -163,6 +163,24 @@ const PatientDashboard = () => {
   return (
     <div className="space-y-6 lg:space-y-8">
       {banners.length > 0 && <BannerCarousel banners={banners} />}
+
+      {/* Doctors Directory / Find Doctor CTA */}
+      <button
+        type="button"
+        onClick={() => navigate('/patient/doctors-directory')}
+        className="flex w-full items-center justify-between gap-4 rounded-2xl bg-gradient-to-r from-secondary-dark via-secondary to-primary px-5 py-4 text-left text-white shadow-md transition hover:opacity-95 hover:shadow-lg active:scale-[0.99]"
+      >
+        <div className="flex items-center gap-3.5">
+          <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-white/15 ring-1 ring-white/20">
+            <IoSearchOutline className="h-6 w-6 text-white" aria-hidden="true" />
+          </span>
+          <div>
+            <p className="text-base font-bold leading-tight sm:text-lg">Find Doctor · Doctors Directory</p>
+            <p className="mt-0.5 text-xs text-white/80 sm:text-sm">Browse specialist doctors, clinic addresses &amp; direct contact numbers</p>
+          </div>
+        </div>
+        <IoArrowForwardOutline className="h-6 w-6 shrink-0" aria-hidden="true" />
+      </button>
 
       {/* Status overview */}
       <Card className="p-4 sm:p-5">

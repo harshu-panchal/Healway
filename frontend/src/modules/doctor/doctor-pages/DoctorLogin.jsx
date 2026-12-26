@@ -892,8 +892,8 @@ const DoctorLogin = ({ embedded = false, initialMode, initialRole }) => {
         phone: patientSignupData.phone,
         referralCode: patientSignupData.referralCode || undefined,
         registeringAs: effectiveRegisteringAs,
-        degree: patientSignupData.degree.trim(),
-        profession: patientSignupData.profession.trim(),
+        degree: effectiveRegisteringAs === 'doctor' ? patientSignupData.degree.trim() : '',
+        profession: effectiveRegisteringAs === 'doctor' ? patientSignupData.profession.trim() : '',
       }
 
       const response = await signupPatientFromDoctor(payload)
@@ -1900,39 +1900,43 @@ const DoctorLogin = ({ embedded = false, initialMode, initialRole }) => {
                   )}
                 </div>
 
-                <div className="flex flex-col gap-1.5">
-                  <label htmlFor="patient-degree" className="text-sm font-semibold text-slate-700">
-                    Degree {userRole === 'patient' && <span className="text-red-500">*</span>}
-                  </label>
-                  <input
-                    id="patient-degree"
-                    name="degree"
-                    type="text"
-                    value={patientSignupData.degree}
-                    onChange={handlePatientSignupChange}
-                    required={userRole === 'patient'}
-                    maxLength={100}
-                    placeholder="e.g., MBBS, BAMS"
-                    className="w-full rounded-xl border border-slate-200 bg-white px-4 py-3.5 text-sm text-slate-900 shadow-sm outline-none transition focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
-                  />
-                </div>
+                {userRole === 'patient' && (
+                  <>
+                    <div className="flex flex-col gap-1.5">
+                      <label htmlFor="patient-degree" className="text-sm font-semibold text-slate-700">
+                        Degree <span className="text-red-500">*</span>
+                      </label>
+                      <input
+                        id="patient-degree"
+                        name="degree"
+                        type="text"
+                        value={patientSignupData.degree}
+                        onChange={handlePatientSignupChange}
+                        required
+                        maxLength={100}
+                        placeholder="e.g., MBBS, BAMS"
+                        className="w-full rounded-xl border border-slate-200 bg-white px-4 py-3.5 text-sm text-slate-900 shadow-sm outline-none transition focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
+                      />
+                    </div>
 
-                <div className="flex flex-col gap-1.5">
-                  <label htmlFor="patient-profession" className="text-sm font-semibold text-slate-700">
-                    Profession {userRole === 'patient' && <span className="text-red-500">*</span>}
-                  </label>
-                  <input
-                    id="patient-profession"
-                    name="profession"
-                    type="text"
-                    value={patientSignupData.profession}
-                    onChange={handlePatientSignupChange}
-                    required={userRole === 'patient'}
-                    maxLength={100}
-                    placeholder="e.g., General Practitioner"
-                    className="w-full rounded-xl border border-slate-200 bg-white px-4 py-3.5 text-sm text-slate-900 shadow-sm outline-none transition focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
-                  />
-                </div>
+                    <div className="flex flex-col gap-1.5">
+                      <label htmlFor="patient-profession" className="text-sm font-semibold text-slate-700">
+                        Profession <span className="text-red-500">*</span>
+                      </label>
+                      <input
+                        id="patient-profession"
+                        name="profession"
+                        type="text"
+                        value={patientSignupData.profession}
+                        onChange={handlePatientSignupChange}
+                        required
+                        maxLength={100}
+                        placeholder="e.g., General Practitioner"
+                        className="w-full rounded-xl border border-slate-200 bg-white px-4 py-3.5 text-sm text-slate-900 shadow-sm outline-none transition focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
+                      />
+                    </div>
+                  </>
+                )}
 
                 {/* Terms */}
                 <div className="flex items-start gap-2 text-sm">

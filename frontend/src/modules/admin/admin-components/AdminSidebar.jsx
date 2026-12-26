@@ -3,6 +3,7 @@ import { NavLink, useLocation } from 'react-router-dom'
 import { IoLogOutOutline, IoBarChartOutline, IoCloseOutline, IoImageOutline } from 'react-icons/io5'
 import {
   IoPeopleOutline,
+  IoBriefcaseOutline,
   IoShieldCheckmarkOutline,
   IoHelpCircleOutline,
   IoMegaphoneOutline,
@@ -22,6 +23,7 @@ const sidebarNavItems = [
   { id: 'doctors', label: 'Consultant Doctors', to: '/admin/doctors', Icon: TbStethoscope },
   { id: 'featured-doctors', label: 'Featured Doctors', to: '/admin/featured-doctors', Icon: IoStarOutline },
   { id: 'patients', label: 'Referring Doctors', to: '/admin/users', Icon: IoPeopleOutline },
+  { id: 'supporting-partners', label: 'Supporting Partners', to: '/admin/supporting-partners', Icon: IoBriefcaseOutline },
   { id: 'referrals', label: 'Referrals', to: '/admin/referrals', Icon: IoDocumentTextOutline },
   { id: 'specialization', label: 'Specialization', to: '/admin/specialization', Icon: IoPeopleOutline },
   { id: 'locations', label: 'Location Management', to: '/admin/locations', Icon: IoLocationOutline },

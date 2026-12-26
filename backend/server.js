@@ -197,6 +197,7 @@ app.use(
 app.use("/api/public/legal", require("./routes/public-routes/legal.routes"));
 app.use("/api/public/settings", require("./routes/public-routes/settings.routes"));
 app.use("/api/public/referral", require("./routes/public-routes/referral.routes"));
+app.use("/api/public/doctors-directory", require("./routes/public-routes/doctorDirectory.routes"));
 
 app.get("/", (req, res) => {
   res.json({

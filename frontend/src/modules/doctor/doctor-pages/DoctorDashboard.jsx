@@ -75,11 +75,16 @@ const DoctorDashboard = () => {
             <p className="mt-2 text-sm leading-relaxed text-white/80 sm:text-base">
               {viewOnly ? 'Your account has view-only access.' : 'General practitioners refer patients to you here. Update each referral as the patient visits.'}
             </p>
-            {!viewOnly && (
-              <button onClick={() => navigate('/doctor/referrals')} className="mt-5 inline-flex items-center gap-2 rounded-xl bg-primary px-5 py-3 text-sm font-semibold text-white shadow-md transition hover:bg-primary-dark">
-                Open referrals <IoArrowForwardOutline />
+            <div className="mt-5 flex flex-wrap gap-3">
+              {!viewOnly && (
+                <button onClick={() => navigate('/doctor/referrals')} className="inline-flex items-center gap-2 rounded-xl bg-primary px-5 py-3 text-sm font-semibold text-white shadow-md transition hover:bg-primary-dark">
+                  Open referrals <IoArrowForwardOutline />
+                </button>
+              )}
+              <button onClick={() => navigate('/doctor/doctors-directory')} className="inline-flex items-center gap-2 rounded-xl bg-white/15 px-5 py-3 text-sm font-semibold text-white ring-1 ring-white/25 shadow-md transition hover:bg-white/25">
+                Find Doctor / Doctors Directory <IoArrowForwardOutline />
               </button>
-            )}
+            </div>
           </div>
           {!viewOnly && (
             <div className="grid grid-cols-2 gap-3 md:w-72">

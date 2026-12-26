@@ -1,6 +1,6 @@
-import { REFERRER_TYPE_OPTIONS } from '../../../utils/providerTypes'
+import { REFERRER_TYPE_OPTIONS, SUPPORTING_PARTNER_TYPE_OPTIONS } from '../../../utils/providerTypes'
 import { useState, useEffect, useRef } from 'react'
-import { useParams, useNavigate } from 'react-router-dom'
+import { useParams, useNavigate, useLocation } from 'react-router-dom'
 import {
   IoArrowBackOutline,
   IoSaveOutline,
@@ -24,9 +24,14 @@ import adminService, {
 const AdminUserForm = () => {
   const { id } = useParams()
   const navigate = useNavigate()
+  const location = useLocation()
   const toast = useToast()
   const dateInputRef = useRef(null)
   const isEditMode = !!id
+  const isSupportingPartnerRoute = location.pathname.startsWith('/admin/supporting-partners')
+  const basePath = isSupportingPartnerRoute ? '/admin/supporting-partners' : '/admin/users'
+  const entityLabel = isSupportingPartnerRoute ? 'Supporting Partner' : 'Referring Doctor'
+  const registeringOptions = isSupportingPartnerRoute ? SUPPORTING_PARTNER_TYPE_OPTIONS : REFERRER_TYPE_OPTIONS
 
   const [loading, setLoading] = useState(isEditMode)
   const [isSaving, setIsSaving] = useState(false)
@@ -42,7 +47,7 @@ const AdminUserForm = () => {
     dateOfBirth: '',
     gender: '',
     bloodGroup: '',
-    registeringAs: 'doctor',
+    registeringAs: isSupportingPartnerRoute ? SUPPORTING_PARTNER_TYPE_OPTIONS[0].value : 'doctor',
     degree: '',
     profession: '',
     address: {
@@ -136,8 +141,8 @@ const AdminUserForm = () => {
       }
     } catch (error) {
       console.error('Error loading user data:', error)
-      toast.error('Failed to load patient data')
-      navigate('/admin/users')
+      toast.error(`Failed to load ${entityLabel.toLowerCase()} data`)
+      navigate(basePath)
     } finally {
       setLoading(false)
     }
@@ -245,12 +250,12 @@ const AdminUserForm = () => {
 
       if (isEditMode) {
         await updateUser(id, payload)
-        toast.success('Referring doctor updated successfully')
+        toast.success(`${entityLabel} updated successfully`)
       } else {
         await createUser(payload)
-        toast.success('Referring doctor created successfully')
+        toast.success(`${entityLabel} created successfully`)
       }
-      navigate('/admin/users')
+      navigate(basePath)
     } catch (error) {
       console.error('Error saving patient:', error)
       toast.error(error.message || 'Failed to save patient')
@@ -264,7 +269,7 @@ const AdminUserForm = () => {
       <div className="flex h-[60vh] items-center justify-center">
         <div className="text-center">
           <div className="h-10 w-10 animate-spin rounded-full border-4 border-primary border-r-transparent mx-auto mb-4"></div>
-          <p className="text-slate-600 font-medium">Loading referring doctor data...</p>
+          <p className="text-slate-600 font-medium">Loading {entityLabel.toLowerCase()} data...</p>
         </div>
       </div>
     )
@@ -276,22 +281,22 @@ const AdminUserForm = () => {
       <div className="flex items-center justify-between mb-6 border-b border-slate-200 pb-4">
         <div className="flex items-center gap-4">
           <button
-            onClick={() => navigate('/admin/users')}
+            onClick={() => navigate(basePath)}
             className="flex h-10 w-10 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-600 hover:bg-slate-50 hover:text-primary transition shadow-sm"
           >
             <IoArrowBackOutline className="h-5 w-5" />
           </button>
           <div>
             <h1 className="text-2xl font-bold text-slate-900">
-              {isEditMode ? 'Edit Referring Doctor' : 'Add Referring Doctor'}
+              {isEditMode ? `Edit ${entityLabel}` : `Add ${entityLabel}`}
             </h1>
             <p className="text-sm text-slate-500">
-              {isEditMode ? 'Update existing patient details' : 'Register a new patient in the system'}
+              {isEditMode ? `Update existing ${entityLabel.toLowerCase()} details` : `Register a new ${entityLabel.toLowerCase()} in the system`}
             </p>
           </div>
         </div>
         <button
-          onClick={() => navigate('/admin/users')}
+          onClick={() => navigate(basePath)}
           className="hidden sm:flex items-center gap-2 px-4 py-2 text-sm font-semibold text-slate-600 hover:text-slate-900"
         >
           <IoCloseOutline className="h-5 w-5" />
@@ -338,17 +343,21 @@ const AdminUserForm = () => {
               <div className="space-y-2">
                 <label className="text-sm font-bold text-slate-700">I am registering as</label>
                 <select value={formData.registeringAs} onChange={(e) => setFormData((p) => ({ ...p, registeringAs: e.target.value }))} className="w-full rounded-xl border border-slate-200 bg-slate-50/50 px-4 py-3 text-sm text-slate-900 focus:border-primary focus:bg-white focus:outline-none">
-                  {REFERRER_TYPE_OPTIONS.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
+                  {registeringOptions.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
                 </select>
               </div>
-              <div className="space-y-2">
-                <label className="text-sm font-bold text-slate-700">Degree</label>
-                <input value={formData.degree} onChange={(e) => setFormData((p) => ({ ...p, degree: e.target.value }))} maxLength={100} className="w-full rounded-xl border border-slate-200 bg-slate-50/50 px-4 py-3 text-sm text-slate-900 focus:border-primary focus:bg-white focus:outline-none" />
-              </div>
-              <div className="space-y-2">
-                <label className="text-sm font-bold text-slate-700">Profession</label>
-                <input value={formData.profession} onChange={(e) => setFormData((p) => ({ ...p, profession: e.target.value }))} maxLength={100} className="w-full rounded-xl border border-slate-200 bg-slate-50/50 px-4 py-3 text-sm text-slate-900 focus:border-primary focus:bg-white focus:outline-none" />
-              </div>
+              {!isSupportingPartnerRoute && (
+                <>
+                  <div className="space-y-2">
+                    <label className="text-sm font-bold text-slate-700">Degree</label>
+                    <input value={formData.degree} onChange={(e) => setFormData((p) => ({ ...p, degree: e.target.value }))} maxLength={100} className="w-full rounded-xl border border-slate-200 bg-slate-50/50 px-4 py-3 text-sm text-slate-900 focus:border-primary focus:bg-white focus:outline-none" />
+                  </div>
+                  <div className="space-y-2">
+                    <label className="text-sm font-bold text-slate-700">Profession</label>
+                    <input value={formData.profession} onChange={(e) => setFormData((p) => ({ ...p, profession: e.target.value }))} maxLength={100} className="w-full rounded-xl border border-slate-200 bg-slate-50/50 px-4 py-3 text-sm text-slate-900 focus:border-primary focus:bg-white focus:outline-none" />
+                  </div>
+                </>
+              )}
               <div className="space-y-2">
                 <label className="text-sm font-bold text-slate-700">Email Address <span className="text-red-500">*</span></label>
                 <div className="relative">
@@ -567,7 +576,7 @@ const AdminUserForm = () => {
         {/* Footer Actions */}
         <div className="bg-slate-50 border-t border-slate-200 p-6 flex items-center justify-end gap-3">
           <button
-            onClick={() => navigate('/admin/users')}
+            onClick={() => navigate(basePath)}
             className="px-6 py-2.5 rounded-xl font-bold text-slate-600 hover:bg-white hover:text-slate-900 shadow-sm border border-slate-200 transition-all"
           >
             Cancel
@@ -585,7 +594,7 @@ const AdminUserForm = () => {
             ) : (
               <>
                 <IoSaveOutline className="h-5 w-5" />
-                {isEditMode ? 'Update Referring Doctor' : 'Register Referring Doctor'}
+                {isEditMode ? `Update ${entityLabel}` : `Register ${entityLabel}`}
               </>
             )}
           </button>

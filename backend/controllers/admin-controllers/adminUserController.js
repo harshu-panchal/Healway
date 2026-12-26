@@ -60,10 +60,24 @@ const buildSearchFilter = (search, fields = []) => {
 
 // GET /api/admin/users
 exports.getUsers = asyncHandler(async (req, res) => {
-  const { status, sortBy, sortOrder } = req.query;
+  const { status, sortBy, sortOrder, accountType, registeringAs } = req.query;
   const { page, limit, skip } = buildPagination(req);
 
   const filter = {};
+
+  if (accountType === 'supporting_partner') {
+    filter.registeringAs = { $ne: 'doctor' };
+  } else if (accountType === 'referring_doctor') {
+    filter.$or = [
+      { registeringAs: 'doctor' },
+      { registeringAs: { $exists: false } },
+      { registeringAs: null },
+    ];
+  }
+
+  if (registeringAs && registeringAs !== 'all') {
+    filter.registeringAs = registeringAs;
+  }
 
   // Map status filter
   if (status && status !== 'all') {

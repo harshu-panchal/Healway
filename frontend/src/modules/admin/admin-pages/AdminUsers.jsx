@@ -45,8 +45,8 @@ const AdminUsers = () => {
     try {
       setLoading(true)
       
-      // First, load ALL users for stats (no filters)
-      const allUsersResponse = await getUsers({ page: 1, limit: 1000 })
+      // First, load ALL referring doctors for stats (no filters)
+      const allUsersResponse = await getUsers({ page: 1, limit: 1000, accountType: 'referring_doctor' })
       if (allUsersResponse && allUsersResponse.success && allUsersResponse.data) {
         const allTransformed = (allUsersResponse.data.items || []).map(user => ({
           id: user._id || user.id,
@@ -67,7 +67,7 @@ const AdminUsers = () => {
       }
       
       // Then, load filtered users for display with pagination
-      const filters = {}
+      const filters = { accountType: 'referring_doctor' }
       if (statusFilter !== 'all') {
         filters.status = statusFilter
       }

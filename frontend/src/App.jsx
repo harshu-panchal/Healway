@@ -55,6 +55,7 @@ const DoctorAnnouncements = lazy(() => import('./modules/doctor/doctor-pages/Doc
 const AdminLogin = lazy(() => import('./modules/admin/admin-pages/AdminLogin'))
 const AdminDashboard = lazy(() => import('./modules/admin/admin-pages/AdminDashboard'))
 const AdminUsers = lazy(() => import('./modules/admin/admin-pages/AdminUsers'))
+const AdminSupportingPartners = lazy(() => import('./modules/admin/admin-pages/AdminSupportingPartners'))
 const AdminUserForm = lazy(() => import('./modules/admin/admin-pages/AdminUserForm'))
 const AdminDoctors = lazy(() => import('./modules/admin/admin-pages/AdminDoctors'))
 const AdminDoctorsDirectory = lazy(() => import('./modules/admin/admin-pages/AdminDoctorsDirectory'))
@@ -82,6 +83,7 @@ const AdminResetPassword = lazy(() => import('./modules/admin/admin-pages/AdminR
 
 // Shared/Website Pages
 const NotificationsPage = lazy(() => import('./modules/shared/NotificationsPage'))
+const DoctorsDirectory = lazy(() => import('./modules/shared/DoctorsDirectory'))
 const LegalContentPage = lazy(() => import('./modules/shared/LegalContentPage'))
 const Home = lazy(() => import('./modules/website/web-pages/Home'))
 const Specialization = lazy(() => import('./modules/website/web-pages/Specialization'))
@@ -155,6 +157,9 @@ function PatientRoutes() {
           <Route path="/notifications" element={
             <Suspense fallback={<PageLoader />}><ProtectedRoute module="patient"><NotificationsPage /></ProtectedRoute></Suspense>
           } />
+          <Route path="/doctors-directory" element={
+            <Suspense fallback={<PageLoader />}><ProtectedRoute module="patient"><DoctorsDirectory backTo="/patient/dashboard" /></ProtectedRoute></Suspense>
+          } />
           <Route path="*" element={
             token ? <ProtectedRoute module="patient"><Navigate to="/patient/dashboard" replace /></ProtectedRoute> : <Navigate to="/doctor/login" replace />
           } />
@@ -204,6 +209,15 @@ function AdminRoutes() {
             <Suspense fallback={<PageLoader />}><ProtectedRoute module="admin"><AdminUserForm /></ProtectedRoute></Suspense>
           } />
           <Route path="/users/edit/:id" element={
+            <Suspense fallback={<PageLoader />}><ProtectedRoute module="admin"><AdminUserForm /></ProtectedRoute></Suspense>
+          } />
+          <Route path="/supporting-partners" element={
+            <Suspense fallback={<PageLoader />}><ProtectedRoute module="admin"><AdminSupportingPartners /></ProtectedRoute></Suspense>
+          } />
+          <Route path="/supporting-partners/create" element={
+            <Suspense fallback={<PageLoader />}><ProtectedRoute module="admin"><AdminUserForm /></ProtectedRoute></Suspense>
+          } />
+          <Route path="/supporting-partners/edit/:id" element={
             <Suspense fallback={<PageLoader />}><ProtectedRoute module="admin"><AdminUserForm /></ProtectedRoute></Suspense>
           } />
           <Route path="/doctors" element={
@@ -413,6 +427,16 @@ function DoctorRoutes() {
               }
             />
             <Route
+              path="/doctors-directory"
+              element={
+                <Suspense fallback={<PageLoader />}>
+                  <ProtectedRoute module="doctor">
+                    <DoctorsDirectory backTo="/doctor/dashboard" />
+                  </ProtectedRoute>
+                </Suspense>
+              }
+            />
+            <Route
               path="/faq"
               element={
                 <Suspense fallback={<PageLoader />}>
@@ -606,6 +630,14 @@ function App() {
             } />
             <Route path="/onboarding" element={
               <Suspense fallback={<PageLoader />}><WebOnBoarding /></Suspense>
+            } />
+            <Route path="/doctors-directory" element={
+              <>
+                <WebNavbar />
+                <main className="px-4 pt-24 pb-12 sm:px-6 lg:px-8">
+                  <Suspense fallback={<PageLoader />}><DoctorsDirectory backTo="/" /></Suspense>
+                </main>
+              </>
             } />
             <Route path="/join/:code" element={<ReferralJoinRedirect />} />
             <Route path="/r/:code" element={<ReferralJoinRedirect />} />
