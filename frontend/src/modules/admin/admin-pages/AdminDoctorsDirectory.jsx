@@ -26,6 +26,7 @@ import {
 import { TbStethoscope } from 'react-icons/tb'
 import StatCard from '../admin-components/StatCard'
 import Pagination from '../../../components/Pagination'
+import SearchableSelect from '../../../components/SearchableSelect'
 import { useToast } from '../../../contexts/ToastContext'
 import adminService, {
   getDoctors,
@@ -257,9 +258,10 @@ const AdminDoctorsDirectory = () => {
   const navigate = useNavigate()
 
   const [entries, setEntries] = useState([])
+  const [specialtiesList, setSpecialtiesList] = useState([])
   const [loading, setLoading] = useState(true)
   const [searchTerm, setSearchTerm] = useState('')
-  const [roleFilter, setRoleFilter] = useState('all_doctors') // 'all_doctors' | 'consultant' | 'referring_doctor' | 'supporting_partner' | 'all_accounts'
+  const [specialtyFilter, setSpecialtyFilter] = useState('all')
   const [statusFilter, setStatusFilter] = useState('all')
   const [currentPage, setCurrentPage] = useState(1)
 
@@ -286,7 +288,11 @@ const AdminDoctorsDirectory = () => {
       if (specForm.symptoms.trim()) fd.append('symptoms', specForm.symptoms.trim())
       const res = await adminService.createSpecialty(fd)
       if (res?.success) {
-        toast.success(`Specialization "${specForm.name.trim()}" added successfully`)
+        const addedName = specForm.name.trim()
+        toast.success(`Specialization "${addedName}" added successfully`)
+        setSpecialtiesList((prev) =>
+          prev.some((s) => s.toLowerCase() === addedName.toLowerCase()) ? prev : [...prev, addedName]
+        )
         setSpecForm({ name: '', description: '', symptoms: '' })
         setShowSpecModal(false)
       } else {
@@ -317,17 +323,22 @@ const AdminDoctorsDirectory = () => {
 
   useEffect(() => {
     setCurrentPage(1)
-  }, [searchTerm, roleFilter, statusFilter])
+  }, [searchTerm, specialtyFilter, statusFilter])
 
   const loadDirectory = async () => {
     try {
       setLoading(true)
-      const [doctorsRes, usersRes, referralsData, subsData] = await Promise.all([
+      const [doctorsRes, usersRes, referralsData, subsData, specsRes] = await Promise.all([
         getDoctors({ page: 1, limit: 1000 }),
         getUsers({ page: 1, limit: 1000 }),
         getAdminReferrals({ page: 1, limit: 2000 }).catch(() => ({ items: [] })),
         getAdminSubscriptions({ page: 1, limit: 1000 }).catch(() => ({ items: [] })),
+        adminService.getAllSpecialties().catch(() => ({ data: [] })),
       ])
+
+      if (Array.isArray(specsRes?.data)) {
+        setSpecialtiesList(specsRes.data.map((s) => s.name).filter(Boolean))
+      }
 
       const referralsByProvider = new Map()
       const referralsByReferrer = new Map()
@@ -398,26 +409,43 @@ const AdminDoctorsDirectory = () => {
     }
   }
 
-  const stats = useMemo(() => {
-    const consultants = entries.filter((e) => e.category === 'consultant').length
-    const referringDoctors = entries.filter((e) => e.category === 'referring_doctor').length
-    const supportingPartners = entries.filter((e) => e.category === 'supporting_partner').length
-    return {
-      totalDoctors: consultants + referringDoctors,
-      consultants,
-      referringDoctors,
-      supportingPartners,
-    }
-  }, [entries])
+  const doctorEntries = useMemo(
+    () => entries.filter((e) => e.category !== 'supporting_partner'),
+    [entries]
+  )
+
+  const specialtyStats = useMemo(() => {
+    const map = new Map()
+
+    specialtiesList.forEach((name) => {
+      const clean = String(name || '').trim()
+      if (!clean) return
+      const key = clean.toLowerCase()
+      if (!map.has(key)) {
+        map.set(key, { name: clean, count: 0 })
+      }
+    })
+
+    doctorEntries.forEach((item) => {
+      const spec = String(item.specialtyOrProfession || '').trim() || 'Unspecified'
+      const key = spec.toLowerCase()
+      if (!map.has(key)) {
+        map.set(key, { name: spec, count: 0 })
+      }
+      map.get(key).count += 1
+    })
+
+    return Array.from(map.values()).sort((a, b) => b.count - a.count || a.name.localeCompare(b.name))
+  }, [doctorEntries, specialtiesList])
 
   const filteredEntries = useMemo(() => {
     const q = searchTerm.trim().toLowerCase()
 
-    return entries.filter((item) => {
-      if (roleFilter === 'all_doctors' && item.category === 'supporting_partner') return false
-      if (roleFilter === 'consultant' && item.category !== 'consultant') return false
-      if (roleFilter === 'referring_doctor' && item.category !== 'referring_doctor') return false
-      if (roleFilter === 'supporting_partner' && item.category !== 'supporting_partner') return false
+    return doctorEntries.filter((item) => {
+      if (specialtyFilter !== 'all') {
+        const itemSpec = String(item.specialtyOrProfession || '').trim().toLowerCase() || 'unspecified'
+        if (itemSpec !== specialtyFilter.toLowerCase()) return false
+      }
 
       if (statusFilter !== 'all') {
         if (statusFilter === 'verified_active') {
@@ -448,7 +476,7 @@ const AdminDoctorsDirectory = () => {
 
       return searchable.includes(q)
     })
-  }, [entries, roleFilter, statusFilter, searchTerm])
+  }, [doctorEntries, specialtyFilter, statusFilter, searchTerm])
 
   const totalPages = Math.max(1, Math.ceil(filteredEntries.length / ITEMS_PER_PAGE))
   const paginatedEntries = useMemo(() => {
@@ -634,52 +662,8 @@ const AdminDoctorsDirectory = () => {
         </div>
       </header>
 
-      {/* Stats Summary - Clickable Role Filters */}
-      <div className="grid gap-x-5 gap-y-6 pt-2 sm:grid-cols-2 xl:grid-cols-4">
-        <StatCard
-          label="All Doctors"
-          value={stats.totalDoctors}
-          icon={IoPeopleOutline}
-          hint="Consultant + Referring / GP"
-          hintIcon={IoStatsChartOutline}
-          tone="navy"
-          selected={roleFilter === 'all_doctors'}
-          onClick={() => setRoleFilter('all_doctors')}
-        />
-        <StatCard
-          label="Consultant Doctors"
-          value={stats.consultants}
-          icon={TbStethoscope}
-          hint="Specialists & Centres"
-          hintIcon={IoMedicalOutline}
-          tone="green"
-          selected={roleFilter === 'consultant'}
-          onClick={() => setRoleFilter('consultant')}
-        />
-        <StatCard
-          label="Referring Doctors (GP)"
-          value={stats.referringDoctors}
-          icon={IoPersonOutline}
-          hint="General Practitioners"
-          hintIcon={IoCheckmarkCircleOutline}
-          tone="orange"
-          selected={roleFilter === 'referring_doctor'}
-          onClick={() => setRoleFilter('referring_doctor')}
-        />
-        <StatCard
-          label="Supporting Partners"
-          value={stats.supportingPartners}
-          icon={IoBriefcaseOutline}
-          hint="PRO, Marketing, Agents"
-          hintIcon={IoBriefcaseOutline}
-          tone="navy"
-          selected={roleFilter === 'supporting_partner'}
-          onClick={() => setRoleFilter('supporting_partner')}
-        />
-      </div>
-
       {/* Search & Filters */}
-      <div className="flex flex-col gap-2.5 sm:flex-row sm:items-center">
+      <div className="flex flex-col gap-2.5 pt-2 sm:flex-row sm:items-center">
         <div className="relative flex-1">
           <div className="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3">
             <IoSearchOutline className="h-5 w-5 text-slate-400" aria-hidden="true" />
@@ -693,18 +677,32 @@ const AdminDoctorsDirectory = () => {
           />
         </div>
 
-        <select
-          value={roleFilter}
-          onChange={(e) => setRoleFilter(e.target.value)}
-          className="block w-full sm:w-64 rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm font-medium text-slate-700 focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary"
-          aria-label="Filter by doctor type"
-        >
-          <option value="all_doctors">All Doctors (Consultant + Referring/GP)</option>
-          <option value="consultant">Consultant Doctors Only</option>
-          <option value="referring_doctor">Referring Doctors / General Practitioners</option>
-          <option value="supporting_partner">Supporting Partners</option>
-          <option value="all_accounts">All Registered Accounts</option>
-        </select>
+        <div className="inline-flex shrink-0 items-center gap-2 rounded-lg border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-sm font-semibold text-slate-700">
+          <IoPeopleOutline className="h-4 w-4 text-primary" />
+          <span>
+            {filteredEntries.length === doctorEntries.length
+              ? `Total Doctors: ${doctorEntries.length}`
+              : `Showing: ${filteredEntries.length} / ${doctorEntries.length}`}
+          </span>
+        </div>
+
+        <div className="w-full sm:w-72">
+          <SearchableSelect
+            value={specialtyFilter}
+            onChange={(val) => setSpecialtyFilter(val || 'all')}
+            options={[
+              { value: 'all', label: `All Specialities (${doctorEntries.length})` },
+              ...specialtyStats.map((spec) => ({
+                value: spec.name,
+                label: `${spec.name} (${spec.count})`,
+              })),
+            ]}
+            placeholder={`All Specialities (${doctorEntries.length})`}
+            searchPlaceholder="Search speciality..."
+            ariaLabel="Filter by speciality"
+            className="rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm font-medium text-slate-700 focus:border-primary focus:ring-2 focus:ring-primary"
+          />
+        </div>
 
         <select
           value={statusFilter}
