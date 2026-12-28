@@ -1,4 +1,4 @@
-import OpdSchedule from '../admin-components/OpdSchedule'
+import OpdScheduleEditor from '../admin-components/OpdScheduleEditor'
 import { PROVIDER_TYPE_OPTIONS } from '../../../utils/providerTypes'
 import { openFileViewer } from '../../../utils/fileViewer'
 import { useState, useEffect, useRef, useMemo } from 'react'
@@ -31,6 +31,12 @@ import adminService, {
   getDoctorById,
   verifyDoctor,
 } from '../admin-services/adminService'
+
+const DEFAULT_SPECIALIZATIONS = [
+  'General Practitioner',
+  'Ayurvedic Practitioner',
+  'Homeopathic Practitioner',
+]
 
 const AdminDoctorForm = () => {
   const { id } = useParams()
@@ -100,8 +106,10 @@ const AdminDoctorForm = () => {
       videoCall: { original: '', discount: 0, final: 0 },
       voiceCall: { original: '', discount: 0, final: 0 },
       homeVisit: { original: '', discount: 0, final: 0 },
+      followUp: '',
     },
     referenceName: '',
+    availabilitySlots: { inPersonSelectedDays: [], inPerson: [] },
   })
 
   useEffect(() => {
@@ -121,7 +129,14 @@ const AdminDoctorForm = () => {
       if (specialtiesRes && specialtiesRes.success) {
         const list = specialtiesRes.data || []
         setSpecialtyObjects(list)
-        setAvailableSpecializations(list.map(s => s.name))
+        const dbNames = list.map(s => s.name).filter(Boolean)
+        const mergedNames = [...dbNames]
+        DEFAULT_SPECIALIZATIONS.forEach((def) => {
+          if (!mergedNames.some((n) => n.toLowerCase() === def.toLowerCase())) {
+            mergedNames.push(def)
+          }
+        })
+        setAvailableSpecializations(mergedNames)
       }
       if (servicesRes && servicesRes.success) setAvailableServices((servicesRes.data || []).map(s => s.name))
       if (statesRes && statesRes.success) setStatesList(statesRes.data || [])
@@ -209,6 +224,7 @@ const AdminDoctorForm = () => {
               discount: doctor.fees?.homeVisit?.discount ?? 0, 
               final: doctor.fees?.homeVisit?.final ?? 0 
             },
+            followUp: doctor.fees?.followUp ?? doctor.fees?.followup ?? '',
           },
           referenceName: doctor.referenceName || '',
         })
@@ -248,6 +264,20 @@ const AdminDoctorForm = () => {
           ...prev.clinicAddress,
           [key]: value,
         },
+      }))
+      return
+    }
+
+    if (field === 'fees.followUp') {
+      if (value.length > 1 && value.startsWith('0') && !value.startsWith('0.')) {
+        value = value.substring(1)
+      }
+      setFormData(prev => ({
+        ...prev,
+        fees: {
+          ...prev.fees,
+          followUp: value,
+        }
       }))
       return
     }
@@ -581,8 +611,10 @@ const AdminDoctorForm = () => {
             discount: Number(formData.fees.homeVisit.discount || 0),
             final: formData.fees.homeVisit.original ? Number(formData.fees.homeVisit.original) - Number(formData.fees.homeVisit.discount || 0) : 0,
           },
+          followUp: formData.fees.followUp !== '' ? Number(formData.fees.followUp) : 0,
         },
         referenceName: formData.referenceName || '',
+        availabilitySlots: formData.availabilitySlots || { inPersonSelectedDays: [], inPerson: [] },
       }
 
       if (isEditMode) {
@@ -693,10 +725,12 @@ const AdminDoctorForm = () => {
       {/* Form Content */}
       <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden min-h-[400px]">
         <div className="p-6 sm:p-8">
-          {isEditMode && currentStep === 1 && (
+          {currentStep === 1 && (
             <div className="mb-6 rounded-xl border border-slate-200 p-4">
-              <h3 className="mb-2 text-sm font-bold text-slate-800">OPD Timings (set by the consultant)</h3>
-              <OpdSchedule availability={formData.availabilitySlots} />
+              <OpdScheduleEditor
+                value={formData.availabilitySlots}
+                onChange={(next) => setFormData((prev) => ({ ...prev, availabilitySlots: next }))}
+              />
             </div>
           )}
           {currentStep === 1 && (
@@ -838,7 +872,36 @@ const AdminDoctorForm = () => {
                             ))}
                           </div>
                         ) : (
-                          <div className="px-4 py-3 text-sm text-slate-500">No results. Type to add new.</div>
+                          <div className="p-3 space-y-2">
+                            <p className="text-xs text-slate-500">No matching specialization found.</p>
+                            {formData.specialization.trim() && (
+                              <button
+                                type="button"
+                                onClick={async () => {
+                                  const name = formData.specialization.trim()
+                                  try {
+                                    const fd = new FormData()
+                                    fd.append('name', name)
+                                    const res = await adminService.createSpecialty(fd)
+                                    if (res?.success && res?.data) {
+                                      setSpecialtyObjects((prev) => [...prev, res.data])
+                                    }
+                                    setAvailableSpecializations((prev) =>
+                                      prev.some((s) => s.toLowerCase() === name.toLowerCase()) ? prev : [...prev, name]
+                                    )
+                                    setShowSpecializationDropdown(false)
+                                    toast.success(`Specialization "${name}" added`)
+                                  } catch (err) {
+                                    toast.error(err?.message || 'Failed to add specialization')
+                                  }
+                                }}
+                                className="inline-flex w-full items-center justify-center gap-1.5 rounded-lg bg-primary/10 px-3 py-2 text-xs font-semibold text-primary-dark hover:bg-primary/20"
+                              >
+                                <IoAddOutline className="h-4 w-4" />
+                                Add "{formData.specialization.trim()}" to Specializations
+                              </button>
+                            )}
+                          </div>
                         )}
                       </div>
                     )}
@@ -1060,20 +1123,36 @@ const AdminDoctorForm = () => {
                     </h3>
                     <div className="grid grid-cols-1 gap-6 sm:grid-cols-3">
                       {formData.consultationModes.includes('in_person') && (
-                        <div className="space-y-2">
-                          <label className="text-xs font-bold text-slate-500 uppercase flex items-center gap-1">
-                            <IoPersonOutline className="h-3 w-3" /> Clinic Visit Fee
-                          </label>
-                          <input
-                            type="number"
-                            min="0"
-                            value={formData.fees.inPerson.original}
-                            onFocus={(e) => (e.target.value === '0' || e.target.value === '0.00') && handleInputChange('fees.inPerson.original', '')}
-                            onChange={(e) => handleInputChange('fees.inPerson.original', e.target.value)}
-                            className="w-full rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm text-slate-900 focus:border-primary focus:outline-none focus:ring-4 focus:ring-primary/10 transition-all"
-                            placeholder="e.g. 500"
-                          />
-                        </div>
+                        <>
+                          <div className="space-y-2">
+                            <label className="text-xs font-bold text-slate-500 uppercase flex items-center gap-1">
+                              <IoPersonOutline className="h-3 w-3" /> Clinic Visit Fee
+                            </label>
+                            <input
+                              type="number"
+                              min="0"
+                              value={formData.fees.inPerson.original}
+                              onFocus={(e) => (e.target.value === '0' || e.target.value === '0.00') && handleInputChange('fees.inPerson.original', '')}
+                              onChange={(e) => handleInputChange('fees.inPerson.original', e.target.value)}
+                              className="w-full rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm text-slate-900 focus:border-primary focus:outline-none focus:ring-4 focus:ring-primary/10 transition-all"
+                              placeholder="e.g. 500"
+                            />
+                          </div>
+                          <div className="space-y-2">
+                            <label className="text-xs font-bold text-slate-500 uppercase flex items-center gap-1">
+                              <IoPersonOutline className="h-3 w-3" /> Follow-up Consultation Fee
+                            </label>
+                            <input
+                              type="number"
+                              min="0"
+                              value={formData.fees.followUp}
+                              onFocus={(e) => (e.target.value === '0' || e.target.value === '0.00') && handleInputChange('fees.followUp', '')}
+                              onChange={(e) => handleInputChange('fees.followUp', e.target.value)}
+                              className="w-full rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm text-slate-900 focus:border-primary focus:outline-none focus:ring-4 focus:ring-primary/10 transition-all"
+                              placeholder="e.g. 300"
+                            />
+                          </div>
+                        </>
                       )}
                     </div>
                   </div>

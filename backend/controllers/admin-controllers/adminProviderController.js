@@ -285,6 +285,7 @@ exports.createDoctor = asyncHandler(async (req, res) => {
     isDoctor = true,
     profileImage,
     providerType,
+    availabilitySlots,
   } = req.body;
 
   const resolvedType = Object.values(PROVIDER_TYPES).includes(providerType) ? providerType : PROVIDER_TYPES.CONSULTANT_DOCTOR;
@@ -367,6 +368,7 @@ exports.createDoctor = asyncHandler(async (req, res) => {
     consultationModes: Array.isArray(consultationModes) ? consultationModes.filter(Boolean) : [],
     clinicDetails: Object.keys(clinicPayload).length ? clinicPayload : undefined,
     documents: processedDocuments,
+    ...(availabilitySlots && typeof availabilitySlots === 'object' ? { availabilitySlots } : {}),
     original_fees: inPersonOriginal,
     discount_amount: discountAmount,
     consultationFee: inPersonFinal,
@@ -391,6 +393,7 @@ exports.createDoctor = asyncHandler(async (req, res) => {
         discount: fees?.homeVisit?.discount ?? 0,
         final: fees?.homeVisit?.final ?? 0,
       },
+      followUp: toOptionalNumber(fees?.followUp ?? fees?.followup) ?? 0,
     },
     isDoctor: Boolean(isDoctor),
     status: APPROVAL_STATUS.APPROVED,
@@ -786,6 +789,7 @@ exports.updateDoctor = asyncHandler(async (req, res) => {
     isDoctor,
     profileImage,
     providerType,
+    availabilitySlots,
   } = req.body;
 
   const doctor = await Doctor.findById(id);
@@ -848,6 +852,16 @@ exports.updateDoctor = asyncHandler(async (req, res) => {
     doctor.clinicDetails = clinicPayload;
     doctor.markModified('clinicDetails');
   }
+  if (availabilitySlots && typeof availabilitySlots === 'object') {
+    const existingSlots = doctor.availabilitySlots?.toObject
+      ? doctor.availabilitySlots.toObject()
+      : (doctor.availabilitySlots || {});
+    doctor.availabilitySlots = {
+      ...existingSlots,
+      ...availabilitySlots,
+    };
+    doctor.markModified('availabilitySlots');
+  }
 
   const originalFee = toOptionalNumber(original_fees);
   const discountAmount = toOptionalNumber(discount_amount);
@@ -891,6 +905,7 @@ exports.updateDoctor = asyncHandler(async (req, res) => {
         discount: fees?.homeVisit?.discount ?? existingHomeVisit.discount ?? 0,
         final: fees?.homeVisit?.final ?? existingHomeVisit.final ?? 0,
       },
+      followUp: toOptionalNumber(fees?.followUp ?? fees?.followup) ?? existingFees.followUp ?? 0,
     };
   }
 

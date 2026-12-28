@@ -27,7 +27,7 @@ import { TbStethoscope } from 'react-icons/tb'
 import StatCard from '../admin-components/StatCard'
 import Pagination from '../../../components/Pagination'
 import { useToast } from '../../../contexts/ToastContext'
-import {
+import adminService, {
   getDoctors,
   getDoctorById,
   getUsers,
@@ -266,6 +266,38 @@ const AdminDoctorsDirectory = () => {
   const [selectedEntry, setSelectedEntry] = useState(null)
   const [detailedRecord, setDetailedRecord] = useState(null)
   const [loadingDetails, setLoadingDetails] = useState(false)
+
+  const [showSpecModal, setShowSpecModal] = useState(false)
+  const [specForm, setSpecForm] = useState({ name: '', description: '', symptoms: '' })
+  const [savingSpec, setSavingSpec] = useState(false)
+
+  const handleCreateSpecialization = async (e) => {
+    e.preventDefault()
+    if (savingSpec) return
+    if (!specForm.name.trim()) {
+      toast.error('Please enter a specialization name')
+      return
+    }
+    try {
+      setSavingSpec(true)
+      const fd = new FormData()
+      fd.append('name', specForm.name.trim())
+      if (specForm.description.trim()) fd.append('description', specForm.description.trim())
+      if (specForm.symptoms.trim()) fd.append('symptoms', specForm.symptoms.trim())
+      const res = await adminService.createSpecialty(fd)
+      if (res?.success) {
+        toast.success(`Specialization "${specForm.name.trim()}" added successfully`)
+        setSpecForm({ name: '', description: '', symptoms: '' })
+        setShowSpecModal(false)
+      } else {
+        toast.error(res?.message || 'Failed to add specialization')
+      }
+    } catch (error) {
+      toast.error(error?.message || 'Failed to add specialization')
+    } finally {
+      setSavingSpec(false)
+    }
+  }
 
   useEffect(() => {
     if (!selectedEntry) return undefined
@@ -573,6 +605,14 @@ const AdminDoctorsDirectory = () => {
           >
             <IoAddOutline className="h-4 w-4" />
             Add Doctor
+          </button>
+          <button
+            type="button"
+            onClick={() => setShowSpecModal(true)}
+            className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-primary/30 bg-primary/10 px-4 py-2 text-sm font-semibold text-primary-dark shadow-sm transition hover:bg-primary/20 active:scale-[0.98]"
+          >
+            <IoAddOutline className="h-4 w-4" />
+            Add Specialization
           </button>
           <button
             type="button"
@@ -1195,6 +1235,89 @@ const AdminDoctorsDirectory = () => {
                   </div>
                 )}
             </div>
+          </div>
+        </div>
+      )}
+
+      {/* Add Specialization Modal */}
+      {showSpecModal && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4"
+          onClick={() => setShowSpecModal(false)}
+        >
+          <div
+            className="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-6 shadow-2xl"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="mb-4 flex items-center justify-between border-b border-slate-100 pb-3">
+              <div>
+                <h2 className="text-lg font-bold text-slate-900">Add Specialization</h2>
+                <p className="text-xs text-slate-500">Add a new speciality to the platform directory</p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setShowSpecModal(false)}
+                className="flex h-8 w-8 items-center justify-center rounded-lg text-slate-400 hover:bg-slate-100 hover:text-slate-600"
+                aria-label="Close"
+              >
+                <IoCloseOutline className="h-5 w-5" />
+              </button>
+            </div>
+            <form onSubmit={handleCreateSpecialization} className="space-y-4">
+              <div>
+                <label className="mb-1 block text-xs font-bold uppercase tracking-wide text-slate-600">
+                  Specialization Name <span className="text-red-500">*</span>
+                </label>
+                <input
+                  type="text"
+                  required
+                  value={specForm.name}
+                  onChange={(e) => setSpecForm((p) => ({ ...p, name: e.target.value }))}
+                  placeholder="e.g. Ayurvedic Practitioner, Homeopathic Practitioner"
+                  className="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm outline-none focus:border-primary focus:ring-2 focus:ring-primary/20"
+                />
+              </div>
+              <div>
+                <label className="mb-1 block text-xs font-bold uppercase tracking-wide text-slate-600">
+                  Description
+                </label>
+                <textarea
+                  rows={2}
+                  value={specForm.description}
+                  onChange={(e) => setSpecForm((p) => ({ ...p, description: e.target.value }))}
+                  placeholder="Short description (optional)"
+                  className="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm outline-none focus:border-primary focus:ring-2 focus:ring-primary/20"
+                />
+              </div>
+              <div>
+                <label className="mb-1 block text-xs font-bold uppercase tracking-wide text-slate-600">
+                  Common Symptoms
+                </label>
+                <input
+                  type="text"
+                  value={specForm.symptoms}
+                  onChange={(e) => setSpecForm((p) => ({ ...p, symptoms: e.target.value }))}
+                  placeholder="Comma-separated (optional)"
+                  className="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm outline-none focus:border-primary focus:ring-2 focus:ring-primary/20"
+                />
+              </div>
+              <div className="flex items-center justify-end gap-2 pt-2">
+                <button
+                  type="button"
+                  onClick={() => setShowSpecModal(false)}
+                  className="rounded-xl border border-slate-200 px-4 py-2 text-sm font-semibold text-slate-600 hover:bg-slate-50"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={savingSpec}
+                  className="rounded-xl bg-primary px-5 py-2 text-sm font-semibold text-white shadow-sm hover:bg-primary-dark disabled:opacity-60"
+                >
+                  {savingSpec ? 'Saving...' : 'Save Specialization'}
+                </button>
+              </div>
+            </form>
           </div>
         </div>
       )}

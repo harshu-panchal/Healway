@@ -4,6 +4,9 @@ export const PROVIDER_TYPES = {
   RADIOLOGY_CENTRE: 'radiology_centre',
   LABORATORY: 'laboratory',
   OTHER_SPECIALIST: 'other_specialist',
+  GENERAL_PRACTITIONER: 'general_practitioner',
+  AYURVEDIC_PRACTITIONER: 'ayurvedic_practitioner',
+  HOMEOPATHIC_PRACTITIONER: 'homeopathic_practitioner',
   SONOGRAPHY_CENTRE: 'sonography_centre',
   XRAY_CENTRE: 'xray_centre',
   MRI_CENTRE: 'mri_centre',
@@ -13,6 +16,9 @@ export const PROVIDER_TYPES = {
 
 export const PROVIDER_TYPE_OPTIONS = [
   { value: PROVIDER_TYPES.CONSULTANT_DOCTOR, label: 'Consultant Doctor', hint: 'Receives referrals as a specialist' },
+  { value: PROVIDER_TYPES.GENERAL_PRACTITIONER, label: 'General Practitioner', hint: 'Primary care & family physician' },
+  { value: PROVIDER_TYPES.AYURVEDIC_PRACTITIONER, label: 'Ayurvedic Practitioner', hint: 'Ayurvedic medicine specialist' },
+  { value: PROVIDER_TYPES.HOMEOPATHIC_PRACTITIONER, label: 'Homeopathic Practitioner', hint: 'Homeopathic medicine specialist' },
   { value: PROVIDER_TYPES.RADIOLOGY_CENTRE, label: 'Radiology Centre', hint: 'Diagnostic centre' },
   { value: PROVIDER_TYPES.LABORATORY, label: 'Laboratory', hint: 'Diagnostic centre' },
   { value: PROVIDER_TYPES.OTHER_SPECIALIST, label: 'Other Specialist', hint: 'Allied & other healthcare specialists' },

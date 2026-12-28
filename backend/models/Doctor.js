@@ -139,7 +139,12 @@ const doctorSchema = new mongoose.Schema(
           enum: ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'],
           trim: true
         }]
-      }
+      },
+      followUp: {
+        type: Number,
+        min: 0,
+        default: 0,
+      },
     },
     // Keep for backward compatibility
     original_fees: {
