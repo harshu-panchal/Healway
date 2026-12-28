@@ -358,6 +358,16 @@ export const uploadVoiceNote = async (blob) => {
   return response.data.url
 }
 
+/** Upload referral photos; resolves to array of URLs */
+export const uploadReferralPhotos = async (files = []) => {
+  if (!files.length) return []
+  const formData = new FormData()
+  files.forEach((file) => formData.append('images', file, file.name || `photo-${Date.now()}.jpg`))
+  const response = await apiClient.upload('/patients/upload/referral-photos', formData)
+  if (!response?.success) throw new Error(response?.message || 'Failed to upload referral photos')
+  return response.data.urls || []
+}
+
 // Follow a provider
 export const getFollowStatus = async (doctorId) => {
   const response = await apiClient.get(`/patients/doctors/${doctorId}/follow`)

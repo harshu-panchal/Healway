@@ -1,11 +1,11 @@
 import { useEffect, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
-import { IoArrowBackOutline, IoBusinessOutline, IoCloseOutline, IoHeart, IoHeartOutline, IoImagesOutline, IoLanguageOutline, IoLocationOutline, IoMedicalOutline, IoPersonOutline, IoSchoolOutline, IoShieldCheckmarkOutline, IoTimeOutline } from 'react-icons/io5'
+import { IoArrowBackOutline, IoBusinessOutline, IoCallOutline, IoCloseOutline, IoHeart, IoHeartOutline, IoImagesOutline, IoLanguageOutline, IoLocationOutline, IoMedicalOutline, IoPersonOutline, IoSchoolOutline, IoShieldCheckmarkOutline, IoTimeOutline } from 'react-icons/io5'
 import { getDoctorById, getFollowStatus, toggleFollowDoctor } from '../patient-services/patientService'
 import { getProviderTypeLabel, isCentreSpecialization, isCentreType } from '../../../utils/providerTypes'
 import { Avatar } from '../../../components/shell/AppShell'
 import { Card } from '../../../components/ui'
-import { canBookDoctor } from '../patient-utils/doctorAccess'
+import { canBookDoctor, canViewFullDoctorProfile } from '../patient-utils/doctorAccess'
 import PageLoader from '../../../components/PageLoader'
 import { useToast } from '../../../contexts/ToastContext'
 import { buildSchedule } from '../../../utils/opdSchedule'
@@ -64,10 +64,10 @@ const PatientProviderDetails = () => {
   }
 
   if (loading) return <PageLoader />
-  if (!provider) {
+  if (!provider || !canViewFullDoctorProfile(provider)) {
     return (
       <Card className="mx-auto max-w-lg p-10 text-center text-slate-500">
-        Profile not found.
+        {provider ? 'Full profile is not available for this provider.' : 'Profile not found.'}
         <button onClick={() => navigate(-1)} className="mt-4 block w-full font-semibold text-primary">Go back</button>
       </Card>
     )
@@ -87,8 +87,11 @@ const PatientProviderDetails = () => {
     : []
   const fees = provider.fees || {}
   const schedule = isConsultant ? buildSchedule(provider.availabilitySlots) : []
+  const appointmentNumber = provider.clinicDetails?.phone || provider.appointmentNumber || provider.phone || ''
+  const opdFee = fees.inPerson?.final ?? provider.consultationFee
+  const followUpFee = fees.followUp ?? fees.followup ?? provider.followUpFee
   const feeRows = isConsultant
-    ? [['OPD consultation', fees.inPerson?.final ?? provider.consultationFee], ['Follow-up', fees.followUp ?? fees.followup]]
+    ? [['OPD consultation', opdFee], ['Follow-up consultation', followUpFee]]
         .filter(([, v]) => v !== undefined && v !== null && v !== '' && Number(v) > 0)
     : []
 
@@ -133,6 +136,47 @@ const PatientProviderDetails = () => {
                   </p>
                 </div>
               </div>
+
+              {(appointmentNumber || isConsultant) && (
+                <div className="mt-4 grid gap-2.5 sm:grid-cols-2">
+                  {appointmentNumber && (
+                    <a
+                      href={`tel:${appointmentNumber}`}
+                      className="flex items-center gap-2.5 rounded-xl border border-emerald-200 bg-emerald-50/70 px-3.5 py-2.5 text-sm transition hover:bg-emerald-100/70"
+                    >
+                      <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-emerald-600 text-white">
+                        <IoCallOutline className="h-4 w-4" />
+                      </span>
+                      <span className="min-w-0">
+                        <span className="block text-[11px] font-semibold uppercase tracking-wide text-emerald-700">
+                          Appointment Number
+                        </span>
+                        <span className="block truncate font-bold text-slate-900">{appointmentNumber}</span>
+                      </span>
+                    </a>
+                  )}
+                  {isConsultant && (
+                    <div className="flex items-center justify-between gap-3 rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-sm">
+                      <div>
+                        <span className="block text-[11px] font-semibold uppercase tracking-wide text-slate-500">
+                          Follow-up Consultation Charges
+                        </span>
+                        <span className="block font-bold text-slate-900">
+                          {Number(followUpFee) > 0 ? `₹${followUpFee}` : 'Not specified'}
+                        </span>
+                      </div>
+                      {Number(opdFee) > 0 && (
+                        <div className="text-right">
+                          <span className="block text-[11px] font-semibold uppercase tracking-wide text-slate-500">
+                            OPD Charges
+                          </span>
+                          <span className="block font-bold text-slate-900">₹{opdFee}</span>
+                        </div>
+                      )}
+                    </div>
+                  )}
+                </div>
+              )}
 
               <div className="mt-5 flex items-stretch gap-2 sm:gap-3">
                 {(provider.hasActiveSubscription || (provider.subscription?.expiresAt && new Date(provider.subscription.expiresAt) > new Date())) && (

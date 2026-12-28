@@ -952,7 +952,8 @@ exports.toggleDoctorStatus = asyncHandler(async (req, res) => {
 
   const isRestrictingDoctorAccess = nextAccessMode !== DOCTOR_ACCESS_MODES.ACTIVE;
   doctor.accessMode = nextAccessMode;
-  doctor.authRevokedAt = isRestrictingDoctorAccess ? new Date() : doctor.authRevokedAt;
+  doctor.isActive = nextAccessMode !== DOCTOR_ACCESS_MODES.HIDDEN;
+  doctor.authRevokedAt = isRestrictingDoctorAccess ? new Date() : null;
   await doctor.save({ runValidators: false });
 
   const statusLabelMap = {

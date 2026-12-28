@@ -1,10 +1,11 @@
 import { useEffect, useRef, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { IoArrowBackOutline, IoCheckmarkOutline, IoChevronDownOutline, IoLocationOutline, IoShieldCheckmarkOutline } from 'react-icons/io5'
-import { createReferral, getDoctorById, getReferralById, updateReferral, uploadVoiceNote } from '../patient-services/patientService'
+import { createReferral, getDoctorById, getReferralById, updateReferral, uploadReferralPhotos, uploadVoiceNote } from '../patient-services/patientService'
 import { getFileUrl } from '../../../utils/apiClient'
 import { getProviderTypeLabel, isCentreProvider } from '../../../utils/providerTypes'
 import VoiceRecorder from '../patient-components/VoiceRecorder'
+import ReferralPhotoPicker from '../patient-components/ReferralPhotoPicker'
 import { Avatar } from '../../../components/shell/AppShell'
 import { Card, Field, fieldClass } from '../../../components/ui'
 import { canBookDoctor } from '../patient-utils/doctorAccess'
@@ -108,7 +109,13 @@ const PatientReferPage = () => {
   const [submitting, setSubmitting] = useState(false)
   const [existingVoice, setExistingVoice] = useState('')
   const [removedVoice, setRemovedVoice] = useState(draft?.removedVoice || false)
+  const [existingPhotos, setExistingPhotos] = useState([])
+  const [newPhotos, setNewPhotos] = useState([])
   const keyboardOpen = useKeyboardOpen()
+
+  useEffect(() => () => {
+    newPhotos.forEach((item) => item.previewUrl && URL.revokeObjectURL(item.previewUrl))
+  }, []) // eslint-disable-line react-hooks/exhaustive-deps
 
   // Save what has been typed, so a refresh does not lose it
   useEffect(() => {
@@ -144,6 +151,7 @@ const PatientReferPage = () => {
           clinicalNote: referral.clinicalNote || '',
         })
         setExistingVoice(referral.voiceNoteUrl || '')
+        setExistingPhotos(Array.isArray(referral.photos) ? referral.photos : [])
         providerId = referral.providerId?._id
       }
       const data = await getDoctorById(providerId)
@@ -204,10 +212,15 @@ const PatientReferPage = () => {
       }
       let voiceNoteUrl
       if (activeVoiceBlob) voiceNoteUrl = await uploadVoiceNote(activeVoiceBlob)
+      const uploadedPhotos = newPhotos.length > 0
+        ? await uploadReferralPhotos(newPhotos.map((item) => item.file))
+        : []
+      const photos = [...existingPhotos, ...uploadedPhotos]
       const details = {
         forSelf,
         patient: forSelf ? {} : { name: form.name.trim(), age: Number(form.age), gender: form.gender, mobile: form.mobile },
         clinicalNote: form.clinicalNote.trim(),
+        photos,
       }
       if (isEdit) {
         await updateReferral(referralId, { ...details, voiceNoteUrl: voiceNoteUrl ?? (removedVoice ? '' : undefined) })
@@ -360,6 +373,32 @@ const PatientReferPage = () => {
               </div>
             )}
             <div className="mt-5"><VoiceRecorder ref={voiceRecorderRef} onChange={changeVoice} initialBlob={restoredVoice} /></div>
+            <div className="mt-5">
+              <ReferralPhotoPicker
+                existingPhotos={existingPhotos}
+                newPhotos={newPhotos}
+                onAddFiles={(files) => {
+                  dirty.current = true
+                  setNewPhotos((prev) => [
+                    ...prev,
+                    ...files.map((file) => ({ file, previewUrl: URL.createObjectURL(file) })),
+                  ])
+                }}
+                onRemoveExisting={(idx) => {
+                  dirty.current = true
+                  setExistingPhotos((prev) => prev.filter((_, i) => i !== idx))
+                }}
+                onRemoveNew={(idx) => {
+                  dirty.current = true
+                  setNewPhotos((prev) => {
+                    const target = prev[idx]
+                    if (target?.previewUrl) URL.revokeObjectURL(target.previewUrl)
+                    return prev.filter((_, i) => i !== idx)
+                  })
+                }}
+                onError={(msg) => toast.error(msg)}
+              />
+            </div>
           </Card>
 
           {/* Form actions */}

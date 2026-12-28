@@ -13,6 +13,8 @@ export const canBookDoctor = (doctor) => getDoctorAccessMode(doctor) === 'active
 
 export const canShowDoctorProfile = (doctor) => getDoctorAccessMode(doctor) !== 'hidden'
 
+export const canViewFullDoctorProfile = (doctor) => getDoctorAccessMode(doctor) === 'active'
+
 export const getDoctorBookingStatusText = (doctor) => (
   canBookDoctor(doctor)
     ? ''

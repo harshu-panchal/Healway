@@ -21,6 +21,7 @@ import {
   IoBusinessOutline,
   IoDownloadOutline,
   IoCardOutline,
+  IoAddOutline,
 } from 'react-icons/io5'
 import { TbStethoscope } from 'react-icons/tb'
 import StatCard from '../admin-components/StatCard'
@@ -565,6 +566,14 @@ const AdminDoctorsDirectory = () => {
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onClick={() => navigate('/admin/doctors/create')}
+            className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-primary px-4 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-primary-dark active:scale-[0.98]"
+          >
+            <IoAddOutline className="h-4 w-4" />
+            Add Doctor
+          </button>
           <button
             type="button"
             onClick={handleBulkExportExcel}

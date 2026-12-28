@@ -36,6 +36,7 @@ const referralSchema = new mongoose.Schema(
     },
     clinicalNote: { type: String, trim: true, maxlength: 2000 },
     voiceNoteUrl: { type: String, trim: true },
+    photos: [{ type: String, trim: true }],
     status: {
       type: String,
       enum: Object.values(REFERRAL_STATUS),

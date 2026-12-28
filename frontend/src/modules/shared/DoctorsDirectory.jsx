@@ -1,11 +1,9 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import {
-  IoAddOutline,
   IoArrowBackOutline,
   IoBusinessOutline,
   IoCall,
-  IoCloseOutline,
   IoLocation,
   IoPersonOutline,
   IoSearchOutline,
@@ -13,20 +11,15 @@ import {
   IoCheckmarkCircleOutline,
 } from 'react-icons/io5'
 import { TbStethoscope } from 'react-icons/tb'
-import { ApiClient } from '../../utils/apiClient'
+import { ApiClient, getFileUrl } from '../../utils/apiClient'
 import { getProviderTypeLabel, isCentreProvider, PROVIDER_TYPES } from '../../utils/providerTypes'
-import { useToast } from '../../contexts/ToastContext'
+import { usePagination } from '../../utils/usePagination'
+import Pagination from '../../components/Pagination'
 import PageLoader from '../../components/PageLoader'
 
-const directoryApiClient = new ApiClient('patient')
+const ITEMS_PER_PAGE = 12
 
-const initialFormState = {
-  name: '',
-  specialization: '',
-  clinicName: '',
-  address: '',
-  phone: '',
-}
+const directoryApiClient = new ApiClient('patient')
 
 const formatClinicAddress = (clinicDetails) => {
   const addr = clinicDetails?.address
@@ -51,8 +44,10 @@ const mapPatientDoctorToDirectory = (doc) => {
     providerType: doc.providerType || PROVIDER_TYPES.CONSULTANT_DOCTOR,
     specialization: String(doc.specialization || getProviderTypeLabel(doc.providerType)).toUpperCase(),
     clinicName: isCentre ? '' : clinicName,
+    city: String(doc.clinicDetails?.address?.city || '').trim(),
     address: formatClinicAddress(doc.clinicDetails) || 'Address not available',
     phone: doc.phone || '',
+    profileImage: doc.profileImage || '',
     isVerified: true,
   }
 }
@@ -89,17 +84,13 @@ const matchesCategoryTab = (doc, tabKey) => {
 
 const DoctorsDirectory = ({ backTo }) => {
   const navigate = useNavigate()
-  const toast = useToast()
 
   const [doctors, setDoctors] = useState([])
   const [loading, setLoading] = useState(true)
   const [search, setSearch] = useState('')
   const [categoryTab, setCategoryTab] = useState('all')
   const [selectedSpecialty, setSelectedSpecialty] = useState('all')
-
-  const [showAddModal, setShowAddModal] = useState(false)
-  const [formData, setFormData] = useState(initialFormState)
-  const [submitting, setSubmitting] = useState(false)
+  const [selectedCity, setSelectedCity] = useState('all')
 
   const fetchDirectory = useCallback(async () => {
     try {
@@ -144,55 +135,49 @@ const DoctorsDirectory = ({ backTo }) => {
     return Array.from(unique)
   }, [categoryFilteredDoctors])
 
+  const cities = useMemo(() => {
+    const map = new Map()
+    categoryFilteredDoctors.forEach((doc) => {
+      const city = String(doc.city || '').trim()
+      if (city) {
+        const key = city.toLowerCase()
+        if (!map.has(key)) map.set(key, city)
+      }
+    })
+    return Array.from(map.values()).sort((a, b) => a.localeCompare(b))
+  }, [categoryFilteredDoctors])
+
   const filteredDoctors = useMemo(() => {
     const term = search.trim().toLowerCase()
+    const cityTerm = selectedCity === 'all' ? '' : selectedCity.toLowerCase()
     return categoryFilteredDoctors.filter((doc) => {
       const matchesSpec =
         selectedSpecialty === 'all' ||
         String(doc.specialization || '').toUpperCase() === selectedSpecialty
 
       if (!matchesSpec) return false
+
+      if (cityTerm) {
+        const docCity = String(doc.city || '').trim().toLowerCase()
+        const docAddress = String(doc.address || '').toLowerCase()
+        if (docCity ? docCity !== cityTerm : !docAddress.includes(cityTerm)) {
+          return false
+        }
+      }
+
       if (!term) return true
 
-      return [doc.name, doc.subName, doc.specialization, doc.clinicName, doc.address, doc.phone]
+      return [doc.name, doc.subName, doc.specialization, doc.clinicName, doc.city, doc.address, doc.phone]
         .filter(Boolean)
         .some((val) => String(val).toLowerCase().includes(term))
     })
-  }, [categoryFilteredDoctors, search, selectedSpecialty])
+  }, [categoryFilteredDoctors, search, selectedSpecialty, selectedCity])
 
-  const handleAddSubmit = async (e) => {
-    e.preventDefault()
-    if (submitting) return
-
-    if (!formData.name.trim() || !formData.specialization.trim() || !formData.address.trim() || !formData.phone.trim()) {
-      toast.error('Please fill in Doctor Name, Specialization, Address, and Contact Number.')
-      return
-    }
-
-    try {
-      setSubmitting(true)
-      const res = await directoryApiClient.post('/public/doctors-directory', {
-        name: formData.name.trim(),
-        specialization: formData.specialization.trim(),
-        clinicName: formData.clinicName.trim(),
-        address: formData.address.trim(),
-        phone: formData.phone.trim(),
-      })
-
-      if (res?.success) {
-        toast.success('Doctor added to directory successfully')
-        setFormData(initialFormState)
-        setShowAddModal(false)
-        await fetchDirectory()
-      } else {
-        toast.error(res?.message || 'Failed to add doctor')
-      }
-    } catch (error) {
-      toast.error(error?.message || 'Failed to add doctor')
-    } finally {
-      setSubmitting(false)
-    }
-  }
+  const paged = usePagination(
+    filteredDoctors,
+    ITEMS_PER_PAGE,
+    `${categoryTab}|${selectedSpecialty}|${selectedCity}|${search}`
+  )
 
   return (
     <div className="mx-auto max-w-6xl space-y-6 pb-16">
@@ -216,28 +201,40 @@ const DoctorsDirectory = ({ backTo }) => {
             Find specialist doctors, laboratories, radiology centres, addresses, and direct contact numbers.
           </p>
         </div>
-
-        <button
-          type="button"
-          onClick={() => setShowAddModal(true)}
-          className="inline-flex items-center justify-center gap-2 rounded-xl bg-primary px-5 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-primary-dark active:scale-[0.98]"
-        >
-          <IoAddOutline className="h-5 w-5" />
-          Add Doctor
-        </button>
       </div>
 
-      {/* Search & Category / Specialty Filters */}
+      {/* Search & Category / Specialty / City Filters */}
       <div className="space-y-3">
-        <div className="relative max-w-2xl">
-          <IoSearchOutline className="pointer-events-none absolute left-4 top-1/2 h-5 w-5 -translate-y-1/2 text-slate-400" />
-          <input
-            type="text"
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            placeholder="Search by doctor, lab, radiology centre, specialization, address, or phone..."
-            className="w-full rounded-2xl border border-slate-200 bg-white py-3 pl-11 pr-4 text-sm text-slate-900 shadow-sm outline-none transition focus:border-primary focus:ring-2 focus:ring-primary/20"
-          />
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
+          <div className="relative flex-1 max-w-2xl">
+            <IoSearchOutline className="pointer-events-none absolute left-4 top-1/2 h-5 w-5 -translate-y-1/2 text-slate-400" />
+            <input
+              type="text"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              placeholder="Search by doctor, lab, radiology centre, specialization, address, or phone..."
+              className="w-full rounded-2xl border border-slate-200 bg-white py-3 pl-11 pr-4 text-sm text-slate-900 shadow-sm outline-none transition focus:border-primary focus:ring-2 focus:ring-primary/20"
+            />
+          </div>
+
+          {cities.length > 0 && (
+            <div className="relative w-full sm:w-56 shrink-0">
+              <IoLocation className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-amber-500" />
+              <select
+                value={selectedCity}
+                onChange={(e) => setSelectedCity(e.target.value)}
+                aria-label="Filter by city"
+                className="w-full appearance-none rounded-2xl border border-slate-200 bg-white py-3 pl-10 pr-8 text-sm font-medium text-slate-700 shadow-sm outline-none transition focus:border-primary focus:ring-2 focus:ring-primary/20"
+              >
+                <option value="all">All Cities ({cities.length})</option>
+                {cities.map((city) => (
+                  <option key={city} value={city}>
+                    {city}
+                  </option>
+                ))}
+              </select>
+            </div>
+          )}
         </div>
 
         {/* Category tabs: All / Doctors / Laboratories / Radiology Centres */}
@@ -245,13 +242,20 @@ const DoctorsDirectory = ({ backTo }) => {
           {CATEGORY_TABS.map((tab) => {
             const count = doctors.filter((d) => matchesCategoryTab(d, tab.key)).length
             const active = categoryTab === tab.key
-            return (
+            const paged = usePagination(
+    filteredDoctors,
+    ITEMS_PER_PAGE,
+    `${categoryTab}|${selectedSpecialty}|${selectedCity}|${search}`
+  )
+
+  return (
               <button
                 key={tab.key}
                 type="button"
                 onClick={() => {
                   setCategoryTab(tab.key)
                   setSelectedSpecialty('all')
+                  setSelectedCity('all')
                 }}
                 className={`shrink-0 whitespace-nowrap rounded-full border px-4 py-1.5 text-xs font-bold transition ${
                   active
@@ -303,28 +307,53 @@ const DoctorsDirectory = ({ backTo }) => {
         <div className="rounded-2xl border border-slate-200 bg-white p-12 text-center shadow-sm">
           <p className="text-base font-semibold text-slate-800">No doctors, labs, or radiology centres found</p>
           <p className="mt-1 text-sm text-slate-500">
-            Try clearing your search or filter, or add a new entry to the directory.
+            Try clearing your search or filter.
           </p>
         </div>
       ) : (
-        <div className="grid gap-5 md:grid-cols-2 lg:grid-cols-3">
-          {filteredDoctors.map((doc) => (
+        <>
+          <div className="grid gap-5 md:grid-cols-2 lg:grid-cols-3">
+            {paged.items.map((doc) => (
             <article
               key={doc._id}
               className="flex flex-col justify-between rounded-2xl border border-amber-200/80 bg-white p-5 shadow-sm transition hover:border-amber-300 hover:shadow-md"
             >
               <div>
-                {/* Doctor / Centre Name + Verified Badges */}
-                <div>
-                  <h2 className="text-lg font-extrabold tracking-tight text-slate-900">
-                    {doc.name}
-                  </h2>
-                  {doc.isVerified !== false && (
-                    <div className="mt-1.5 flex items-center gap-1.5 text-amber-500" title="Verified">
-                      <IoCheckmarkCircleOutline className="h-4 w-4" />
-                      <IoShieldCheckmarkOutline className="h-4 w-4" />
+                {/* Doctor / Centre Name + Verified Badges + Profile Photo */}
+                <div className="flex items-start justify-between gap-3">
+                  <div className="min-w-0 flex-1">
+                    <h2 className="text-lg font-extrabold tracking-tight text-slate-900">
+                      {doc.name}
+                    </h2>
+                    {doc.isVerified !== false && (
+                      <div className="mt-1.5 flex items-center gap-1.5 text-amber-500" title="Verified">
+                        <IoCheckmarkCircleOutline className="h-4 w-4" />
+                        <IoShieldCheckmarkOutline className="h-4 w-4" />
+                      </div>
+                    )}
+                  </div>
+
+                  <div className="relative h-14 w-14 shrink-0 overflow-hidden rounded-full border border-slate-200 bg-slate-100">
+                    {doc.profileImage ? (
+                      <img
+                        src={getFileUrl(doc.profileImage)}
+                        alt={doc.name}
+                        className="h-full w-full object-cover"
+                        onError={(e) => {
+                          e.currentTarget.style.display = 'none'
+                          const fallback = e.currentTarget.nextElementSibling
+                          if (fallback) fallback.style.display = 'flex'
+                        }}
+                      />
+                    ) : null}
+                    <div
+                      className={`h-full w-full items-center justify-center bg-slate-100 text-slate-400 ${
+                        doc.profileImage ? 'hidden' : 'flex'
+                      }`}
+                    >
+                      <IoPersonOutline className="h-6 w-6" />
                     </div>
-                  )}
+                  </div>
                 </div>
 
                 <hr className="my-3.5 border-slate-100" />
@@ -373,118 +402,21 @@ const DoctorsDirectory = ({ backTo }) => {
                 </div>
               )}
             </article>
-          ))}
-        </div>
-      )}
-
-      {/* Add Doctor Modal */}
-      {showAddModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4 backdrop-blur-xs">
-          <div className="w-full max-w-lg rounded-2xl bg-white p-6 shadow-2xl">
-            <div className="mb-4 flex items-center justify-between border-b border-slate-100 pb-3">
-              <div>
-                <h2 className="text-lg font-bold text-slate-900">Add Doctor to Directory</h2>
-                <p className="text-xs text-slate-500">Enter specialist doctor, lab, or radiology details</p>
-              </div>
-              <button
-                type="button"
-                onClick={() => setShowAddModal(false)}
-                className="flex h-8 w-8 items-center justify-center rounded-lg text-slate-400 hover:bg-slate-100 hover:text-slate-600"
-                aria-label="Close modal"
-              >
-                <IoCloseOutline className="h-5 w-5" />
-              </button>
-            </div>
-
-            <form onSubmit={handleAddSubmit} className="space-y-4">
-              <div>
-                <label className="mb-1 block text-sm font-semibold text-slate-700">
-                  Doctor / Centre Name <span className="text-red-500">*</span>
-                </label>
-                <input
-                  type="text"
-                  required
-                  value={formData.name}
-                  onChange={(e) => setFormData((prev) => ({ ...prev, name: e.target.value }))}
-                  placeholder="Enter doctor or centre name"
-                  className="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm outline-none focus:border-primary focus:ring-2 focus:ring-primary/20"
-                />
-              </div>
-
-              <div>
-                <label className="mb-1 block text-sm font-semibold text-slate-700">
-                  Specialization <span className="text-red-500">*</span>
-                </label>
-                <input
-                  type="text"
-                  required
-                  value={formData.specialization}
-                  onChange={(e) => setFormData((prev) => ({ ...prev, specialization: e.target.value }))}
-                  placeholder="e.g. Cardiologist, Radiology, Laboratory"
-                  className="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm outline-none focus:border-primary focus:ring-2 focus:ring-primary/20"
-                />
-              </div>
-
-              <div>
-                <label className="mb-1 block text-sm font-semibold text-slate-700">
-                  Clinic / Imaging Center / Lab Name
-                </label>
-                <input
-                  type="text"
-                  value={formData.clinicName}
-                  onChange={(e) => setFormData((prev) => ({ ...prev, clinicName: e.target.value }))}
-                  placeholder="Enter clinic or centre name"
-                  className="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm outline-none focus:border-primary focus:ring-2 focus:ring-primary/20"
-                />
-              </div>
-
-              <div>
-                <label className="mb-1 block text-sm font-semibold text-slate-700">
-                  Address <span className="text-red-500">*</span>
-                </label>
-                <textarea
-                  required
-                  rows={2}
-                  value={formData.address}
-                  onChange={(e) => setFormData((prev) => ({ ...prev, address: e.target.value }))}
-                  placeholder="Enter full address"
-                  className="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm outline-none focus:border-primary focus:ring-2 focus:ring-primary/20"
-                />
-              </div>
-
-              <div>
-                <label className="mb-1 block text-sm font-semibold text-slate-700">
-                  Contact Number <span className="text-red-500">*</span>
-                </label>
-                <input
-                  type="tel"
-                  required
-                  value={formData.phone}
-                  onChange={(e) => setFormData((prev) => ({ ...prev, phone: e.target.value }))}
-                  placeholder="Enter contact number"
-                  className="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm outline-none focus:border-primary focus:ring-2 focus:ring-primary/20"
-                />
-              </div>
-
-              <div className="flex items-center justify-end gap-3 pt-2">
-                <button
-                  type="button"
-                  onClick={() => setShowAddModal(false)}
-                  className="rounded-xl border border-slate-200 px-4 py-2.5 text-sm font-semibold text-slate-600 hover:bg-slate-50"
-                >
-                  Cancel
-                </button>
-                <button
-                  type="submit"
-                  disabled={submitting}
-                  className="rounded-xl bg-primary px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-primary-dark disabled:opacity-60"
-                >
-                  {submitting ? 'Saving...' : 'Save Doctor'}
-                </button>
-              </div>
-            </form>
+            ))}
           </div>
-        </div>
+
+          {paged.pager.totalPages > 1 && (
+            <div className="pt-2">
+              <Pagination
+                {...paged.pager}
+                onPageChange={(page) => {
+                  paged.pager.onPageChange(page)
+                  window.scrollTo({ top: 0, behavior: 'smooth' })
+                }}
+              />
+            </div>
+          )}
+        </>
       )}
     </div>
   )

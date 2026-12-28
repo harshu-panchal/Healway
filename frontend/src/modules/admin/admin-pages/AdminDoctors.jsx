@@ -1166,7 +1166,7 @@ const AdminDoctors = () => {
                 className="w-full rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-left hover:bg-amber-100 disabled:opacity-60"
               >
                 <p className="text-sm font-semibold text-amber-800">Show But Disable Booking</p>
-                <p className="text-xs text-amber-700 mt-1">Doctor cannot log in, the profile stays visible, but booking remains disabled.</p>
+                <p className="text-xs text-amber-700 mt-1">Doctor cannot log in, card stays visible in listings, but booking and full profile view remain disabled.</p>
               </button>
             </div>
           </div>

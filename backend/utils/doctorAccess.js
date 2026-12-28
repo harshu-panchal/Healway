@@ -29,6 +29,10 @@ const isDoctorBookableByPatients = (doctor) =>
   isDoctorVisibleToPatients(doctor) &&
   getDoctorAccessMode(doctor) === DOCTOR_ACCESS_MODES.ACTIVE;
 
+const canViewDoctorFullProfile = (doctor) =>
+  isDoctorVisibleToPatients(doctor) &&
+  getDoctorAccessMode(doctor) === DOCTOR_ACCESS_MODES.ACTIVE;
+
 const isTokenRevokedForDoctor = (doctor, decodedToken) => {
   if (!doctor?.authRevokedAt || !decodedToken?.iat) {
     return false;
@@ -42,5 +46,6 @@ module.exports = {
   canDoctorLogin,
   isDoctorVisibleToPatients,
   isDoctorBookableByPatients,
+  canViewDoctorFullProfile,
   isTokenRevokedForDoctor,
 };

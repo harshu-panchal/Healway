@@ -95,6 +95,33 @@ const ReferralDetailsModal = ({ referral, onClose, role = 'patient' }) => {
                 <p className="text-xs text-slate-400">No voice note attached</p>
               )}
             </div>
+            {Array.isArray(referral.photos) && referral.photos.length > 0 && (
+              <div className="mt-2.5 rounded-lg border border-slate-100 bg-slate-50/70 p-2.5">
+                <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-slate-400">
+                  Photos ({referral.photos.length})
+                </p>
+                <div className="flex flex-wrap gap-2">
+                  {referral.photos.map((photoUrl, idx) => {
+                    const resolved = getFileUrl(photoUrl)
+                    return (
+                      <a
+                        key={`${photoUrl}-${idx}`}
+                        href={resolved}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="block h-20 w-20 overflow-hidden rounded-lg border border-slate-200 bg-white transition hover:border-primary"
+                      >
+                        <img
+                          src={resolved}
+                          alt={`Referral photo ${idx + 1}`}
+                          className="h-full w-full object-cover"
+                        />
+                      </a>
+                    )
+                  })}
+                </div>
+              </div>
+            )}
           </Section>
 
           {role === 'doctor' ? (

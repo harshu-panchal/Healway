@@ -6,7 +6,7 @@ import { getCategory } from '../../../utils/providerCategories'
 import { isCentreSpecialization, isCentreType } from '../../../utils/providerTypes'
 import { Avatar } from '../../../components/shell/AppShell'
 import { Card, EmptyState, PageHeader, fieldClass } from '../../../components/ui'
-import { canBookDoctor } from '../patient-utils/doctorAccess'
+import { canBookDoctor, canViewFullDoctorProfile } from '../patient-utils/doctorAccess'
 import PageLoader from '../../../components/PageLoader'
 import { useToast } from '../../../contexts/ToastContext'
 
@@ -176,7 +176,13 @@ const PatientProviderList = () => {
                     {!canBookDoctor(p) && <span className="rounded-full bg-amber-50 px-2.5 py-1 font-medium text-amber-700">Not accepting referrals</span>}
                   </div>
                   <div className="mt-auto flex gap-2 pt-4">
-                    <button onClick={() => navigate(`/patient/doctors/${p._id}`)} className="flex-1 rounded-xl border border-slate-200 py-2.5 text-sm font-semibold text-slate-700 transition hover:border-primary hover:text-primary">View profile</button>
+                    <button
+                      onClick={() => navigate(`/patient/doctors/${p._id}`)}
+                      disabled={!canViewFullDoctorProfile(p)}
+                      className="flex-1 rounded-xl border border-slate-200 py-2.5 text-sm font-semibold text-slate-700 transition hover:border-primary hover:text-primary disabled:cursor-not-allowed disabled:opacity-50"
+                    >
+                      View profile
+                    </button>
                     <button
                       onClick={() => navigate(`/patient/refer/${p._id}`)}
                       disabled={!canBookDoctor(p)}

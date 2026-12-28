@@ -15,6 +15,11 @@ const referrerName = (u) => `${(u.registeringAs || 'doctor') === 'doctor' ? 'Dr.
 // Our own uploads may be served over http (local/proxied setup) or relative /uploads; anything else must be https
 const isVoiceNoteUrl = (url) => typeof url === 'string' && (/^https?:\/\/.+\/uploads\//.test(url) || /^https:\/\//.test(url) || /^\/uploads\//.test(url));
 
+const sanitizePhotoUrls = (photos) => {
+  if (!Array.isArray(photos)) return [];
+  return photos.filter(isVoiceNoteUrl).slice(0, 5);
+};
+
 // "Myself" uses the GP's own details; otherwise patient details are required
 const readPatient = (gp, forSelf, patient = {}) => {
   const name = forSelf ? fullName(gp) : String(patient.name || '').trim();
@@ -34,7 +39,7 @@ const readPatient = (gp, forSelf, patient = {}) => {
 
 // POST /api/patients/referrals  (General Practitioner refers a patient)
 exports.createReferral = asyncHandler(async (req, res) => {
-  const { providerId, forSelf = false, patient = {}, clinicalNote = '', voiceNoteUrl } = req.body;
+  const { providerId, forSelf = false, patient = {}, clinicalNote = '', voiceNoteUrl, photos } = req.body;
   const gp = req.user;
 
   if (!providerId) {
@@ -59,6 +64,7 @@ exports.createReferral = asyncHandler(async (req, res) => {
     patient: details,
     clinicalNote: String(clinicalNote || '').trim(),
     voiceNoteUrl: isVoiceNoteUrl(voiceNoteUrl) ? voiceNoteUrl : undefined,
+    photos: sanitizePhotoUrls(photos),
     status: REFERRAL_STATUS.ACCEPTED,
     statusHistory: [{ status: REFERRAL_STATUS.ACCEPTED, by: 'patient' }],
   });
@@ -179,7 +185,7 @@ exports.updateReferral = asyncHandler(async (req, res) => {
     return res.status(400).json({ success: false, message: 'Only pending or accepted referrals can be modified.' });
   }
 
-  const { forSelf = false, patient = {}, clinicalNote = '', voiceNoteUrl } = req.body;
+  const { forSelf = false, patient = {}, clinicalNote = '', voiceNoteUrl, photos } = req.body;
   const { error, details } = readPatient(req.user, forSelf, patient);
   if (error) return res.status(400).json({ success: false, message: error });
 
@@ -189,6 +195,7 @@ exports.updateReferral = asyncHandler(async (req, res) => {
   // undefined keeps the current voice note, an empty string removes it
   if (voiceNoteUrl === '') referral.voiceNoteUrl = undefined;
   else if (isVoiceNoteUrl(voiceNoteUrl)) referral.voiceNoteUrl = voiceNoteUrl;
+  if (Array.isArray(photos)) referral.photos = sanitizePhotoUrls(photos);
   await referral.save();
 
   createNotification({

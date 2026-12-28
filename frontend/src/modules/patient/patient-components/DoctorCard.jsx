@@ -1,6 +1,6 @@
 import { useNavigate } from 'react-router-dom'
 import { IoBusinessOutline, IoLocationOutline, IoPersonOutline } from 'react-icons/io5'
-import { canBookDoctor } from '../patient-utils/doctorAccess'
+import { canBookDoctor, canViewFullDoctorProfile } from '../patient-utils/doctorAccess'
 import { isCentreSpecialization, isCentreType } from '../../../utils/providerTypes'
 import { Avatar } from '../../../components/shell/AppShell'
 import { Card } from '../../../components/ui'
@@ -18,10 +18,16 @@ const DoctorCard = ({ doctor, className = '' }) => {
   const place = [clinicName, city].filter(Boolean).join(', ')
   const opdCharge = Number(doctor.fees?.inPerson?.final ?? doctor.consultationFee) || 0
   const canRefer = canBookDoctor(doctor)
+  const canViewProfile = canViewFullDoctorProfile(doctor)
 
   return (
     <Card className={`flex flex-col p-4 transition hover:shadow-md ${className}`}>
-      <button type="button" onClick={() => navigate(`/patient/doctors/${doctor._id}`)} className="flex w-full items-center gap-3 text-left">
+      <button
+        type="button"
+        onClick={() => canViewProfile && navigate(`/patient/doctors/${doctor._id}`)}
+        disabled={!canViewProfile}
+        className={`flex w-full items-center gap-3 text-left ${canViewProfile ? '' : 'cursor-default'}`}
+      >
         <Avatar name={isCentre ? (clinicName || doctorName) : doctorName} src={doctor.profileImage} size="h-14 w-14" text="text-lg" />
         <span className="min-w-0">
           <span className="block break-words font-bold text-slate-900">{displayTitle}</span>
@@ -50,14 +56,22 @@ const DoctorCard = ({ doctor, className = '' }) => {
           OPD Charges: ₹{opdCharge}
         </p>
       )}
-      <div className="mt-auto pt-3">
+      <div className="mt-auto flex flex-wrap items-center gap-2 pt-3">
         <button
           type="button"
           onClick={() => navigate(`/patient/refer/${doctor._id}`)}
           disabled={!canRefer}
-          className="inline-flex w-fit items-center justify-center rounded-lg bg-primary px-4 py-1.5 text-xs font-semibold text-white transition hover:bg-primary-dark disabled:cursor-not-allowed disabled:opacity-50"
+          className="inline-flex items-center justify-center rounded-lg bg-primary px-4 py-1.5 text-xs font-semibold text-white transition hover:bg-primary-dark disabled:cursor-not-allowed disabled:opacity-50"
         >
           {canRefer ? 'Refer now' : 'Not accepting referrals'}
+        </button>
+        <button
+          type="button"
+          onClick={() => navigate(`/patient/doctors/${doctor._id}`)}
+          disabled={!canViewProfile}
+          className="inline-flex items-center justify-center rounded-lg border border-secondary/30 bg-white px-4 py-1.5 text-xs font-semibold text-secondary transition hover:border-secondary hover:bg-secondary/5 disabled:cursor-not-allowed disabled:opacity-50"
+        >
+          View Profile
         </button>
       </div>
     </Card>

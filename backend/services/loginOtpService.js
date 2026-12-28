@@ -1,5 +1,6 @@
 const { getModelForRole, ROLES } = require('../utils/getModelForRole');
 const { OTP_CONFIG, APPROVAL_STATUS } = require('../utils/constants');
+const { canDoctorLogin } = require('../utils/doctorAccess');
 const {
   generateOtp,
   hashOtp,
@@ -65,6 +66,12 @@ const getEligibleUserForLogin = async (role, normalizedPhone) => {
 
   if (user.status === APPROVAL_STATUS.REJECTED) {
     const error = new Error('Account has been rejected by admin. Please contact support.');
+    error.status = 403;
+    throw error;
+  }
+
+  if (role === ROLES.DOCTOR && !canDoctorLogin(user)) {
+    const error = new Error('Doctor access is disabled by admin.');
     error.status = 403;
     throw error;
   }

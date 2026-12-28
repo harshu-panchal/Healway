@@ -1,6 +1,7 @@
 const asyncHandler = require('../../middleware/asyncHandler');
 const DoctorDirectory = require('../../models/DoctorDirectory');
 const Doctor = require('../../models/Doctor');
+const GeneralPractitioner = require('../../models/GeneralPractitioner');
 const { APPROVAL_STATUS, PROVIDER_TYPES } = require('../../utils/constants');
 
 const formatClinicAddress = (clinicDetails) => {
@@ -32,11 +33,15 @@ exports.getDirectoryDoctors = asyncHandler(async (req, res) => {
   const search = String(req.query.search || '').trim().toLowerCase();
   const specialization = String(req.query.specialization || '').trim().toLowerCase();
 
-  const [directoryDocs, registeredDoctors] = await Promise.all([
+  const [directoryDocs, registeredDoctors, generalPractitioners] = await Promise.all([
     DoctorDirectory.find({ isSample: { $ne: true } }).sort({ createdAt: -1 }).lean(),
     Doctor.find({ status: APPROVAL_STATUS.APPROVED, isActive: true })
-      .select('firstName lastName providerType specialization clinicDetails phone')
+      .select('firstName lastName providerType specialization clinicDetails phone status profileImage')
       .sort({ sortOrder: 1, createdAt: -1 })
+      .lean(),
+    GeneralPractitioner.find({ registeringAs: 'doctor', isActive: true })
+      .select('firstName lastName degree profession address phone profileImage')
+      .sort({ createdAt: -1 })
       .lean(),
   ]);
 
@@ -61,10 +66,34 @@ exports.getDirectoryDoctors = asyncHandler(async (req, res) => {
       providerType: doc.providerType || PROVIDER_TYPES.CONSULTANT_DOCTOR,
       specialization: String(doc.specialization || getProviderCategoryLabel(doc.providerType)).toUpperCase(),
       clinicName: isCentre ? '' : clinicName,
+      city: String(doc.clinicDetails?.address?.city || '').trim(),
       address: formatClinicAddress(doc.clinicDetails) || 'Address not available',
       phone: doc.phone || '',
-      isVerified: true,
+      profileImage: doc.profileImage || '',
+      isVerified: doc.status === APPROVAL_STATUS.APPROVED,
       source: 'registered',
+    };
+  });
+
+  const mappedGeneralPractitioners = generalPractitioners.map((gp) => {
+    const fullName = [gp.firstName, gp.lastName].filter(Boolean).join(' ').trim();
+    const doctorTitle = fullName
+      ? (fullName.toLowerCase().startsWith('dr.') ? fullName : `Dr. ${fullName}`)
+      : 'Doctor';
+
+    return {
+      _id: `gp-${gp._id}`,
+      name: doctorTitle,
+      subName: '',
+      providerType: 'general_practitioner',
+      specialization: String(gp.profession || gp.degree || 'GENERAL PRACTITIONER').toUpperCase(),
+      clinicName: gp.degree && gp.profession ? String(gp.degree).trim() : '',
+      city: String(gp.address?.city || '').trim(),
+      address: formatClinicAddress({ address: gp.address }) || 'Address not available',
+      phone: gp.phone || '',
+      profileImage: gp.profileImage || '',
+      isVerified: true,
+      source: 'general_practitioner',
     };
   });
 
@@ -81,7 +110,7 @@ exports.getDirectoryDoctors = asyncHandler(async (req, res) => {
     source: 'directory',
   }));
 
-  let combined = [...mappedRegistered, ...mappedDirectory];
+  let combined = [...mappedRegistered, ...mappedGeneralPractitioners, ...mappedDirectory];
 
   if (specialization && specialization !== 'all') {
     combined = combined.filter((d) =>

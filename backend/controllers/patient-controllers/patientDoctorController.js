@@ -7,7 +7,7 @@ const State = require('../../models/State');
 const { APPROVAL_STATUS } = require('../../utils/constants');
 const { isCategoryMappedSpecialty, buildProviderTypeFilter, buildSpecialtyMatchFilter } = require('../../utils/providerCategoryMatch');
 const { getReferralBlockReason, hasActiveSubscription } = require('../../utils/referralAccess');
-const { isDoctorVisibleToPatients, isDoctorBookableByPatients, getDoctorAccessMode } = require('../../utils/doctorAccess');
+const { isDoctorVisibleToPatients, isDoctorBookableByPatients, getDoctorAccessMode, canViewDoctorFullProfile } = require('../../utils/doctorAccess');
 
 /**
  * Helper: Transform doctor fees for backward compatibility and consistency
@@ -379,6 +379,13 @@ exports.getDoctorById = asyncHandler(async (req, res) => {
     return res.status(404).json({
       success: false,
       message: 'Doctor not found',
+    });
+  }
+
+  if (!canViewDoctorFullProfile(doctor)) {
+    return res.status(403).json({
+      success: false,
+      message: 'Full profile is not available for this provider.',
     });
   }
 
