@@ -40,6 +40,7 @@ const sendSmsRequest = async ({ apiUrl, params }) => {
     };
   }
 
+  console.error('SMS India Hub send failed:', data);
   throw new Error(`SMS India Hub error: ${JSON.stringify(data)}`);
 };
 

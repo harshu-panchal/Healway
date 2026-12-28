@@ -65,8 +65,13 @@ const setOtpRecord = async (key, record, ttlMs) => {
   const client = await ensureRedisClient();
 
   if (client) {
-    await client.set(key, payload, { PX: safeTtlMs });
-    return 'redis';
+    try {
+      await client.set(key, payload, { PX: safeTtlMs });
+      return 'redis';
+    } catch (error) {
+      redisDisabled = true;
+      console.warn('[OTP Store] Redis set failed, falling back to memory store:', error.message);
+    }
   }
 
   cleanupMemoryEntry(key);
@@ -92,8 +97,13 @@ const getOtpRecord = async (key) => {
   const client = await ensureRedisClient();
 
   if (client) {
-    const payload = await client.get(key);
-    return payload ? JSON.parse(payload) : null;
+    try {
+      const payload = await client.get(key);
+      return payload ? JSON.parse(payload) : null;
+    } catch (error) {
+      redisDisabled = true;
+      console.warn('[OTP Store] Redis get failed, falling back to memory store:', error.message);
+    }
   }
 
   const entry = memoryStore.get(key);
@@ -113,7 +123,12 @@ const deleteOtpRecord = async (key) => {
   const client = await ensureRedisClient();
 
   if (client) {
-    await client.del(key);
+    try {
+      await client.del(key);
+    } catch (error) {
+      redisDisabled = true;
+      console.warn('[OTP Store] Redis del failed:', error.message);
+    }
   }
 
   cleanupMemoryEntry(key);
