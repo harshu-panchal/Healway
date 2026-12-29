@@ -94,6 +94,19 @@ exports.getStates = asyncHandler(async (req, res) => {
   });
 });
 
+// @desc    Get all active cities across all states
+// @route   GET /api/location/cities
+// @access  Public
+exports.getAllCities = asyncHandler(async (req, res) => {
+  await ensureIndiaLocationsSeeded();
+  const cities = await City.find({ isActive: true }).select('name stateId').sort({ name: 1 }).lean();
+
+  res.status(200).json({
+    success: true,
+    data: cities,
+  });
+});
+
 // @desc    Add a new city
 // @route   POST /api/admin/locations/city
 // @access  Private (Admin)

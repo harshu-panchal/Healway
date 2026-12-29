@@ -24,6 +24,7 @@ const RoleSwitcher = ({ currentRole, className = '', onSwitch }) => {
   const navigate = useNavigate()
   const targetRole = currentRole === 'doctor' ? 'patient' : 'doctor'
   const targetLabel = targetRole === 'doctor' ? 'Consultant' : 'General Practitioner'
+  const mobileTargetLabel = targetRole === 'doctor' ? 'Consultant' : 'GP'
 
   const loadCurrentProfile = async () => {
     try {
@@ -55,11 +56,12 @@ const RoleSwitcher = ({ currentRole, className = '', onSwitch }) => {
     <button
       type="button"
       onClick={handleSwitch}
-      className={`flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-secondary transition hover:border-primary hover:text-primary ${className}`}
+      className={`flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-[11px] font-semibold text-secondary transition hover:border-primary hover:text-primary sm:px-3 sm:text-xs ${className}`}
       title={`Switch to ${targetLabel}`}
     >
-      <IoSwapHorizontalOutline className="h-4 w-4" aria-hidden="true" />
-      <span>Switch to {targetLabel}</span>
+      <IoSwapHorizontalOutline className="h-3.5 w-3.5 shrink-0 sm:h-4 sm:w-4" aria-hidden="true" />
+      <span className="sm:hidden">Switch to {mobileTargetLabel}</span>
+      <span className="hidden sm:inline">Switch to {targetLabel}</span>
     </button>
   )
 }

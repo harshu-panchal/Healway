@@ -1073,3 +1073,8 @@ export const getDeletedAccounts = async (filters = {}) => {
   if (!response.success) throw new Error(response.message || 'Failed to load deleted accounts')
   return response.data
 }
+
+export const deleteDirectoryDoctor = async (id) => {
+  const response = await apiClient.delete(`/public/doctors-directory/${id}`)
+  return response
+}

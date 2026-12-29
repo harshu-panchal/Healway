@@ -19,6 +19,7 @@ import { Reorder } from 'framer-motion'
 import { useToast } from '../../../contexts/ToastContext'
 import adminService from '../admin-services/adminService'
 import PageLoader from '../../../components/PageLoader'
+import { getFileUrl } from '../../../utils/apiClient'
 
 const AdminSpecialization = () => {
     const [specialties, setSpecialties] = useState([])
@@ -118,7 +119,7 @@ const AdminSpecialization = () => {
             symptoms: (specialty.symptoms || []).join(', '),
             icon: null
         })
-        setImagePreview(specialty.icon ? (specialty.icon.startsWith('http') ? specialty.icon : `${import.meta.env.VITE_API_BASE_URL.replace('/api', '')}${specialty.icon}`) : null)
+        setImagePreview(getFileUrl(specialty.icon))
         setShowModal(true)
     }
 
@@ -294,7 +295,7 @@ const AdminSpecialization = () => {
                             <div className="h-24 relative overflow-hidden bg-slate-50 border-b border-slate-100">
                                 {specialty.icon ? (
                                     <img
-                                        src={specialty.icon.startsWith('http') ? specialty.icon : `${import.meta.env.VITE_API_BASE_URL.replace('/api', '')}${specialty.icon}`}
+                                        src={getFileUrl(specialty.icon)}
                                         alt={specialty.name}
                                         className="w-full h-full object-contain p-2 group-hover:scale-105 transition-transform duration-500"
                                     />
@@ -406,7 +407,7 @@ const AdminSpecialization = () => {
                                             <div className="w-12 h-12 rounded-xl border border-slate-100 overflow-hidden bg-slate-50">
                                                 {specialty.icon ? (
                                                     <img
-                                                        src={specialty.icon.startsWith('http') ? specialty.icon : `${import.meta.env.VITE_API_BASE_URL.replace('/api', '')}${specialty.icon}`}
+                                                        src={getFileUrl(specialty.icon)}
                                                         alt={specialty.name}
                                                         className="w-full h-full object-cover"
                                                     />

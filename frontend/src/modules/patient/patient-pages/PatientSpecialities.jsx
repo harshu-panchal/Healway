@@ -34,6 +34,11 @@ const PatientSpecialities = () => {
     : specialties
 
   const openCategory = (name) => {
+    setSpecialties((prev) =>
+      prev.map((item) =>
+        item.name === name ? { ...item, searchCount: (item.searchCount ?? 0) + 1 } : item
+      )
+    )
     navigate(`/patient/doctors/list?type=consultant_doctor&specialty=${encodeURIComponent(name)}`, {
       state: { fromSpecialities: true },
     })
@@ -78,12 +83,13 @@ const PatientSpecialities = () => {
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4 sm:gap-4">
           {filtered.map((s) => {
             const count = s.doctorCount ?? 0
+            const searchCount = s.searchCount ?? 0
             return (
               <button
                 key={s._id || s.name}
                 type="button"
                 onClick={() => openCategory(s.name)}
-                className="group relative flex flex-col items-center gap-2.5 overflow-hidden rounded-2xl border border-slate-200 bg-white px-3 py-5 text-center shadow-sm transition hover:-translate-y-0.5 hover:border-primary hover:shadow-lg"
+                className="group relative flex flex-col items-center gap-2 overflow-hidden rounded-2xl border border-slate-200 bg-white px-3 py-5 text-center shadow-sm transition hover:-translate-y-0.5 hover:border-primary hover:shadow-lg"
               >
                 <span className="absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-secondary to-primary opacity-0 transition group-hover:opacity-100" />
                 <span className="relative">
@@ -99,6 +105,9 @@ const PatientSpecialities = () => {
                 </span>
                 <span className="text-xs font-medium text-slate-500">
                   {count} {count === 1 ? 'Doctor' : 'Doctors'}
+                </span>
+                <span className="text-[11px] font-semibold text-pink-600">
+                  {searchCount} {searchCount === 1 ? 'Search' : 'Searches'}
                 </span>
               </button>
             )

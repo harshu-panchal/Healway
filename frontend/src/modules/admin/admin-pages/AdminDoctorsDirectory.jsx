@@ -22,6 +22,7 @@ import {
   IoDownloadOutline,
   IoCardOutline,
   IoAddOutline,
+  IoTrashOutline,
 } from 'react-icons/io5'
 import { TbStethoscope } from 'react-icons/tb'
 import StatCard from '../admin-components/StatCard'
@@ -35,7 +36,11 @@ import adminService, {
   getUserById,
   getAdminReferrals,
   getAdminSubscriptions,
+  deleteDoctor,
+  deleteUser,
+  deleteDirectoryDoctor,
 } from '../admin-services/adminService'
+import { confirmDialog } from '../../../utils/dialog'
 import {
   getProviderTypeLabel,
   getCentreKindLabel,
@@ -47,6 +52,14 @@ import { getFileUrl } from '../../../utils/apiClient'
 import { openFileViewer } from '../../../utils/fileViewer'
 
 const ITEMS_PER_PAGE = 12
+const EXCLUDED_FILTER_SPECIALTIES = new Set([
+  'general physician',
+  'laboratories',
+  'radiology centres',
+  'skin',
+  'surgeon',
+  'neuro & spine surgeon',
+])
 
 const formatDate = (dateString) => {
   if (!dateString) return '—'
@@ -320,6 +333,7 @@ const AdminDoctorsDirectory = () => {
     previewUrl: '',
   })
   const [savingDoctor, setSavingDoctor] = useState(false)
+  const [deletingKey, setDeletingKey] = useState('')
 
   const resetDoctorForm = () => {
     if (doctorForm.previewUrl) URL.revokeObjectURL(doctorForm.previewUrl)
@@ -370,6 +384,33 @@ const AdminDoctorsDirectory = () => {
       toast.error(error?.message || 'Failed to add doctor to directory')
     } finally {
       setSavingDoctor(false)
+    }
+  }
+
+  const handleDeleteEntry = async (item) => {
+    const confirmed = await confirmDialog({
+      title: 'Delete profile',
+      message: `Are you sure you want to delete ${item.name}? This action cannot be undone.`,
+      confirmText: 'Delete',
+      danger: true,
+    })
+    if (!confirmed) return
+
+    try {
+      setDeletingKey(item.key)
+      if (item.sourceType === 'directory') {
+        await deleteDirectoryDoctor(item.id)
+      } else if (item.sourceType === 'consultant') {
+        await deleteDoctor(item.id)
+      } else {
+        await deleteUser(item.id)
+      }
+      setEntries((prev) => prev.filter((e) => e.key !== item.key))
+      toast.success(`${item.name} deleted successfully`)
+    } catch (error) {
+      toast.error(error?.message || 'Failed to delete profile')
+    } finally {
+      setDeletingKey('')
     }
   }
 
@@ -827,10 +868,12 @@ const AdminDoctorsDirectory = () => {
             onChange={(val) => setSpecialtyFilter(val || 'all')}
             options={[
               { value: 'all', label: `All Specialities (${doctorEntries.length})` },
-              ...specialtyStats.map((spec) => ({
-                value: spec.name,
-                label: `${spec.name} (${spec.count})`,
-              })),
+              ...specialtyStats
+                .filter((spec) => !EXCLUDED_FILTER_SPECIALTIES.has(spec.name.trim().toLowerCase()))
+                .map((spec) => ({
+                  value: spec.name,
+                  label: `${spec.name} (${spec.count})`,
+                })),
             ]}
             placeholder={`All Specialities (${doctorEntries.length})`}
             searchPlaceholder="Search speciality..."
@@ -1041,19 +1084,30 @@ const AdminDoctorsDirectory = () => {
                     <IoDownloadOutline className="h-4 w-4" />
                     Excel
                   </button>
+                  {item.sourceType !== 'directory' && (
+                    <button
+                      type="button"
+                      onClick={() =>
+                        navigate(
+                          item.sourceType === 'consultant'
+                            ? `/admin/doctors/edit/${item.id}`
+                            : `/admin/users/edit/${item.id}`
+                        )
+                      }
+                      className="inline-flex items-center gap-1 rounded-lg border border-slate-200 px-3 py-2 text-xs font-semibold text-slate-700 transition hover:bg-slate-50"
+                    >
+                      <IoCreateOutline className="h-4 w-4" />
+                      Edit
+                    </button>
+                  )}
                   <button
                     type="button"
-                    onClick={() =>
-                      navigate(
-                        item.sourceType === 'consultant'
-                          ? `/admin/doctors/edit/${item.id}`
-                          : `/admin/users/edit/${item.id}`
-                      )
-                    }
-                    className="inline-flex items-center gap-1 rounded-lg border border-slate-200 px-3 py-2 text-xs font-semibold text-slate-700 transition hover:bg-slate-50"
+                    disabled={deletingKey === item.key}
+                    onClick={() => handleDeleteEntry(item)}
+                    className="inline-flex items-center gap-1 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-xs font-semibold text-red-600 transition hover:bg-red-100 disabled:opacity-50"
                   >
-                    <IoCreateOutline className="h-4 w-4" />
-                    Edit
+                    <IoTrashOutline className="h-4 w-4" />
+                    {deletingKey === item.key ? 'Deleting...' : 'Delete'}
                   </button>
                 </div>
               </div>

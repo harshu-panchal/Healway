@@ -20,7 +20,7 @@ const DoctorCard = ({ doctor, className = '' }) => {
     : ''
   const opdCharge = Number(doctor.fees?.inPerson?.final ?? doctor.consultationFee) || 0
   const canRefer = canBookDoctor(doctor)
-  const canViewProfile = canViewFullDoctorProfile(doctor)
+  const canViewProfile = canViewFullDoctorProfile(doctor) && canRefer
 
   return (
     <Card className={`flex flex-col p-4 transition hover:shadow-md ${className}`}>
@@ -52,8 +52,8 @@ const DoctorCard = ({ doctor, className = '' }) => {
           {doctor.experienceYears ? <span className="block text-xs text-slate-500">{doctor.experienceYears} yrs experience</span> : null}
         </span>
       </button>
-      {place && <p className="mt-3 flex items-start gap-1 text-xs text-slate-500"><IoLocationOutline className="mt-0.5 shrink-0" /> <span className="line-clamp-2">{place}</span></p>}
-      {opdCharge > 0 && (
+      {canRefer && place && <p className="mt-3 flex items-start gap-1 text-xs text-slate-500"><IoLocationOutline className="mt-0.5 shrink-0" /> <span className="line-clamp-2">{place}</span></p>}
+      {canRefer && opdCharge > 0 && (
         <p className="mt-2 inline-flex w-fit items-center rounded-full bg-slate-100 px-2.5 py-1 text-xs font-semibold text-slate-700">
           OPD Charges: ₹{opdCharge}
         </p>

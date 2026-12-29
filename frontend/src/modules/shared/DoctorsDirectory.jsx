@@ -58,23 +58,29 @@ const DoctorsDirectory = ({ backTo }) => {
 
   const [doctors, setDoctors] = useState([])
   const [directorySpecializations, setDirectorySpecializations] = useState([])
+  const [locationStates, setLocationStates] = useState([])
+  const [locationCities, setLocationCities] = useState([])
   const [loading, setLoading] = useState(true)
   const [search, setSearch] = useState('')
   const [selectedSpecialty, setSelectedSpecialty] = useState('all')
-  const [selectedDirectorySpec, setSelectedDirectorySpec] = useState('all')
   const [selectedState, setSelectedState] = useState('all')
   const [selectedCity, setSelectedCity] = useState('all')
 
   const fetchDirectory = useCallback(async () => {
     try {
       setLoading(true)
-      const [dirRes, specRes] = await Promise.allSettled([
+      const [dirRes, specRes, statesRes] = await Promise.allSettled([
         directoryApiClient.get('/public/doctors-directory'),
         directoryApiClient.get('/public/doctors-directory/specializations'),
+        directoryApiClient.get('/location/state'),
       ])
 
       if (specRes.status === 'fulfilled' && specRes.value?.success && Array.isArray(specRes.value?.data)) {
         setDirectorySpecializations(specRes.value.data)
+      }
+
+      if (statesRes.status === 'fulfilled' && statesRes.value?.success && Array.isArray(statesRes.value?.data)) {
+        setLocationStates(statesRes.value.data)
       }
 
       if (dirRes.status === 'fulfilled' && dirRes.value?.success && Array.isArray(dirRes.value?.data?.items)) {
@@ -97,38 +103,63 @@ const DoctorsDirectory = ({ backTo }) => {
     fetchDirectory()
   }, [fetchDirectory])
 
-  const directorySpecSet = useMemo(() => {
-    const set = new Set()
-    directorySpecializations.forEach((s) => {
-      const clean = String(s?.name || '').trim().toLowerCase()
-      if (clean) set.add(clean)
-    })
-    return set
-  }, [directorySpecializations])
+  useEffect(() => {
+    let active = true
+    const endpoint = (() => {
+      if (selectedState === 'all') return '/location/cities'
+      const matched = locationStates.find(
+        (s) => String(s?.name || '').trim().toLowerCase() === selectedState.trim().toLowerCase()
+      )
+      return matched?._id ? `/location/city/${matched._id}` : null
+    })()
 
-  const specializations = useMemo(() => {
-    const unique = new Set()
-    doctors.forEach((doc) => {
-      if (doc.specialization) {
-        const clean = String(doc.specialization).trim().toUpperCase()
-        if (!directorySpecSet.has(clean.toLowerCase())) {
-          unique.add(clean)
+    if (!endpoint) {
+      setLocationCities([])
+      return
+    }
+
+    directoryApiClient
+      .get(endpoint)
+      .then((res) => {
+        if (!active) return
+        if (res?.success && Array.isArray(res?.data)) {
+          setLocationCities(res.data)
+        } else {
+          setLocationCities([])
         }
-      }
-    })
-    return Array.from(unique)
-  }, [doctors, directorySpecSet])
+      })
+      .catch(() => {
+        if (active) setLocationCities([])
+      })
+    return () => {
+      active = false
+    }
+  }, [selectedState, locationStates])
 
-  const directorySpecOptions = useMemo(
-    () =>
-      directorySpecializations
-        .map((s) => String(s?.name || '').trim())
-        .filter(Boolean),
-    [directorySpecializations]
-  )
+  const categories = useMemo(() => {
+    const map = new Map()
+    const addCategory = (raw) => {
+      const clean = String(raw || '').trim()
+      if (!clean) return
+      const key = clean.toUpperCase()
+      if (!map.has(key)) map.set(key, key)
+    }
+
+    directorySpecializations.forEach((s) => addCategory(s?.name))
+    doctors.forEach((doc) => addCategory(doc?.specialization))
+
+    return Array.from(map.values())
+  }, [doctors, directorySpecializations])
 
   const states = useMemo(() => {
     const map = new Map()
+    locationStates.forEach((s) => {
+      const state = String(s?.name || '').trim()
+      if (state) {
+        const key = state.toLowerCase()
+        if (!map.has(key)) map.set(key, state)
+      }
+    })
     doctors.forEach((doc) => {
       const state = String(doc.state || '').trim()
       if (state) {
@@ -137,11 +168,18 @@ const DoctorsDirectory = ({ backTo }) => {
       }
     })
     return Array.from(map.values()).sort((a, b) => a.localeCompare(b))
-  }, [doctors])
+  }, [doctors, locationStates])
 
   const cities = useMemo(() => {
     const map = new Map()
     const stateTerm = selectedState === 'all' ? '' : selectedState.toLowerCase()
+    locationCities.forEach((c) => {
+      const city = String(c?.name || '').trim()
+      if (city) {
+        const key = city.toLowerCase()
+        if (!map.has(key)) map.set(key, city)
+      }
+    })
     doctors.forEach((doc) => {
       if (stateTerm) {
         const docState = String(doc.state || '').trim().toLowerCase()
@@ -157,23 +195,18 @@ const DoctorsDirectory = ({ backTo }) => {
       }
     })
     return Array.from(map.values()).sort((a, b) => a.localeCompare(b))
-  }, [doctors, selectedState])
+  }, [doctors, selectedState, locationCities])
 
   const filteredDoctors = useMemo(() => {
     const term = search.trim().toLowerCase()
     const stateTerm = selectedState === 'all' ? '' : selectedState.toLowerCase()
     const cityTerm = selectedCity === 'all' ? '' : selectedCity.toLowerCase()
-    const dirSpecTerm = selectedDirectorySpec === 'all' ? '' : selectedDirectorySpec.toLowerCase()
     return doctors.filter((doc) => {
       const matchesSpec =
         selectedSpecialty === 'all' ||
-        String(doc.specialization || '').toUpperCase() === selectedSpecialty
+        String(doc.specialization || '').trim().toUpperCase() === selectedSpecialty
 
       if (!matchesSpec) return false
-
-      if (dirSpecTerm && String(doc.specialization || '').trim().toLowerCase() !== dirSpecTerm) {
-        return false
-      }
 
       if (stateTerm) {
         const docState = String(doc.state || '').trim().toLowerCase()
@@ -197,12 +230,12 @@ const DoctorsDirectory = ({ backTo }) => {
         .filter(Boolean)
         .some((val) => String(val).toLowerCase().includes(term))
     })
-  }, [doctors, search, selectedSpecialty, selectedDirectorySpec, selectedState, selectedCity])
+  }, [doctors, search, selectedSpecialty, selectedState, selectedCity])
 
   const paged = usePagination(
     filteredDoctors,
     ITEMS_PER_PAGE,
-    `${selectedSpecialty}|${selectedDirectorySpec}|${selectedState}|${selectedCity}|${search}`
+    `${selectedSpecialty}|${selectedState}|${selectedCity}|${search}`
   )
 
   return (
@@ -283,20 +316,17 @@ const DoctorsDirectory = ({ backTo }) => {
               </select>
             </div>
           )}
-          {directorySpecOptions.length > 0 && (
+          {categories.length > 0 && (
             <div className="relative w-full sm:w-56 shrink-0">
               <TbStethoscope className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-secondary" />
               <select
-                value={selectedDirectorySpec}
-                onChange={(e) => {
-                  setSelectedDirectorySpec(e.target.value)
-                  setSelectedSpecialty('all')
-                }}
+                value={selectedSpecialty}
+                onChange={(e) => setSelectedSpecialty(e.target.value)}
                 aria-label="Filter by directory specialization"
                 className="w-full appearance-none rounded-2xl border border-slate-200 bg-white py-3 pl-10 pr-8 text-sm font-medium text-slate-700 shadow-sm outline-none transition focus:border-primary focus:ring-2 focus:ring-primary/20"
               >
-                <option value="all">Directory Specialization ({directorySpecOptions.length})</option>
-                {directorySpecOptions.map((spec) => (
+                <option value="all">Directory Specialization ({categories.length})</option>
+                {categories.map((spec) => (
                   <option key={spec} value={spec}>
                     {spec}
                   </option>
@@ -306,7 +336,7 @@ const DoctorsDirectory = ({ backTo }) => {
           )}
         </div>
 
-        {(specializations.length > 1) && (
+        {(categories.length > 1) && (
           <div className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 sm:mx-0 sm:flex-wrap sm:px-0 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
             <button
               type="button"
@@ -319,14 +349,11 @@ const DoctorsDirectory = ({ backTo }) => {
             >
               All Specializations ({doctors.length})
             </button>
-            {specializations.map((spec) => (
+            {categories.map((spec) => (
               <button
                 key={spec}
                 type="button"
-                onClick={() => {
-                  setSelectedSpecialty(spec)
-                  setSelectedDirectorySpec('all')
-                }}
+                onClick={() => setSelectedSpecialty(spec)}
                 className={`shrink-0 whitespace-nowrap rounded-full border px-3.5 py-1.5 text-xs font-semibold transition ${
                   selectedSpecialty === spec
                     ? 'border-primary bg-primary text-white shadow-sm'

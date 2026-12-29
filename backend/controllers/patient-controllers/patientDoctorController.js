@@ -137,7 +137,7 @@ exports.getDoctors = asyncHandler(async (req, res) => {
     }).select('_id').lean();
     andConditions.push(buildSpecialtyMatchFilter(trimmedSpecialty, { specialtyId: matchedSpecialty?._id || null }));
     if (page === 1 && matchedSpecialty) {
-      Specialty.updateOne(
+      await Specialty.updateOne(
         { _id: matchedSpecialty._id },
         { $inc: { searchCount: 1 } }
       ).catch(() => {});
@@ -426,7 +426,7 @@ exports.getDoctorById = asyncHandler(async (req, res) => {
 // GET /api/patients/specialties
 exports.getSpecialties = asyncHandler(async (req, res) => {
   const specialties = await Specialty.find({ isActive: true })
-    .select('name description icon symptoms doctorCount sortOrder')
+    .select('name description icon symptoms doctorCount sortOrder searchCount')
     .sort({ sortOrder: 1, name: 1 })
     .lean();
 
@@ -440,7 +440,8 @@ exports.getSpecialties = asyncHandler(async (req, res) => {
 
     return {
       ...specialty,
-      doctorCount: count
+      doctorCount: count,
+      searchCount: specialty.searchCount || 0,
     };
   }));
 

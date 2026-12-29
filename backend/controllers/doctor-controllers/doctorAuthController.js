@@ -786,9 +786,15 @@ exports.getDoctorProfile = asyncHandler(async (req, res) => {
   data.referralCount = await getReferralCount(doctor._id);
 
   // Shown to the doctor beside the follower count, as referring doctors see it
-  if (data?.specialization) {
-    const escaped = data.specialization.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-    const specialty = await Specialty.findOne({ name: new RegExp(`^${escaped}$`, 'i') }).select('searchCount').lean();
+  if (data?.specialtyId || data?.specialization) {
+    let specialty = null;
+    if (data.specialtyId) {
+      specialty = await Specialty.findById(data.specialtyId).select('searchCount').lean();
+    }
+    if (!specialty && data?.specialization) {
+      const escaped = data.specialization.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+      specialty = await Specialty.findOne({ name: new RegExp(`^${escaped}$`, 'i') }).select('searchCount').lean();
+    }
     data.specializationSearchCount = specialty?.searchCount || 0;
   }
 

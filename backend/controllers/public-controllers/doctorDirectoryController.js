@@ -4,7 +4,7 @@ const Doctor = require('../../models/Doctor');
 const GeneralPractitioner = require('../../models/GeneralPractitioner');
 const DirectorySpecialization = require('../../models/DirectorySpecialization');
 const { APPROVAL_STATUS, PROVIDER_TYPES } = require('../../utils/constants');
-const { uploadImage } = require('../../services/fileUploadService');
+const { uploadImage, deleteFile } = require('../../services/fileUploadService');
 
 const formatClinicAddress = (clinicDetails) => {
   const addr = clinicDetails?.address;
@@ -188,5 +188,32 @@ exports.getDirectorySpecializations = asyncHandler(async (req, res) => {
   return res.status(200).json({
     success: true,
     data: items,
+  });
+});
+
+// DELETE /api/public/doctors-directory/:id
+exports.deleteDirectoryDoctor = asyncHandler(async (req, res) => {
+  const entry = await DoctorDirectory.findById(req.params.id);
+
+  if (!entry) {
+    return res.status(404).json({
+      success: false,
+      message: 'Directory doctor not found.',
+    });
+  }
+
+  if (entry.profileImage) {
+    try {
+      await deleteFile(entry.profileImage);
+    } catch (error) {
+      console.error('Failed to delete directory doctor image:', error);
+    }
+  }
+
+  await entry.deleteOne();
+
+  return res.status(200).json({
+    success: true,
+    message: 'Directory doctor deleted successfully.',
   });
 });

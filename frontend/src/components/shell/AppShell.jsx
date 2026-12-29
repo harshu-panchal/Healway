@@ -156,7 +156,7 @@ const AppShell = ({ role, children, bare = false }) => {
           </nav>
 
           <div className="ml-auto flex items-center gap-2 sm:gap-3">
-            <RoleSwitcher currentRole={role} className="hidden md:flex" />
+            <RoleSwitcher currentRole={role} />
             <NotificationBell />
             <div className="relative" ref={menuRef}>
               <button
