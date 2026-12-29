@@ -26,6 +26,7 @@ const sidebarNavItems = [
   { id: 'supporting-partners', label: 'Supporting Partners', to: '/admin/supporting-partners', Icon: IoBriefcaseOutline },
   { id: 'referrals', label: 'Referrals', to: '/admin/referrals', Icon: IoDocumentTextOutline },
   { id: 'specialization', label: 'Specialization', to: '/admin/specialization', Icon: IoPeopleOutline },
+  { id: 'directory-specialization', label: 'Directory Specialization', to: '/admin/directory-specialization', Icon: IoDocumentTextOutline },
   { id: 'locations', label: 'Location Management', to: '/admin/locations', Icon: IoLocationOutline },
   { id: 'service', label: 'Services', to: '/admin/services', Icon: IoMegaphoneOutline },
   { id: 'announcements', label: 'Announcements', to: '/admin/announcements', Icon: IoMegaphoneOutline },

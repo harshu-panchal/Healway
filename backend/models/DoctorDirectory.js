@@ -7,6 +7,7 @@ const doctorDirectorySchema = new mongoose.Schema(
     clinicName: { type: String, trim: true, default: '' },
     address: { type: String, required: true, trim: true },
     phone: { type: String, required: true, trim: true },
+    profileImage: { type: String, trim: true, default: '' },
     isVerified: { type: Boolean, default: true },
     isSample: { type: Boolean, default: false },
   },

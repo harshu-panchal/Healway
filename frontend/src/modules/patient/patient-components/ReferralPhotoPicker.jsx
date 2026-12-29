@@ -1,7 +1,7 @@
 import { useRef } from 'react'
 import { IoCameraOutline, IoCloseOutline, IoImagesOutline } from 'react-icons/io5'
 import { getFileUrl } from '../../../utils/apiClient'
-import { pickImagesFromFlutter } from '../../../utils/flutterBridge'
+import { isFlutterWebView, pickImagesFromFlutter } from '../../../utils/flutterBridge'
 
 const MAX_PHOTOS = 5
 const MAX_FILE_SIZE = 5 * 1024 * 1024 // 5MB
@@ -56,30 +56,40 @@ const ReferralPhotoPicker = ({
     }
   }
 
-  const handleCameraClick = async () => {
+  const handleCameraClick = () => {
     if (remaining <= 0) {
       onError?.(`You can attach up to ${MAX_PHOTOS} photos.`)
       return
     }
-    const flutterFiles = await pickImagesFromFlutter('camera')
-    if (flutterFiles !== null) {
-      handleIncomingFiles(flutterFiles)
+    if (!isFlutterWebView()) {
+      cameraInputRef.current?.click()
       return
     }
-    cameraInputRef.current?.click()
+    pickImagesFromFlutter('camera').then((flutterFiles) => {
+      if (flutterFiles !== null) {
+        handleIncomingFiles(flutterFiles)
+      } else {
+        cameraInputRef.current?.click()
+      }
+    })
   }
 
-  const handleGalleryClick = async () => {
+  const handleGalleryClick = () => {
     if (remaining <= 0) {
       onError?.(`You can attach up to ${MAX_PHOTOS} photos.`)
       return
     }
-    const flutterFiles = await pickImagesFromFlutter('gallery')
-    if (flutterFiles !== null) {
-      handleIncomingFiles(flutterFiles)
+    if (!isFlutterWebView()) {
+      galleryInputRef.current?.click()
       return
     }
-    galleryInputRef.current?.click()
+    pickImagesFromFlutter('gallery').then((flutterFiles) => {
+      if (flutterFiles !== null) {
+        handleIncomingFiles(flutterFiles)
+      } else {
+        galleryInputRef.current?.click()
+      }
+    })
   }
 
   return (
@@ -97,7 +107,7 @@ const ReferralPhotoPicker = ({
         type="file"
         accept="image/*"
         capture="environment"
-        className="hidden"
+        className="sr-only"
         onChange={(e) => {
           handleIncomingFiles(e.target.files)
           e.target.value = ''
@@ -108,7 +118,7 @@ const ReferralPhotoPicker = ({
         type="file"
         accept="image/*"
         multiple
-        className="hidden"
+        className="sr-only"
         onChange={(e) => {
           handleIncomingFiles(e.target.files)
           e.target.value = ''

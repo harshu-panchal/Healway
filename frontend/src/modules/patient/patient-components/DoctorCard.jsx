@@ -14,8 +14,10 @@ const DoctorCard = ({ doctor, className = '' }) => {
   const displayTitle = isCentre
     ? (clinicName || (doctorName ? `Dr. ${doctorName}` : 'Diagnostic Centre'))
     : `Dr. ${doctorName}`
-  const city = doctor.clinicDetails?.address?.city
-  const place = [clinicName, city].filter(Boolean).join(', ')
+  const addr = doctor.clinicDetails?.address
+  const place = addr
+    ? [addr.line1, addr.line2, addr.city, addr.state, addr.postalCode].filter(Boolean).join(', ')
+    : ''
   const opdCharge = Number(doctor.fees?.inPerson?.final ?? doctor.consultationFee) || 0
   const canRefer = canBookDoctor(doctor)
   const canViewProfile = canViewFullDoctorProfile(doctor)
@@ -50,7 +52,7 @@ const DoctorCard = ({ doctor, className = '' }) => {
           {doctor.experienceYears ? <span className="block text-xs text-slate-500">{doctor.experienceYears} yrs experience</span> : null}
         </span>
       </button>
-      {place && <p className="mt-3 flex items-center gap-1 text-xs text-slate-500"><IoLocationOutline className="shrink-0" /> <span className="truncate">{place}</span></p>}
+      {place && <p className="mt-3 flex items-start gap-1 text-xs text-slate-500"><IoLocationOutline className="mt-0.5 shrink-0" /> <span className="line-clamp-2">{place}</span></p>}
       {opdCharge > 0 && (
         <p className="mt-2 inline-flex w-fit items-center rounded-full bg-slate-100 px-2.5 py-1 text-xs font-semibold text-slate-700">
           OPD Charges: ₹{opdCharge}

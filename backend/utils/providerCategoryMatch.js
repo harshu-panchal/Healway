@@ -18,8 +18,8 @@ const CATEGORY_ALIASES = [
       PROVIDER_TYPES.XRAY_CENTRE,
       PROVIDER_TYPES.MRI_CENTRE,
     ],
-    namePattern: /^(radiology|sonography|x-?ray|mri)\s*cent(re|er)s?$/i,
-    specializationRegex: /^(radiology|sonography|x-?ray|mri)\s*cent(re|er)s?$/i,
+    namePattern: /^(radiologist|radiology|sonography|x-?ray|mri)(\s*cent(re|er))?s?$/i,
+    specializationRegex: /^(radiologist|radiology|sonography|x-?ray|mri)(\s*cent(re|er))?s?$/i,
   },
   {
     primaryProviderType: PROVIDER_TYPES.OTHER_SPECIALIST,

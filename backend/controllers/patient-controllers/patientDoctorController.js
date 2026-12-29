@@ -130,11 +130,15 @@ exports.getDoctors = asyncHandler(async (req, res) => {
   }
 
   if (trimmedSpecialty) {
-    andConditions.push(buildSpecialtyMatchFilter(trimmedSpecialty));
-    if (page === 1) {
-      const escaped = trimmedSpecialty.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    const escaped = trimmedSpecialty.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    const matchedSpecialty = await Specialty.findOne({
+      name: new RegExp(`^${escaped}$`, 'i'),
+      isActive: true,
+    }).select('_id').lean();
+    andConditions.push(buildSpecialtyMatchFilter(trimmedSpecialty, { specialtyId: matchedSpecialty?._id || null }));
+    if (page === 1 && matchedSpecialty) {
       Specialty.updateOne(
-        { name: new RegExp(`^${escaped}$`, 'i'), isActive: true },
+        { _id: matchedSpecialty._id },
         { $inc: { searchCount: 1 } }
       ).catch(() => {});
     }

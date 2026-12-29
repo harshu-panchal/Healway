@@ -181,6 +181,7 @@ app.use(
 );
 
 app.use("/api/admin/specialties", require("./routes/admin-routes/specialty.routes"));
+app.use("/api/admin/directory-specializations", require("./routes/admin-routes/directorySpecialization.routes"));
 app.use("/api/admin/services", require("./routes/admin-routes/service.routes"));
 app.use("/api/admin/upload", require("./routes/admin-routes/upload.routes"));
 

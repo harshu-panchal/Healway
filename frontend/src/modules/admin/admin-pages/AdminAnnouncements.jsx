@@ -302,9 +302,10 @@ const AdminAnnouncements = () => {
                   <td className="px-6 py-4">
                     <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider ${ann.targetType === 'doctors' ? 'bg-blue-50 text-blue-600' :
                       ann.targetType === 'patients' ? 'bg-pink-50 text-pink-600' :
-                        'bg-slate-50 text-slate-600'
+                        ann.targetType === 'supporting_partners' ? 'bg-emerald-50 text-emerald-700' :
+                          'bg-slate-50 text-slate-600'
                       }`}>
-                      {ann.targetType.replace('_', ' ')}
+                      {ann.targetType === 'supporting_partners' ? 'Supporting Partners' : ann.targetType.replace('_', ' ')}
                     </span>
                   </td>
                   <td className="px-6 py-4">
@@ -470,6 +471,7 @@ const AdminAnnouncements = () => {
                     <option value="both">Both (All Users)</option>
                     <option value="doctors">Consultant Doctors Only</option>
                     <option value="patients">Referring Doctors Only</option>
+                    <option value="supporting_partners">Supporting Partners Only</option>
                   </select>
                 </div>
                 <div>

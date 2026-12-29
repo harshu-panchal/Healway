@@ -156,7 +156,15 @@ const PatientProviderDetails = () => {
                     </a>
                   )}
                   {isConsultant && (
-                    <div className="flex items-center justify-between gap-3 rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-sm">
+                    <div className="flex flex-col gap-2.5 rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-sm">
+                      {Number(opdFee) > 0 && (
+                        <div>
+                          <span className="block text-[11px] font-semibold uppercase tracking-wide text-slate-500">
+                            OPD Charges
+                          </span>
+                          <span className="block font-bold text-slate-900">₹{opdFee}</span>
+                        </div>
+                      )}
                       <div>
                         <span className="block text-[11px] font-semibold uppercase tracking-wide text-slate-500">
                           Follow-up Consultation Charges
@@ -165,14 +173,6 @@ const PatientProviderDetails = () => {
                           {Number(followUpFee) > 0 ? `₹${followUpFee}` : 'Not specified'}
                         </span>
                       </div>
-                      {Number(opdFee) > 0 && (
-                        <div className="text-right">
-                          <span className="block text-[11px] font-semibold uppercase tracking-wide text-slate-500">
-                            OPD Charges
-                          </span>
-                          <span className="block font-bold text-slate-900">₹{opdFee}</span>
-                        </div>
-                      )}
                     </div>
                   )}
                 </div>

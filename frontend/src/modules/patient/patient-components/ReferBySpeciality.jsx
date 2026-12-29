@@ -102,7 +102,7 @@ const ReferBySpeciality = ({ paginated = false, selected: controlledSelected, on
   useEffect(() => {
     let active = true
     const key = `${selected}|${page}`
-    getDiscoveryDoctors({ providerType: 'consultant_doctor', ...(selected && { specialty: selected }), page, limit })
+    getDiscoveryDoctors({ ...(selected && { specialty: selected }), page, limit })
       .then((data) => {
         if (!active) return
         const total = data.pagination?.total || 0

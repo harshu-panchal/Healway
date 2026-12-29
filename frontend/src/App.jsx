@@ -75,6 +75,7 @@ const AdminBranding = lazy(() => import('./modules/admin/admin-pages/AdminBrandi
 const AdminSubscriptions = lazy(() => import('./modules/admin/admin-pages/AdminSubscriptions'))
 const DoctorSubscription = lazy(() => import('./modules/doctor/doctor-pages/DoctorSubscription'))
 const AdminSpecialization = lazy(() => import('./modules/admin/admin-pages/AdminSpecialization'))
+const AdminDirectorySpecialization = lazy(() => import('./modules/admin/admin-pages/AdminDirectorySpecialization'))
 const AdminLocationManagement = lazy(() => import('./modules/admin/admin-pages/AdminLocationManagement'))
 const AdminServices = lazy(() => import('./modules/admin/admin-pages/AdminServices.jsx'))
 const AdminForgotPassword = lazy(() => import('./modules/admin/admin-pages/AdminForgotPassword'))
@@ -237,6 +238,9 @@ function AdminRoutes() {
           } />
           <Route path="/specialization" element={
             <Suspense fallback={<PageLoader />}><ProtectedRoute module="admin"><AdminSpecialization /></ProtectedRoute></Suspense>
+          } />
+          <Route path="/directory-specialization" element={
+            <Suspense fallback={<PageLoader />}><ProtectedRoute module="admin"><AdminDirectorySpecialization /></ProtectedRoute></Suspense>
           } />
           <Route path="/locations" element={
             <Suspense fallback={<PageLoader />}><ProtectedRoute module="admin"><AdminLocationManagement /></ProtectedRoute></Suspense>

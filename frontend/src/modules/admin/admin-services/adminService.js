@@ -848,6 +848,62 @@ export default {
       throw error
     }
   },
+  getDirectorySpecializations: async () => {
+    try {
+      const response = await apiClient.get('/admin/directory-specializations')
+      return response
+    } catch (error) {
+      console.error('Error fetching directory specializations:', error)
+      throw error
+    }
+  },
+  createDirectorySpecialization: async (payload) => {
+    try {
+      const response = await apiClient.post('/admin/directory-specializations', payload)
+      return response
+    } catch (error) {
+      console.error('Error creating directory specialization:', error)
+      throw error
+    }
+  },
+  updateDirectorySpecialization: async (id, payload) => {
+    try {
+      const response = await apiClient.put(`/admin/directory-specializations/${id}`, payload)
+      return response
+    } catch (error) {
+      console.error('Error updating directory specialization:', error)
+      throw error
+    }
+  },
+  deleteDirectorySpecialization: async (id) => {
+    try {
+      const response = await apiClient.delete(`/admin/directory-specializations/${id}`)
+      return response
+    } catch (error) {
+      console.error('Error deleting directory specialization:', error)
+      throw error
+    }
+  },
+  getPublicDirectoryDoctors: async () => {
+    try {
+      const response = await apiClient.get('/public/doctors-directory')
+      return response
+    } catch (error) {
+      console.error('Error fetching public directory doctors:', error)
+      throw error
+    }
+  },
+  addDirectoryDoctor: async (formData) => {
+    try {
+      const response = await apiClient.post('/public/doctors-directory', formData, {
+        headers: { 'Content-Type': 'multipart/form-data' }
+      })
+      return response
+    } catch (error) {
+      console.error('Error adding directory doctor:', error)
+      throw error
+    }
+  },
   getSpecialtyStats: async () => {
     try {
       const response = await apiClient.get('/admin/specialties/stats')

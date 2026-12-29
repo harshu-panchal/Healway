@@ -152,6 +152,7 @@ exports.createUser = asyncHandler(async (req, res) => {
     registeringAs,
     degree,
     profession,
+    referenceName,
   } = req.body;
 
   const resolvedName = parseName({ name, firstName, lastName });
@@ -199,6 +200,7 @@ exports.createUser = asyncHandler(async (req, res) => {
     registeringAs: registeringAs || undefined,
     degree,
     profession,
+    referenceName: referenceName ? String(referenceName).trim() : undefined,
   });
 
   return res.status(201).json({
@@ -226,6 +228,7 @@ exports.updateUser = asyncHandler(async (req, res) => {
     registeringAs,
     degree,
     profession,
+    referenceName,
   } = req.body;
 
   const user = await Patient.findById(id);
@@ -275,6 +278,7 @@ exports.updateUser = asyncHandler(async (req, res) => {
   if (registeringAs) user.registeringAs = registeringAs;
   if (degree !== undefined) user.degree = degree;
   if (profession !== undefined) user.profession = profession;
+  if (referenceName !== undefined) user.referenceName = referenceName ? String(referenceName).trim() : '';
 
   await user.save();
 

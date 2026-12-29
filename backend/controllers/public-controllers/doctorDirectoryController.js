@@ -2,7 +2,9 @@ const asyncHandler = require('../../middleware/asyncHandler');
 const DoctorDirectory = require('../../models/DoctorDirectory');
 const Doctor = require('../../models/Doctor');
 const GeneralPractitioner = require('../../models/GeneralPractitioner');
+const DirectorySpecialization = require('../../models/DirectorySpecialization');
 const { APPROVAL_STATUS, PROVIDER_TYPES } = require('../../utils/constants');
+const { uploadImage } = require('../../services/fileUploadService');
 
 const formatClinicAddress = (clinicDetails) => {
   const addr = clinicDetails?.address;
@@ -67,6 +69,7 @@ exports.getDirectoryDoctors = asyncHandler(async (req, res) => {
       specialization: String(doc.specialization || getProviderCategoryLabel(doc.providerType)).toUpperCase(),
       clinicName: isCentre ? '' : clinicName,
       city: String(doc.clinicDetails?.address?.city || '').trim(),
+      state: String(doc.clinicDetails?.address?.state || '').trim(),
       address: formatClinicAddress(doc.clinicDetails) || 'Address not available',
       phone: doc.phone || '',
       profileImage: doc.profileImage || '',
@@ -89,6 +92,7 @@ exports.getDirectoryDoctors = asyncHandler(async (req, res) => {
       specialization: String(gp.profession || gp.degree || 'GENERAL PRACTITIONER').toUpperCase(),
       clinicName: gp.degree && gp.profession ? String(gp.degree).trim() : '',
       city: String(gp.address?.city || '').trim(),
+      state: String(gp.address?.state || '').trim(),
       address: formatClinicAddress({ address: gp.address }) || 'Address not available',
       phone: gp.phone || '',
       profileImage: gp.profileImage || '',
@@ -106,6 +110,7 @@ exports.getDirectoryDoctors = asyncHandler(async (req, res) => {
     clinicName: entry.clinicName || '',
     address: entry.address,
     phone: entry.phone,
+    profileImage: entry.profileImage || '',
     isVerified: entry.isVerified !== false,
     source: 'directory',
   }));
@@ -146,6 +151,12 @@ exports.addDirectoryDoctor = asyncHandler(async (req, res) => {
     });
   }
 
+  let profileImage = '';
+  if (req.file) {
+    const uploaded = await uploadImage(req.file, 'healway/directory-doctors', 'dir_doc');
+    profileImage = uploaded.url || '';
+  }
+
   const cleanName = String(name).trim();
   const formattedName = cleanName.toLowerCase().startsWith('dr.') ? cleanName : `Dr. ${cleanName}`;
 
@@ -155,6 +166,7 @@ exports.addDirectoryDoctor = asyncHandler(async (req, res) => {
     clinicName: String(clinicName || '').trim(),
     address: String(address).trim(),
     phone: String(phone).trim(),
+    profileImage,
     isVerified: true,
     isSample: false,
   });
@@ -163,5 +175,18 @@ exports.addDirectoryDoctor = asyncHandler(async (req, res) => {
     success: true,
     message: 'Doctor added to directory successfully.',
     data: created,
+  });
+});
+
+// GET /api/public/doctors-directory/specializations
+exports.getDirectorySpecializations = asyncHandler(async (req, res) => {
+  const items = await DirectorySpecialization.find({ isActive: true })
+    .select('name category description symptoms')
+    .sort({ name: 1 })
+    .lean();
+
+  return res.status(200).json({
+    success: true,
+    data: items,
   });
 });

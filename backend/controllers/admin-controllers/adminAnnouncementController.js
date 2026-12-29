@@ -23,6 +23,32 @@ const collectUserTokens = (users = []) => {
   return [...new Set(allTokens.filter(Boolean))];
 };
 
+const SUPPORTING_PARTNER_FILTER = {
+  isActive: { $ne: false },
+  registeringAs: { $exists: true, $nin: ['doctor', null] },
+};
+
+const emitAnnouncementToTargets = async (io, announcement, payload) => {
+  const normalizedTargetType = announcement.targetType || 'all';
+  if (normalizedTargetType === 'doctors') {
+    io.to('doctors').emit('announcement:new', payload);
+  } else if (normalizedTargetType === 'patients') {
+    io.to('patients').emit('announcement:new', payload);
+  } else if (normalizedTargetType === 'supporting_partners') {
+    const partners = await Patient.find(SUPPORTING_PARTNER_FILTER).select('_id').lean();
+    partners.forEach((partner) => {
+      io.to(`patient-${partner._id.toString()}`).emit('announcement:new', payload);
+    });
+  } else if (normalizedTargetType === 'specific_patients' && Array.isArray(announcement.targetPatients)) {
+    announcement.targetPatients.forEach((patientId) => {
+      io.to(`patient-${patientId.toString()}`).emit('announcement:new', payload);
+    });
+  } else {
+    io.to('doctors').emit('announcement:new', payload);
+    io.to('patients').emit('announcement:new', payload);
+  }
+};
+
 const sendAnnouncementPushNotifications = async (announcement) => {
   try {
     const normalizedTargetType = announcement.targetType || 'all';
@@ -34,6 +60,9 @@ const sendAnnouncementPushNotifications = async (announcement) => {
     } else if (normalizedTargetType === 'patients') {
       const patients = await Patient.find({ isActive: { $ne: false } }).select('fcmTokens fcmTokenMobile');
       tokens = collectUserTokens(patients);
+    } else if (normalizedTargetType === 'supporting_partners') {
+      const partners = await Patient.find(SUPPORTING_PARTNER_FILTER).select('fcmTokens fcmTokenMobile');
+      tokens = collectUserTokens(partners);
     } else if (normalizedTargetType === 'my_patients' && announcement.senderId) {
       const Referral = require('../../models/Referral');
       const referrals = await Referral.find({ providerId: announcement.senderId }).select('referrerId');
@@ -83,6 +112,9 @@ const createAnnouncementInAppNotifications = async (announcement) => {
     } else if (normalizedTargetType === 'patients') {
       const patients = await Patient.find({ isActive: { $ne: false } }).select('_id');
       userIds = patients.map(p => ({ userId: p._id, userType: 'patient' }));
+    } else if (normalizedTargetType === 'supporting_partners') {
+      const partners = await Patient.find(SUPPORTING_PARTNER_FILTER).select('_id');
+      userIds = partners.map(p => ({ userId: p._id, userType: 'patient' }));
     } else if (normalizedTargetType === 'my_patients' && announcement.senderId) {
       const Referral = require('../../models/Referral');
       const referrals = await Referral.find({ providerId: announcement.senderId }).select('referrerId');
@@ -180,21 +212,7 @@ exports.createAdminAnnouncement = asyncHandler(async (req, res) => {
       },
     };
 
-    const normalizedTargetType = announcement.targetType || 'all';
-
-    if (normalizedTargetType === 'doctors') {
-      io.to('doctors').emit('announcement:new', payload);
-    } else if (normalizedTargetType === 'patients') {
-      io.to('patients').emit('announcement:new', payload);
-    } else if (normalizedTargetType === 'specific_patients' && Array.isArray(announcement.targetPatients)) {
-      announcement.targetPatients.forEach((patientId) => {
-        io.to(`patient-${patientId.toString()}`).emit('announcement:new', payload);
-      });
-    } else {
-      // both / all (and any fallback)
-      io.to('doctors').emit('announcement:new', payload);
-      io.to('patients').emit('announcement:new', payload);
-    }
+    await emitAnnouncementToTargets(io, announcement, payload);
   } catch (socketError) {
     console.error('Failed to emit announcement:new socket event:', socketError.message);
   }
@@ -259,20 +277,7 @@ exports.updateAnnouncementStatus = asyncHandler(async (req, res) => {
         },
       };
 
-      const normalizedTargetType = announcement.targetType || 'all';
-
-      if (normalizedTargetType === 'doctors') {
-        io.to('doctors').emit('announcement:new', payload);
-      } else if (normalizedTargetType === 'patients') {
-        io.to('patients').emit('announcement:new', payload);
-      } else if (normalizedTargetType === 'specific_patients' && Array.isArray(announcement.targetPatients)) {
-        announcement.targetPatients.forEach((patientId) => {
-          io.to(`patient-${patientId.toString()}`).emit('announcement:new', payload);
-        });
-      } else {
-        io.to('doctors').emit('announcement:new', payload);
-        io.to('patients').emit('announcement:new', payload);
-      }
+      await emitAnnouncementToTargets(io, announcement, payload);
     } catch (socketError) {
       console.error('Failed to emit announcement:new socket event on status update:', socketError.message);
     }
@@ -348,6 +353,7 @@ exports.getAnnouncementMetrics = asyncHandler(async (req, res) => {
   const adminAnnouncements = await Announcement.countDocuments({ senderRole: 'Admin' });
   const targetDoctors = await Announcement.countDocuments({ targetType: 'doctors' });
   const targetPatients = await Announcement.countDocuments({ targetType: 'patients' });
+  const targetSupportingPartners = await Announcement.countDocuments({ targetType: 'supporting_partners' });
   const targetBoth = await Announcement.countDocuments({ targetType: { $in: ['both', 'all'] } });
 
   res.status(200).json({
@@ -360,6 +366,7 @@ exports.getAnnouncementMetrics = asyncHandler(async (req, res) => {
       adminAnnouncements,
       targetDoctors,
       targetPatients,
+      targetSupportingPartners,
       targetBoth
     },
   });

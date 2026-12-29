@@ -224,6 +224,40 @@ const normalizeReferringUser = (user, referralsByReferrer) => {
   }
 }
 
+const normalizeDirectoryEntry = (entry) => ({
+  key: `directory-${entry._id}`,
+  id: String(entry._id),
+  sourceType: 'directory',
+  category: 'directory',
+  categoryLabel: 'Directory Doctor',
+  subTypeLabel: entry.specialization || 'Directory',
+  name: entry.name || 'Doctor',
+  email: '',
+  phone: entry.phone || '',
+  specialtyOrProfession: entry.specialization || '',
+  degreeOrQualification: '',
+  clinicName: entry.clinicName || '',
+  location: entry.address || '',
+  experienceYears: null,
+  consultationFee: null,
+  licenseNumber: '',
+  status: 'verified',
+  isActive: true,
+  accessMode: 'active',
+  profileImage: entry.profileImage || '',
+  referenceName: '',
+  referralCode: '',
+  referralCount: 0,
+  referralsList: [],
+  bookingStats: { totalBookings: 0, visitedCount: 0, pendingCount: 0, cancelledCount: 0 },
+  followersCount: null,
+  viewsCount: null,
+  isFeatured: false,
+  subscription: null,
+  registeredAt: entry.createdAt || '',
+  raw: entry,
+})
+
 const StatusBadge = ({ status }) => {
   const styles = {
     verified: 'bg-emerald-50 text-emerald-700',
@@ -259,9 +293,11 @@ const AdminDoctorsDirectory = () => {
 
   const [entries, setEntries] = useState([])
   const [specialtiesList, setSpecialtiesList] = useState([])
+  const [directorySpecializations, setDirectorySpecializations] = useState([])
   const [loading, setLoading] = useState(true)
   const [searchTerm, setSearchTerm] = useState('')
   const [specialtyFilter, setSpecialtyFilter] = useState('all')
+  const [directorySpecFilter, setDirectorySpecFilter] = useState('all')
   const [statusFilter, setStatusFilter] = useState('all')
   const [currentPage, setCurrentPage] = useState(1)
 
@@ -273,6 +309,70 @@ const AdminDoctorsDirectory = () => {
   const [specForm, setSpecForm] = useState({ name: '', description: '', symptoms: '' })
   const [savingSpec, setSavingSpec] = useState(false)
 
+  const [showAddDoctorModal, setShowAddDoctorModal] = useState(false)
+  const [doctorForm, setDoctorForm] = useState({
+    name: '',
+    specialization: '',
+    clinicName: '',
+    address: '',
+    phone: '',
+    profileImage: null,
+    previewUrl: '',
+  })
+  const [savingDoctor, setSavingDoctor] = useState(false)
+
+  const resetDoctorForm = () => {
+    if (doctorForm.previewUrl) URL.revokeObjectURL(doctorForm.previewUrl)
+    setDoctorForm({
+      name: '',
+      specialization: '',
+      clinicName: '',
+      address: '',
+      phone: '',
+      profileImage: null,
+      previewUrl: '',
+    })
+  }
+
+  const handleAddDirectoryDoctor = async (e) => {
+    e.preventDefault()
+    if (savingDoctor) return
+    const name = doctorForm.name.trim()
+    const specialization = doctorForm.specialization.trim()
+    const address = doctorForm.address.trim()
+    const phone = doctorForm.phone.replace(/\D/g, '').slice(0, 10)
+
+    if (!name || !specialization || !address || phone.length < 10) {
+      toast.error('Please enter Doctor Name, Speciality, Clinic/Hospital Address, and 10-digit Contact Number')
+      return
+    }
+
+    try {
+      setSavingDoctor(true)
+      const fd = new FormData()
+      fd.append('name', name)
+      fd.append('specialization', specialization)
+      if (doctorForm.clinicName.trim()) fd.append('clinicName', doctorForm.clinicName.trim())
+      fd.append('address', address)
+      fd.append('phone', phone)
+      if (doctorForm.profileImage) fd.append('profileImage', doctorForm.profileImage)
+
+      const res = await adminService.addDirectoryDoctor(fd)
+      if (res?.success) {
+        toast.success('Doctor added to directory successfully')
+        resetDoctorForm()
+        setShowAddDoctorModal(false)
+        loadDirectory()
+      } else {
+        toast.error(res?.message || 'Failed to add doctor to directory')
+      }
+    } catch (error) {
+      toast.error(error?.message || 'Failed to add doctor to directory')
+    } finally {
+      setSavingDoctor(false)
+    }
+  }
+
   const handleCreateSpecialization = async (e) => {
     e.preventDefault()
     if (savingSpec) return
@@ -282,24 +382,24 @@ const AdminDoctorsDirectory = () => {
     }
     try {
       setSavingSpec(true)
-      const fd = new FormData()
-      fd.append('name', specForm.name.trim())
-      if (specForm.description.trim()) fd.append('description', specForm.description.trim())
-      if (specForm.symptoms.trim()) fd.append('symptoms', specForm.symptoms.trim())
-      const res = await adminService.createSpecialty(fd)
+      const res = await adminService.createDirectorySpecialization({
+        name: specForm.name.trim(),
+        description: specForm.description.trim(),
+        symptoms: specForm.symptoms.trim(),
+      })
       if (res?.success) {
-        const addedName = specForm.name.trim()
-        toast.success(`Specialization "${addedName}" added successfully`)
-        setSpecialtiesList((prev) =>
+        const addedName = res?.data?.name || specForm.name.trim()
+        toast.success(`Directory specialization "${addedName}" added successfully`)
+        setDirectorySpecializations((prev) =>
           prev.some((s) => s.toLowerCase() === addedName.toLowerCase()) ? prev : [...prev, addedName]
         )
         setSpecForm({ name: '', description: '', symptoms: '' })
         setShowSpecModal(false)
       } else {
-        toast.error(res?.message || 'Failed to add specialization')
+        toast.error(res?.message || 'Failed to add directory specialization')
       }
     } catch (error) {
-      toast.error(error?.message || 'Failed to add specialization')
+      toast.error(error?.message || 'Failed to add directory specialization')
     } finally {
       setSavingSpec(false)
     }
@@ -323,21 +423,26 @@ const AdminDoctorsDirectory = () => {
 
   useEffect(() => {
     setCurrentPage(1)
-  }, [searchTerm, specialtyFilter, statusFilter])
+  }, [searchTerm, specialtyFilter, directorySpecFilter, statusFilter])
 
   const loadDirectory = async () => {
     try {
       setLoading(true)
-      const [doctorsRes, usersRes, referralsData, subsData, specsRes] = await Promise.all([
+      const [doctorsRes, usersRes, referralsData, subsData, specsRes, dirSpecsRes, publicDirRes] = await Promise.all([
         getDoctors({ page: 1, limit: 1000 }),
         getUsers({ page: 1, limit: 1000 }),
         getAdminReferrals({ page: 1, limit: 2000 }).catch(() => ({ items: [] })),
         getAdminSubscriptions({ page: 1, limit: 1000 }).catch(() => ({ items: [] })),
         adminService.getAllSpecialties().catch(() => ({ data: [] })),
+        adminService.getDirectorySpecializations().catch(() => ({ data: [] })),
+        adminService.getPublicDirectoryDoctors().catch(() => ({ data: { items: [] } })),
       ])
 
       if (Array.isArray(specsRes?.data)) {
         setSpecialtiesList(specsRes.data.map((s) => s.name).filter(Boolean))
+      }
+      if (Array.isArray(dirSpecsRes?.data)) {
+        setDirectorySpecializations(dirSpecsRes.data.map((s) => s.name).filter(Boolean))
       }
 
       const referralsByProvider = new Map()
@@ -370,7 +475,11 @@ const AdminDoctorsDirectory = () => {
         normalizeReferringUser(user, referralsByReferrer)
       )
 
-      const merged = [...consultantItems, ...referrerItems].sort((a, b) => {
+      const directoryOnlyItems = (publicDirRes?.data?.items || [])
+        .filter((item) => item.source === 'directory')
+        .map(normalizeDirectoryEntry)
+
+      const merged = [...directoryOnlyItems, ...consultantItems, ...referrerItems].sort((a, b) => {
         const timeA = a.registeredAt ? new Date(a.registeredAt).getTime() : 0
         const timeB = b.registeredAt ? new Date(b.registeredAt).getTime() : 0
         return timeB - timeA
@@ -438,6 +547,27 @@ const AdminDoctorsDirectory = () => {
     return Array.from(map.values()).sort((a, b) => b.count - a.count || a.name.localeCompare(b.name))
   }, [doctorEntries, specialtiesList])
 
+  const directorySpecStats = useMemo(() => {
+    const map = new Map()
+    directorySpecializations.forEach((name) => {
+      const clean = String(name || '').trim()
+      if (!clean) return
+      const key = clean.toLowerCase()
+      if (!map.has(key)) {
+        map.set(key, { name: clean, count: 0 })
+      }
+    })
+
+    doctorEntries.forEach((item) => {
+      const spec = String(item.specialtyOrProfession || '').trim().toLowerCase()
+      if (spec && map.has(spec)) {
+        map.get(spec).count += 1
+      }
+    })
+
+    return Array.from(map.values()).sort((a, b) => b.count - a.count || a.name.localeCompare(b.name))
+  }, [doctorEntries, directorySpecializations])
+
   const filteredEntries = useMemo(() => {
     const q = searchTerm.trim().toLowerCase()
 
@@ -445,6 +575,11 @@ const AdminDoctorsDirectory = () => {
       if (specialtyFilter !== 'all') {
         const itemSpec = String(item.specialtyOrProfession || '').trim().toLowerCase() || 'unspecified'
         if (itemSpec !== specialtyFilter.toLowerCase()) return false
+      }
+
+      if (directorySpecFilter !== 'all') {
+        const itemSpec = String(item.specialtyOrProfession || '').trim().toLowerCase()
+        if (itemSpec !== directorySpecFilter.toLowerCase()) return false
       }
 
       if (statusFilter !== 'all') {
@@ -476,7 +611,7 @@ const AdminDoctorsDirectory = () => {
 
       return searchable.includes(q)
     })
-  }, [doctorEntries, specialtyFilter, statusFilter, searchTerm])
+  }, [doctorEntries, specialtyFilter, directorySpecFilter, statusFilter, searchTerm])
 
   const totalPages = Math.max(1, Math.ceil(filteredEntries.length / ITEMS_PER_PAGE))
   const paginatedEntries = useMemo(() => {
@@ -618,7 +753,7 @@ const AdminDoctorsDirectory = () => {
   return (
     <section className="flex flex-col gap-3 pb-20 pt-0 px-3 sm:px-0">
       {/* Header */}
-      <header className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between border-b border-slate-200 pb-3">
+      <header className="flex flex-col gap-3 border-b border-slate-200 pb-3">
         <div>
           <h1 className="text-2xl font-bold text-slate-900">All Doctors Directory</h1>
           <p className="mt-0.5 text-sm text-slate-600">
@@ -628,7 +763,7 @@ const AdminDoctorsDirectory = () => {
         <div className="flex flex-wrap items-center gap-2">
           <button
             type="button"
-            onClick={() => navigate('/admin/doctors/create')}
+            onClick={() => setShowAddDoctorModal(true)}
             className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-primary px-4 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-primary-dark active:scale-[0.98]"
           >
             <IoAddOutline className="h-4 w-4" />
@@ -700,6 +835,24 @@ const AdminDoctorsDirectory = () => {
             placeholder={`All Specialities (${doctorEntries.length})`}
             searchPlaceholder="Search speciality..."
             ariaLabel="Filter by speciality"
+            className="rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm font-medium text-slate-700 focus:border-primary focus:ring-2 focus:ring-primary"
+          />
+        </div>
+
+        <div className="w-full sm:w-72">
+          <SearchableSelect
+            value={directorySpecFilter}
+            onChange={(val) => setDirectorySpecFilter(val || 'all')}
+            options={[
+              { value: 'all', label: `Directory Specialization (${directorySpecStats.length})` },
+              ...directorySpecStats.map((spec) => ({
+                value: spec.name,
+                label: `${spec.name} (${spec.count})`,
+              })),
+            ]}
+            placeholder={`Directory Specialization (${directorySpecStats.length})`}
+            searchPlaceholder="Search directory specialization..."
+            ariaLabel="Filter by directory specialization"
             className="rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm font-medium text-slate-700 focus:border-primary focus:ring-2 focus:ring-primary"
           />
         </div>
@@ -1237,6 +1390,173 @@ const AdminDoctorsDirectory = () => {
         </div>
       )}
 
+      {/* Add Directory Doctor Modal */}
+      {showAddDoctorModal && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4"
+          onClick={() => {
+            if (!savingDoctor) {
+              resetDoctorForm()
+              setShowAddDoctorModal(false)
+            }
+          }}
+        >
+          <div
+            className="w-full max-w-md max-h-[90vh] overflow-y-auto rounded-2xl border border-slate-200 bg-white p-6 shadow-2xl"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="mb-4 flex items-center justify-between border-b border-slate-100 pb-3">
+              <div>
+                <h2 className="text-lg font-bold text-slate-900">Add Doctor to Directory</h2>
+                <p className="text-xs text-slate-500">Enter basic doctor information for the directory</p>
+              </div>
+              <button
+                type="button"
+                onClick={() => {
+                  resetDoctorForm()
+                  setShowAddDoctorModal(false)
+                }}
+                className="flex h-8 w-8 items-center justify-center rounded-lg text-slate-400 hover:bg-slate-100 hover:text-slate-600"
+                aria-label="Close"
+              >
+                <IoCloseOutline className="h-5 w-5" />
+              </button>
+            </div>
+            <form onSubmit={handleAddDirectoryDoctor} className="space-y-4">
+              <div>
+                <label className="mb-1 block text-xs font-bold uppercase tracking-wide text-slate-600">
+                  Doctor&apos;s Name <span className="text-red-500">*</span>
+                </label>
+                <input
+                  type="text"
+                  required
+                  value={doctorForm.name}
+                  onChange={(e) => setDoctorForm((p) => ({ ...p, name: e.target.value }))}
+                  placeholder="e.g. Dr. Rajesh Sharma"
+                  className="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm outline-none focus:border-primary focus:ring-2 focus:ring-primary/20"
+                />
+              </div>
+
+              <div>
+                <label className="mb-1 block text-xs font-bold uppercase tracking-wide text-slate-600">
+                  Speciality <span className="text-red-500">*</span>
+                </label>
+                <input
+                  type="text"
+                  required
+                  list="directory-speciality-suggestions"
+                  value={doctorForm.specialization}
+                  onChange={(e) => setDoctorForm((p) => ({ ...p, specialization: e.target.value }))}
+                  placeholder="Select or type speciality (e.g. Ayurvedic Practitioner)"
+                  className="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm outline-none focus:border-primary focus:ring-2 focus:ring-primary/20"
+                />
+                <datalist id="directory-speciality-suggestions">
+                  {Array.from(new Set([...directorySpecializations, ...specialtiesList])).map((spec) => (
+                    <option key={spec} value={spec} />
+                  ))}
+                </datalist>
+              </div>
+
+              <div>
+                <label className="mb-1 block text-xs font-bold uppercase tracking-wide text-slate-600">
+                  Clinic / Hospital Name
+                </label>
+                <input
+                  type="text"
+                  value={doctorForm.clinicName}
+                  onChange={(e) => setDoctorForm((p) => ({ ...p, clinicName: e.target.value }))}
+                  placeholder="e.g. City Care Clinic"
+                  className="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm outline-none focus:border-primary focus:ring-2 focus:ring-primary/20"
+                />
+              </div>
+
+              <div>
+                <label className="mb-1 block text-xs font-bold uppercase tracking-wide text-slate-600">
+                  Clinic / Hospital Address <span className="text-red-500">*</span>
+                </label>
+                <textarea
+                  rows={2}
+                  required
+                  value={doctorForm.address}
+                  onChange={(e) => setDoctorForm((p) => ({ ...p, address: e.target.value }))}
+                  placeholder="Full clinic or hospital address"
+                  className="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm outline-none focus:border-primary focus:ring-2 focus:ring-primary/20"
+                />
+              </div>
+
+              <div>
+                <label className="mb-1 block text-xs font-bold uppercase tracking-wide text-slate-600">
+                  Contact Number <span className="text-red-500">*</span>
+                </label>
+                <input
+                  type="tel"
+                  required
+                  inputMode="numeric"
+                  maxLength={10}
+                  value={doctorForm.phone}
+                  onChange={(e) =>
+                    setDoctorForm((p) => ({ ...p, phone: e.target.value.replace(/\D/g, '').slice(0, 10) }))
+                  }
+                  placeholder="10-digit mobile number"
+                  className="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm outline-none focus:border-primary focus:ring-2 focus:ring-primary/20"
+                />
+              </div>
+
+              <div>
+                <label className="mb-1 block text-xs font-bold uppercase tracking-wide text-slate-600">
+                  Doctor&apos;s Photo
+                </label>
+                <div className="flex items-center gap-3">
+                  {doctorForm.previewUrl && (
+                    <img
+                      src={doctorForm.previewUrl}
+                      alt="Doctor preview"
+                      className="h-12 w-12 rounded-full border border-slate-200 object-cover shrink-0"
+                    />
+                  )}
+                  <input
+                    type="file"
+                    accept="image/*"
+                    onChange={(e) => {
+                      const file = e.target.files?.[0]
+                      if (!file) return
+                      if (doctorForm.previewUrl) URL.revokeObjectURL(doctorForm.previewUrl)
+                      setDoctorForm((p) => ({
+                        ...p,
+                        profileImage: file,
+                        previewUrl: URL.createObjectURL(file),
+                      }))
+                    }}
+                    className="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs text-slate-600 file:mr-3 file:rounded-lg file:border-0 file:bg-primary/10 file:px-3 file:py-1.5 file:text-xs file:font-semibold file:text-primary"
+                  />
+                </div>
+              </div>
+
+              <div className="flex items-center justify-end gap-2 pt-2">
+                <button
+                  type="button"
+                  disabled={savingDoctor}
+                  onClick={() => {
+                    resetDoctorForm()
+                    setShowAddDoctorModal(false)
+                  }}
+                  className="rounded-xl border border-slate-200 px-4 py-2 text-sm font-semibold text-slate-600 hover:bg-slate-50"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={savingDoctor}
+                  className="rounded-xl bg-primary px-5 py-2 text-sm font-semibold text-white shadow-sm hover:bg-primary-dark disabled:opacity-60"
+                >
+                  {savingDoctor ? 'Saving...' : 'Save Doctor'}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
       {/* Add Specialization Modal */}
       {showSpecModal && (
         <div
@@ -1249,8 +1569,8 @@ const AdminDoctorsDirectory = () => {
           >
             <div className="mb-4 flex items-center justify-between border-b border-slate-100 pb-3">
               <div>
-                <h2 className="text-lg font-bold text-slate-900">Add Specialization</h2>
-                <p className="text-xs text-slate-500">Add a new speciality to the platform directory</p>
+                <h2 className="text-lg font-bold text-slate-900">Add Directory Specialization</h2>
+                <p className="text-xs text-slate-500">Add a new speciality under Directory Specialization</p>
               </div>
               <button
                 type="button"
@@ -1262,6 +1582,17 @@ const AdminDoctorsDirectory = () => {
               </button>
             </div>
             <form onSubmit={handleCreateSpecialization} className="space-y-4">
+              <div>
+                <label className="mb-1 block text-xs font-bold uppercase tracking-wide text-slate-600">
+                  Category
+                </label>
+                <input
+                  type="text"
+                  readOnly
+                  value="Directory Specialization"
+                  className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-sm font-semibold text-slate-700 outline-none"
+                />
+              </div>
               <div>
                 <label className="mb-1 block text-xs font-bold uppercase tracking-wide text-slate-600">
                   Specialization Name <span className="text-red-500">*</span>

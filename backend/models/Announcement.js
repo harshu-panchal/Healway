@@ -24,7 +24,7 @@ const announcementSchema = new mongoose.Schema(
     },
     targetType: {
       type: String,
-      enum: ['all', 'doctors', 'patients', 'both', 'specific_patients', 'my_patients'],
+      enum: ['all', 'doctors', 'patients', 'supporting_partners', 'both', 'specific_patients', 'my_patients'],
       default: 'all',
     },
     targetPatients: [
