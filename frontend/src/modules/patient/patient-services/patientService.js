@@ -127,6 +127,19 @@ export const updatePatientProfile = async (profileData) => {
 }
 
 /**
+ * Add or change referring doctor / supporting partner password
+ * @param {object} payload - { currentPassword?, newPassword }
+ * @returns {Promise<object>}
+ */
+export const updatePatientPassword = async (payload) => {
+  const response = await apiClient.put('/patients/auth/password', payload)
+  if (!response.success) {
+    throw new Error(response.message || 'Failed to update password')
+  }
+  return response
+}
+
+/**
  * Patient logout
  * @returns {Promise<object>} Response data
  */

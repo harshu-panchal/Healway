@@ -24,12 +24,13 @@ export const signupDoctor = async (signupData) => {
 
 /**
  * Request login OTP
- * @param {string} phone - Phone number
+ * @param {string|object} phoneOrPayload - Phone number or { phone, email }
  * @returns {Promise<object>} Response data
  */
-export const requestLoginOtp = async (phone) => {
+export const requestLoginOtp = async (phoneOrPayload) => {
   try {
-    const response = await apiClient.post('/doctors/auth/login/otp', { phone })
+    const payload = typeof phoneOrPayload === 'string' ? { phone: phoneOrPayload } : phoneOrPayload
+    const response = await apiClient.post('/doctors/auth/login/otp', payload)
     if (!response.success) {
       throw new Error(response.message || 'Failed to request OTP')
     }
@@ -127,6 +128,19 @@ export const updateDoctorProfile = async (profileData) => {
     console.error('Error updating doctor profile:', error)
     throw error
   }
+}
+
+/**
+ * Add or change doctor password
+ * @param {object} payload - { currentPassword?, newPassword }
+ * @returns {Promise<object>}
+ */
+export const updateDoctorPassword = async (payload) => {
+  const response = await apiClient.put('/doctors/auth/password', payload)
+  if (!response.success) {
+    throw new Error(response.message || 'Failed to update password')
+  }
+  return response
 }
 
 /**
@@ -379,12 +393,13 @@ export const signupPatientFromDoctor = async (signupData) => {
 
 /**
  * Request patient login OTP (called from unified login page)
- * @param {string} phone - Phone number
+ * @param {string|object} phoneOrPayload - Phone number or { phone, email }
  * @returns {Promise<object>} Response data
  */
-export const requestPatientLoginOtp = async (phone) => {
+export const requestPatientLoginOtp = async (phoneOrPayload) => {
   try {
-    const response = await patientApiClient.post('/patients/auth/login/otp', { phone })
+    const payload = typeof phoneOrPayload === 'string' ? { phone: phoneOrPayload } : phoneOrPayload
+    const response = await patientApiClient.post('/patients/auth/login/otp', payload)
     if (!response.success) {
       throw new Error(response.message || 'Failed to request OTP')
     }

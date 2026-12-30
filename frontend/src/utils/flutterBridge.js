@@ -87,8 +87,8 @@ export const pickImagesFromFlutter = async (source = 'gallery') => {
           source,
           multiple: source === 'gallery',
         })
-        if (result === undefined) continue
-        if (result === null || result?.cancelled) return []
+        if (result === undefined || result === null) continue
+        if (result?.cancelled) return []
         const files = normalizeFlutterImagePayload(result)
         return files
       } catch {

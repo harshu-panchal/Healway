@@ -163,8 +163,13 @@ const mergeObjects = (existingValue, newValue) => {
   }
 
   // Special handling for fees object to ensure all consultation types are preserved
-  if (newValue && typeof newValue === 'object' && (newValue.inPerson !== undefined || newValue.videoCall !== undefined || newValue.voiceCall !== undefined || newValue.homeVisit !== undefined)) {
+  if (newValue && typeof newValue === 'object' && (newValue.inPerson !== undefined || newValue.videoCall !== undefined || newValue.voiceCall !== undefined || newValue.homeVisit !== undefined || newValue.followUp !== undefined)) {
     const merged = { ...base };
+
+    if (newValue.followUp !== undefined) {
+      const parsedFollowUp = Number(newValue.followUp);
+      merged.followUp = Number.isFinite(parsedFollowUp) && parsedFollowUp >= 0 ? parsedFollowUp : 0;
+    }
 
     // Merge each fee type individually to preserve structure
     if (newValue.inPerson !== undefined) {

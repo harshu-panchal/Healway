@@ -3,7 +3,7 @@ const Specialty = require('../../models/Specialty');
 const asyncHandler = require('../../middleware/asyncHandler');
 const { createAccessToken, createRefreshToken, verifyRefreshToken, blacklistToken, decodeToken } = require('../../utils/tokenService');
 const { sendSignupAcknowledgementEmail } = require('../../services/emailService');
-const { requestLoginOtp, verifyLoginOtp } = require('../../services/loginOtpService');
+const { requestLoginOtp, verifyLoginOtp, loginWithPassword } = require('../../services/loginOtpService');
 const { getProfileByRoleAndId, updateProfileByRoleAndId } = require('../../services/profileService');
 const { notifyAdminsOfPendingSignup } = require('../../services/adminNotificationService');
 const { ROLES, APPROVAL_STATUS, PROVIDER_TYPES } = require('../../utils/constants');
@@ -94,6 +94,7 @@ exports.registerDoctor = asyncHandler(async (req, res) => {
     hospitalImages,
     referenceName,
     referralCode,
+    password,
     providerType: rawProviderType,
   } = req.body;
 
@@ -620,14 +621,27 @@ exports.registerDoctor = asyncHandler(async (req, res) => {
     resolvedReferenceName = referrer.name;
   }
 
+  if (password !== undefined && password !== null && String(password).length > 0 && String(password).length < 8) {
+    return res.status(400).json({
+      success: false,
+      message: 'Password must be at least 8 characters.',
+    });
+  }
+
   const newReferralCode = await generateUniqueReferralCode();
+
+  // Assign the next sortOrder at the end so existing consultant doctors keep their positions
+  const lastDoctor = await Doctor.findOne().sort({ sortOrder: -1 }).select('sortOrder').lean();
+  const nextSortOrder = (lastDoctor?.sortOrder ?? 0) + 1;
 
   const doctor = await Doctor.create({
     firstName: resolvedName.firstName,
     lastName: resolvedName.lastName || '',
     email: normalizedEmail,
     phone: normalizedPhone,
+    ...(password ? { password: String(password) } : {}),
     providerType,
+    sortOrder: nextSortOrder,
     ...(resolvedSpecialtyId ? { specialtyId: resolvedSpecialtyId } : {}),
     ...(resolvedSpecialization ? { specialization: resolvedSpecialization } : {}),
     licenseNumber: normalizedLicenseNumber || undefined,
@@ -712,40 +726,57 @@ exports.registerDoctor = asyncHandler(async (req, res) => {
   });
 });
 
-// Request login OTP
+// Request login OTP (mobile or email)
 exports.requestLoginOtp = asyncHandler(async (req, res) => {
-  const { phone } = req.body;
+  const { phone, email } = req.body;
 
-  if (!phone) {
+  if (!phone && !email) {
     return res.status(400).json({
       success: false,
-      message: 'Phone number is required.',
+      message: 'Phone number or email is required.',
     });
   }
 
-  const result = await requestLoginOtp({ role: ROLES.DOCTOR, phone });
+  const result = await requestLoginOtp({ role: ROLES.DOCTOR, phone, email });
 
   return res.status(200).json({
     success: true,
     message: result.message,
     data: {
       phone: result.phone,
+      email: result.email,
     },
   });
 });
 
-// Verify OTP and login
+// Verify OTP or password and login
 exports.loginDoctor = asyncHandler(async (req, res) => {
-  const { phone, otp } = req.body;
+  const { phone, email, otp, password, identifier } = req.body;
 
-  if (!phone || !otp) {
-    return res.status(400).json({
-      success: false,
-      message: 'Phone number and OTP are required.',
+  let result;
+  if (password !== undefined && password !== null && String(password).length > 0) {
+    const loginIdentifier = identifier || email || phone;
+    if (!loginIdentifier) {
+      return res.status(400).json({
+        success: false,
+        message: 'Email or phone number and password are required.',
+      });
+    }
+    result = await loginWithPassword({
+      role: ROLES.DOCTOR,
+      identifier: loginIdentifier,
+      password,
     });
+  } else {
+    if ((!phone && !email) || !otp) {
+      return res.status(400).json({
+        success: false,
+        message: 'Phone number or email and OTP are required.',
+      });
+    }
+    result = await verifyLoginOtp({ role: ROLES.DOCTOR, phone, email, otp });
   }
 
-  const result = await verifyLoginOtp({ role: ROLES.DOCTOR, phone, otp });
   const { user } = result;
 
   // Check approval status
@@ -781,7 +812,9 @@ exports.loginDoctor = asyncHandler(async (req, res) => {
 exports.getDoctorProfile = asyncHandler(async (req, res) => {
   const doctor = await getProfileByRoleAndId(ROLES.DOCTOR, req.auth.id);
   await ensureUserReferralCode(doctor);
+  const hasPassword = Boolean(doctor?.password);
   const data = doctor?.toJSON ? doctor.toJSON() : doctor;
+  data.hasPassword = hasPassword;
   data.hasActiveSubscription = hasActiveSubscription(doctor);
   data.referralCount = await getReferralCount(doctor._id);
 
@@ -799,6 +832,48 @@ exports.getDoctorProfile = asyncHandler(async (req, res) => {
   }
 
   return res.status(200).json({ success: true, data });
+});
+
+exports.setDoctorPassword = asyncHandler(async (req, res) => {
+  const { currentPassword, newPassword } = req.body;
+
+  if (!newPassword || String(newPassword).length < 8) {
+    return res.status(400).json({
+      success: false,
+      message: 'New password must be at least 8 characters.',
+    });
+  }
+
+  const doctor = await Doctor.findById(req.auth.id);
+  if (!doctor) {
+    return res.status(404).json({ success: false, message: 'Doctor not found.' });
+  }
+
+  const hadPassword = Boolean(doctor.password);
+  if (hadPassword) {
+    if (!currentPassword) {
+      return res.status(400).json({
+        success: false,
+        message: 'Current password is required.',
+      });
+    }
+    const isMatch = await doctor.comparePassword(String(currentPassword));
+    if (!isMatch) {
+      return res.status(400).json({
+        success: false,
+        message: 'Current password is incorrect.',
+      });
+    }
+  }
+
+  doctor.password = String(newPassword);
+  await doctor.save({ validateBeforeSave: false });
+
+  return res.status(200).json({
+    success: true,
+    message: hadPassword ? 'Password updated successfully.' : 'Password added successfully.',
+    data: { hasPassword: true },
+  });
 });
 
 const buildApprovalInfo = (doctor) => ({

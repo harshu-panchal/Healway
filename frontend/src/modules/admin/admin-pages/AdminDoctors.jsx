@@ -149,6 +149,7 @@ const AdminDoctors = () => {
             status: doctor.status === 'approved' ? 'verified' : doctor.status || 'pending',
             isFeatured: !!doctor.isFeatured,
             featuredOrder: doctor.featuredOrder || 0,
+            sortOrder: doctor.sortOrder ?? 0,
             isActive: doctor.isActive !== false,
             accessMode: doctor.accessMode || (doctor.isActive === false ? 'hidden' : 'active'),
             registeredAt: doctor.createdAt || new Date().toISOString(),
@@ -573,7 +574,7 @@ const AdminDoctors = () => {
       const baseOrder = (currentPage - 1) * itemsPerPage
       const orders = newOrder.map((doc, index) => ({
         id: doc.id,
-        sortOrder: baseOrder + index,
+        sortOrder: baseOrder + index + 1,
       }))
       await reorderDoctors(orders)
       toast.success('Order updated')
@@ -581,6 +582,24 @@ const AdminDoctors = () => {
       console.error('Error reordering doctors:', error)
       toast.error(error.message || 'Failed to save order')
       loadDoctors()
+    }
+  }
+
+  const handlePositionUpdate = async (doctorId, rawValue) => {
+    const parsed = parseInt(rawValue, 10)
+    if (Number.isNaN(parsed) || parsed < 0) return
+    const current = doctors.find((d) => d.id === doctorId)
+    if (current && (current.sortOrder ?? 0) === parsed) return
+    try {
+      setProcessingId(doctorId)
+      await reorderDoctors([{ id: doctorId, sortOrder: parsed }])
+      toast.success('Doctor position updated')
+      await loadDoctors()
+    } catch (error) {
+      console.error('Error updating doctor position:', error)
+      toast.error(error.message || 'Failed to update position')
+    } finally {
+      setProcessingId(null)
     }
   }
 
@@ -815,6 +834,7 @@ const AdminDoctors = () => {
                 handleRejectClick={handleRejectClick}
                 formatDate={formatDate}
                 navigate={navigate}
+                handlePositionUpdate={handlePositionUpdate}
               />
             ))}
           </Reorder.Group>
@@ -1784,9 +1804,26 @@ const DoctorItem = ({
   handleRejectClick,
   formatDate,
   navigate,
-  openCountsModal
+  openCountsModal,
+  handlePositionUpdate
 }) => {
   const dragControls = useDragControls()
+  const [positionDraft, setPositionDraft] = useState(String(doctor.sortOrder ?? 0))
+
+  useEffect(() => {
+    setPositionDraft(String(doctor.sortOrder ?? 0))
+  }, [doctor.sortOrder])
+
+  const commitPosition = () => {
+    const parsed = parseInt(positionDraft, 10)
+    if (Number.isNaN(parsed) || parsed < 0) {
+      setPositionDraft(String(doctor.sortOrder ?? 0))
+      return
+    }
+    if (parsed !== (doctor.sortOrder ?? 0)) {
+      handlePositionUpdate(doctor.id, parsed)
+    }
+  }
 
   return (
     <Reorder.Item
@@ -1841,6 +1878,29 @@ const DoctorItem = ({
             </div>
             <div className="flex shrink-0 flex-col items-start gap-2 md:items-end">
               <div className="flex flex-wrap items-center gap-2">
+                <div
+                  className="inline-flex items-center gap-1 rounded-full border border-slate-200 bg-slate-50 px-2 py-0.5 text-[10px] font-semibold text-slate-700"
+                  title="Consultant doctor position number (lower appears first)"
+                >
+                  <span className="text-slate-500">Position #</span>
+                  <input
+                    type="number"
+                    min={0}
+                    value={positionDraft}
+                    disabled={processingId === doctor.id}
+                    onChange={(e) => setPositionDraft(e.target.value)}
+                    onBlur={commitPosition}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter') {
+                        e.preventDefault()
+                        commitPosition()
+                        e.currentTarget.blur()
+                      }
+                    }}
+                    aria-label={`Position number for ${doctor.name}`}
+                    className="w-11 rounded border border-slate-200 bg-white px-1 py-0.5 text-center text-[11px] font-bold text-slate-900 focus:border-primary focus:outline-none disabled:opacity-60"
+                  />
+                </div>
                 {getStatusBadge(doctor.status)}
                 {doctor.status === 'verified' && getAccessModeBadge(doctor)}
                 {doctor.status === 'verified' && (

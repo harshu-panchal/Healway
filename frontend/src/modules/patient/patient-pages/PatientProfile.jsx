@@ -7,10 +7,11 @@ import {
   IoAddOutline, IoCloseOutline,
 } from 'react-icons/io5'
 import ImagePicker from '../../../components/ImagePicker'
-import { getPatientProfile, updatePatientProfile, uploadProfileImage, logoutPatient, clearPatientTokens, deletePatientAccount } from '../patient-services/patientService'
+import { getPatientProfile, updatePatientProfile, updatePatientPassword, uploadProfileImage, logoutPatient, clearPatientTokens, deletePatientAccount } from '../patient-services/patientService'
 import { Avatar } from '../../../components/shell/AppShell'
 import { confirmDialog } from '../../../utils/dialog'
 import AccountActions from '../../../components/AccountActions'
+import ChangePasswordCard from '../../../components/ChangePasswordCard'
 import RoleSwitcher from '../../../components/RoleSwitcher'
 import ShareReferralCard from '../../../components/ShareReferralCard'
 import { Card, Field, PageHeader, PrimaryButton, SecondaryButton, fieldClass } from '../../../components/ui'
@@ -266,10 +267,16 @@ const PatientProfile = () => {
               </div>
             )}
           </Card>
+
+          <ChangePasswordCard
+            hasPassword={Boolean(profile?.hasPassword)}
+            onSave={updatePatientPassword}
+            onSuccess={() => setProfile((p) => (p ? { ...p, hasPassword: true } : p))}
+          />
         </div>
       </div>
 
-      {!editing && <AccountActions className="mt-12" onSignOut={signOut} onDelete={deletePatientAccount} />}
+      {!editing && <AccountActions className="mt-8" onSignOut={signOut} onDelete={deletePatientAccount} />}
 
       {editing && (
         <div className={`${keyboardOpen ? 'static mt-6 border-t border-slate-200 bg-white pt-4' : 'fixed inset-x-0 bottom-[calc(3.8rem+var(--app-safe-bottom))] z-30 border-t border-slate-200 bg-white/95 px-4 py-3 backdrop-blur md:bottom-0'} flex gap-3 lg:static lg:mt-6 lg:justify-end lg:border-0 lg:bg-transparent lg:p-0`}>

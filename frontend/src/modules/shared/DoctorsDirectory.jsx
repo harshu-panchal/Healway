@@ -19,6 +19,12 @@ import PageLoader from '../../components/PageLoader'
 
 const ITEMS_PER_PAGE = 12
 
+const HIDDEN_DIRECTORY_CATEGORIES = new Set([
+  'RADIOLOGY CENTRES',
+  'SURGEON',
+  'GENERAL PHYSICIAN',
+])
+
 const directoryApiClient = new ApiClient('patient')
 
 const formatClinicAddress = (clinicDetails) => {
@@ -142,6 +148,7 @@ const DoctorsDirectory = ({ backTo }) => {
       const clean = String(raw || '').trim()
       if (!clean) return
       const key = clean.toUpperCase()
+      if (HIDDEN_DIRECTORY_CATEGORIES.has(key)) return
       if (!map.has(key)) map.set(key, key)
     }
 

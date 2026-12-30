@@ -286,6 +286,7 @@ exports.createDoctor = asyncHandler(async (req, res) => {
     profileImage,
     providerType,
     availabilitySlots,
+    sortOrder,
   } = req.body;
 
   const resolvedType = Object.values(PROVIDER_TYPES).includes(providerType) ? providerType : PROVIDER_TYPES.CONSULTANT_DOCTOR;
@@ -349,6 +350,12 @@ exports.createDoctor = asyncHandler(async (req, res) => {
   const inPersonOriginal = originalFee ?? finalFee ?? 0;
   const inPersonFinal = Math.max(0, finalFee ?? (inPersonOriginal - discountAmount));
 
+  let resolvedSortOrder = toOptionalNumber(sortOrder);
+  if (resolvedSortOrder === undefined) {
+    const lastDoctor = await Doctor.findOne().sort({ sortOrder: -1 }).select('sortOrder').lean();
+    resolvedSortOrder = (lastDoctor?.sortOrder ?? 0) + 1;
+  }
+
   const doctor = await Doctor.create({
     firstName: resolvedName.firstName,
     profileImage: processedProfileImage,
@@ -357,6 +364,7 @@ exports.createDoctor = asyncHandler(async (req, res) => {
     phone: normalizedPhone,
     gender,
     providerType: resolvedType,
+    sortOrder: resolvedSortOrder,
     specialization: specialization ? String(specialization).trim() : undefined,
     licenseNumber: normalizedLicense,
     experienceYears: toOptionalNumber(experienceYears),
@@ -790,6 +798,7 @@ exports.updateDoctor = asyncHandler(async (req, res) => {
     profileImage,
     providerType,
     availabilitySlots,
+    sortOrder,
   } = req.body;
 
   const doctor = await Doctor.findById(id);
@@ -822,6 +831,9 @@ exports.updateDoctor = asyncHandler(async (req, res) => {
   if (bio !== undefined) doctor.bio = bio;
   if (isActive !== undefined) doctor.isActive = Boolean(isActive);
   if (isDoctor !== undefined) doctor.isDoctor = Boolean(isDoctor);
+  if (sortOrder !== undefined && sortOrder !== null && sortOrder !== '' && Number.isFinite(Number(sortOrder))) {
+    doctor.sortOrder = Math.max(0, parseInt(sortOrder, 10));
+  }
 
   if (profileImage !== undefined) {
     if (profileImage === null || profileImage === '') {

@@ -1,4 +1,5 @@
 import AccountActions from "../../../components/AccountActions";
+import ChangePasswordCard from "../../../components/ChangePasswordCard";
 import { confirmDialog } from '../../../utils/dialog'
 import { openFileViewer } from "../../../utils/fileViewer";
 import { useState, useEffect, useRef } from "react";
@@ -6,6 +7,7 @@ import { useLocation } from "react-router-dom";
 import {
   getDoctorProfile,
   updateDoctorProfile,
+  updateDoctorPassword,
   getSupportTickets,
   getServices,
   getStates,
@@ -421,6 +423,7 @@ const DoctorProfile = () => {
       videoCall: { original: 0, discount: 0, final: 0, selectedDays: [] },
       voiceCall: { original: 0, discount: 0, final: 0, selectedDays: [] },
       homeVisit: { original: 0, discount: 0, final: 0, selectedDays: [] },
+      followUp: 0,
     },
     // Keep top-level for internal logic if needed, but primary source is now fees object
     original_fees: 0,
@@ -462,6 +465,7 @@ const DoctorProfile = () => {
     },
     status: "pending",
     isActive: true,
+    hasPassword: false,
   });
 
   const [referralInfo, setReferralInfo] = useState({ code: "", count: 0 });
@@ -498,6 +502,7 @@ const DoctorProfile = () => {
     return {
       firstName: doctor.firstName || "",
       lastName: doctor.lastName || "",
+      hasPassword: Boolean(doctor.hasPassword),
       email: doctor.email || "",
       phone: doctor.phone || "",
       gender: doctor.gender || "",
@@ -567,6 +572,7 @@ const DoctorProfile = () => {
               ? doctor.fees.homeVisit.selectedDays
               : [],
           },
+          followUp: doctor.fees.followUp ?? 0,
         }
         : {
           inPerson: {
@@ -596,6 +602,7 @@ const DoctorProfile = () => {
             final: 0,
             selectedDays: [],
           },
+          followUp: 0,
         },
       original_fees: doctor.original_fees || 0,
       discount_amount: doctor.discount_amount || 0,
@@ -2848,6 +2855,41 @@ const DoctorProfile = () => {
                                   ₹{formData.fees.inPerson.final}
                                 </span>
                               </div>
+                              <div className="pt-2 border-t border-slate-200">
+                                {isEditing ? (
+                                  <div>
+                                    <label className="mb-1 block text-sm font-bold uppercase tracking-wide text-slate-500">
+                                      Follow-up Consultation (₹)
+                                    </label>
+                                    <input
+                                      type="number"
+                                      min="0"
+                                      value={formData.fees.followUp || ""}
+                                      onChange={(e) =>
+                                        handleInputChange(
+                                          "fees.followUp",
+                                          e.target.value === ""
+                                            ? 0
+                                            : Math.max(0, Number(e.target.value) || 0),
+                                        )
+                                      }
+                                      placeholder="0"
+                                      className="w-full rounded-md border border-slate-200 bg-white px-3 py-2.5 text-base font-medium text-slate-900 transition focus:ring-2 focus:ring-primary/20"
+                                    />
+                                  </div>
+                                ) : (
+                                  <div className="flex items-center justify-between">
+                                    <span className="text-sm font-bold text-slate-500 uppercase">
+                                      Follow-up Consultation
+                                    </span>
+                                    <span className="text-base font-bold text-slate-900">
+                                      {Number(formData.fees.followUp) > 0
+                                        ? `₹${formData.fees.followUp}`
+                                        : "Not set"}
+                                    </span>
+                                  </div>
+                                )}
+                              </div>
                               {isEditing && (
                                 <div className="pt-2 border-t border-slate-200">
                                   <label className="mb-1 block text-sm font-bold uppercase tracking-wide text-slate-500">
@@ -3897,9 +3939,16 @@ const DoctorProfile = () => {
               )}
             </div>
 
+            <ChangePasswordCard
+              className="mt-6"
+              hasPassword={Boolean(formData.hasPassword)}
+              onSave={updateDoctorPassword}
+              onSuccess={() => setFormData((prev) => ({ ...prev, hasPassword: true }))}
+            />
+
             {!isEditing && (
               <AccountActions
-                className="mt-12"
+                className="mt-8"
                 onSignOut={handleSignOut}
                 onDelete={async (reason) => {
                   const { deleteDoctorAccount } = await import("../doctor-services/doctorService");

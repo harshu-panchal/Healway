@@ -7,6 +7,7 @@ const {
   verifyOtpHash,
 } = require('../utils/otpService');
 const { sendMobileOtp } = require('./smsService');
+const { sendLoginOtpEmail } = require('./emailService');
 const {
   setOtpRecord,
   getOtpRecord,
@@ -19,6 +20,11 @@ const DEFAULT_LOGIN_OTP_CODE = '1234';
 const findUserByPhone = async (role, phone) => {
   const Model = getModelForRole(role);
   return Model.findOne({ phone });
+};
+
+const findUserByEmail = async (role, email) => {
+  const Model = getModelForRole(role);
+  return Model.findOne({ email: String(email).trim().toLowerCase() });
 };
 
 const ensureRoleSupported = (role) => {
@@ -49,11 +55,9 @@ const isDefaultLoginOtp = (phone, otp) => (
   isDefaultLoginOtpPhone(phone) && String(otp) === DEFAULT_LOGIN_OTP_CODE
 );
 
-const getEligibleUserForLogin = async (role, normalizedPhone) => {
-  const user = await findUserByPhone(role, normalizedPhone);
-
+const ensureEligibleUser = (role, user, notFoundMessage) => {
   if (!user) {
-    const error = new Error('Invalid phone number or account not found');
+    const error = new Error(notFoundMessage);
     error.status = 404;
     throw error;
   }
@@ -79,8 +83,65 @@ const getEligibleUserForLogin = async (role, normalizedPhone) => {
   return user;
 };
 
-const requestLoginOtp = async ({ role, phone }) => {
+const getEligibleUserForLogin = async (role, normalizedPhone) => {
+  const user = await findUserByPhone(role, normalizedPhone);
+  return ensureEligibleUser(role, user, 'Invalid phone number or account not found');
+};
+
+const getEligibleUserForEmailLogin = async (role, normalizedEmail) => {
+  const user = await findUserByEmail(role, normalizedEmail);
+  return ensureEligibleUser(role, user, 'Invalid email address or account not found');
+};
+
+const requestLoginOtp = async ({ role, phone, email }) => {
   ensureRoleSupported(role);
+
+  if (email && !phone) {
+    const normalizedEmail = String(email).trim().toLowerCase();
+    const emailRegex = /^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/;
+    if (!emailRegex.test(normalizedEmail)) {
+      const error = new Error('Invalid email address');
+      error.status = 400;
+      throw error;
+    }
+
+    const eligibleUser = await getEligibleUserForEmailLogin(role, normalizedEmail);
+
+    const otp = generateOtp(OTP_CONFIG.OTP_LENGTH);
+    const otpHash = await hashOtp(otp);
+
+    const expiryMinutes = OTP_CONFIG.OTP_EXPIRY_MINUTES;
+    const expiresAt = Date.now() + (expiryMinutes * 60 * 1000);
+
+    const otpData = {
+      otpHash,
+      attempts: 0,
+      maxAttempts: OTP_CONFIG.MAX_ATTEMPTS,
+      expiresAt,
+    };
+
+    const key = `${role}:email:${normalizedEmail}`;
+    await setOtpRecord(key, otpData, expiryMinutes * 60 * 1000);
+
+    const fullName = [eligibleUser.firstName, eligibleUser.lastName].filter(Boolean).join(' ').trim();
+    try {
+      await sendLoginOtpEmail({
+        role,
+        email: normalizedEmail,
+        otp,
+        name: fullName,
+        registeringAs: eligibleUser.registeringAs,
+      });
+    } catch (error) {
+      await deleteOtpRecord(key);
+      throw error;
+    }
+
+    return {
+      message: 'OTP sent to registered email address.',
+      email: normalizedEmail,
+    };
+  }
 
   const normalizedPhone = normalizePhone(phone);
 
@@ -130,32 +191,49 @@ const requestLoginOtp = async ({ role, phone }) => {
   };
 };
 
-const verifyLoginOtp = async ({ role, phone, otp }) => {
+const verifyLoginOtp = async ({ role, phone, email, otp }) => {
   ensureRoleSupported(role);
 
-  const normalizedPhone = normalizePhone(phone);
+  const isEmailChannel = Boolean(email && !phone);
+  let key;
+  let normalizedEmail = null;
+  let normalizedPhone = null;
 
-  if (!normalizedPhone || normalizedPhone.length < 10) {
-    const error = new Error('Invalid phone number');
-    error.status = 400;
-    throw error;
+  if (isEmailChannel) {
+    normalizedEmail = String(email).trim().toLowerCase();
+    const emailRegex = /^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/;
+    if (!emailRegex.test(normalizedEmail)) {
+      const error = new Error('Invalid email address');
+      error.status = 400;
+      throw error;
+    }
+    key = `${role}:email:${normalizedEmail}`;
+  } else {
+    normalizedPhone = normalizePhone(phone);
+
+    if (!normalizedPhone || normalizedPhone.length < 10) {
+      const error = new Error('Invalid phone number');
+      error.status = 400;
+      throw error;
+    }
+
+    if (isDefaultLoginOtp(normalizedPhone, otp)) {
+      const user = await getEligibleUserForLogin(role, normalizedPhone);
+
+      user.lastLoginAt = new Date();
+      await user.save({ validateBeforeSave: false });
+
+      await deleteOtpRecord(`${role}:${normalizedPhone}`);
+
+      return {
+        user,
+        message: 'OTP verified successfully.',
+      };
+    }
+
+    key = `${role}:${normalizedPhone}`;
   }
 
-  if (isDefaultLoginOtp(normalizedPhone, otp)) {
-    const user = await getEligibleUserForLogin(role, normalizedPhone);
-
-    user.lastLoginAt = new Date();
-    await user.save({ validateBeforeSave: false });
-
-    await deleteOtpRecord(`${role}:${normalizedPhone}`);
-
-    return {
-      user,
-      message: 'OTP verified successfully.',
-    };
-  }
-
-  const key = `${role}:${normalizedPhone}`;
   const record = await getOtpRecord(key);
 
   if (!record) {
@@ -192,7 +270,9 @@ const verifyLoginOtp = async ({ role, phone, otp }) => {
   }
 
   // Get user
-  const user = await findUserByPhone(role, normalizedPhone);
+  const user = isEmailChannel
+    ? await findUserByEmail(role, normalizedEmail)
+    : await findUserByPhone(role, normalizedPhone);
 
   if (!user) {
     await deleteOtpRecord(key);
@@ -214,9 +294,57 @@ const verifyLoginOtp = async ({ role, phone, otp }) => {
   };
 };
 
+const loginWithPassword = async ({ role, identifier, password }) => {
+  ensureRoleSupported(role);
+
+  const rawIdentifier = String(identifier || '').trim();
+  if (!rawIdentifier || !password) {
+    const error = new Error('Email or phone number and password are required.');
+    error.status = 400;
+    throw error;
+  }
+
+  let user = null;
+  if (rawIdentifier.includes('@')) {
+    user = await findUserByEmail(role, rawIdentifier.toLowerCase());
+  } else {
+    const normalizedPhone = normalizePhone(rawIdentifier);
+    if (!normalizedPhone || normalizedPhone.length < 10) {
+      const error = new Error('Please enter a valid email address or 10-digit phone number.');
+      error.status = 400;
+      throw error;
+    }
+    user = await findUserByPhone(role, normalizedPhone);
+  }
+
+  ensureEligibleUser(role, user, 'Invalid email/phone or account not found.');
+
+  if (!user.password) {
+    const error = new Error('Password is not set for this account. Please login using Mobile OTP or Email OTP.');
+    error.status = 400;
+    throw error;
+  }
+
+  const isMatch = await user.comparePassword(String(password));
+  if (!isMatch) {
+    const error = new Error('Invalid password. Please try again.');
+    error.status = 401;
+    throw error;
+  }
+
+  user.lastLoginAt = new Date();
+  await user.save({ validateBeforeSave: false });
+
+  return {
+    user,
+    message: 'Login successful.',
+  };
+};
+
 module.exports = {
   requestLoginOtp,
   verifyLoginOtp,
+  loginWithPassword,
   normalizePhone,
 };
 

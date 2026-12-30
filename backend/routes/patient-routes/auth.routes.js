@@ -5,6 +5,7 @@ const {
   requestLoginOtp,
   getPatientProfile,
   updatePatientProfile,
+  setPatientPassword,
   logoutPatient,
   refreshToken,
   getPatientById,
@@ -25,6 +26,7 @@ router.post('/login', sanitizeInput, authRateLimiter, loginPatient);
 router.post('/refresh-token', sanitizeInput, refreshToken);
 router.get('/me', protect(ROLES.PATIENT), getPatientProfile);
 router.put('/me', protect(ROLES.PATIENT), sanitizeInput, updatePatientProfile);
+router.put('/password', protect(ROLES.PATIENT), sanitizeInput, setPatientPassword);
 router.delete('/me', protect(ROLES.PATIENT), deletePatientAccount);
 router.post('/logout', protect(ROLES.PATIENT), logoutPatient);
 router.get('/profile/:id', protect(ROLES.PATIENT, ROLES.ADMIN), getPatientById);

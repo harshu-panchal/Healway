@@ -5,6 +5,7 @@ const {
   requestLoginOtp,
   getDoctorProfile,
   updateDoctorProfile,
+  setDoctorPassword,
   logoutDoctor,
   refreshToken,
   getDoctorById,
@@ -27,6 +28,7 @@ router.post('/login', sanitizeInput, authRateLimiter, loginDoctor);
 router.post('/refresh-token', sanitizeInput, refreshToken);
 router.get('/me', protect(ROLES.DOCTOR), getDoctorProfile);
 router.put('/me', protect(ROLES.DOCTOR), sanitizeInput, updateDoctorProfile);
+router.put('/password', protect(ROLES.DOCTOR), sanitizeInput, setDoctorPassword);
 router.get('/me/approval', protect(ROLES.DOCTOR), getApprovalInfo);
 router.post('/me/approval', protect(ROLES.DOCTOR), submitForApproval);
 router.delete('/me', protect(ROLES.DOCTOR), deleteDoctorAccount);

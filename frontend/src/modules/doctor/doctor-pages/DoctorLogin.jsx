@@ -65,6 +65,9 @@ const getInitialLoginStateForRole = (role) => {
   if (role === 'patient' || role === 'supporting_partner') {
     return {
       phone: typeof window !== 'undefined' ? (localStorage.getItem('rememberedPatientPhone') || '') : '',
+      email: '',
+      identifier: '',
+      password: '',
       otp: '',
       remember:
         typeof window !== 'undefined'
@@ -75,6 +78,9 @@ const getInitialLoginStateForRole = (role) => {
 
   return {
     phone: typeof window !== 'undefined' ? (localStorage.getItem('rememberedDoctorPhone') || '') : '',
+    email: '',
+    identifier: '',
+    password: '',
     otp: '',
     remember:
       typeof window !== 'undefined'
@@ -127,7 +133,10 @@ const DoctorLogin = ({ embedded = false, initialMode, initialRole }) => {
   )
 
 
-  // OTP flow states
+  // OTP & Password flow states
+  const [loginMethod, setLoginMethod] = useState('mobile_otp') // 'mobile_otp' | 'email_otp' | 'password'
+  const [showLoginPassword, setShowLoginPassword] = useState(false)
+  const [showSignupPassword, setShowSignupPassword] = useState(false)
   const [otpSent, setOtpSent] = useState(false)
   const [otpTimer, setOtpTimer] = useState(0)
   const [isSubmitting, setIsSubmitting] = useState(false)
@@ -198,6 +207,8 @@ const DoctorLogin = ({ embedded = false, initialMode, initialRole }) => {
     clinicImages: [], // Array for clinic/hospital images
     termsAccepted: false,
     isDoctor: true,
+    password: '',
+    referenceName: '',
     referralCode: '',
     providerType: PROVIDER_TYPES.CONSULTANT_DOCTOR,
   }
@@ -225,6 +236,8 @@ const DoctorLogin = ({ embedded = false, initialMode, initialRole }) => {
     lastName: '',
     email: '',
     phone: '',
+    password: '',
+    referenceName: '',
     referralCode: '',
     degree: '',
     profession: '',
@@ -631,12 +644,52 @@ const DoctorLogin = ({ embedded = false, initialMode, initialRole }) => {
     toast.error(`No ${roleLabel} account for this number yet. Create it below.`)
   }
 
-  // Send OTP function
+  // Send OTP function (Mobile or Email)
+  const handleLoginMethodChange = (method) => {
+    setLoginMethod(method)
+    setOtpSent(false)
+    setOtpTimer(0)
+    const currentData = getCurrentLoginData()
+    setCurrentLoginData({ ...currentData, otp: '' })
+  }
+
   const handleSendOtp = async () => {
     const loginData = getCurrentLoginData()
 
+    if (loginMethod === 'email_otp') {
+      const cleanEmail = (loginData.email || '').trim().toLowerCase()
+      const emailRegex = /^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/
+      if (!emailRegex.test(cleanEmail)) {
+        toast.error('Please enter a valid email address')
+        return
+      }
+
+      setIsSendingOtp(true)
+      try {
+        const response = (userRole === 'patient' || userRole === 'supporting_partner')
+          ? await requestPatientLoginOtp({ email: cleanEmail })
+          : await requestDoctorOtp({ email: cleanEmail })
+
+        if (response && response.success) {
+          setOtpSent(true)
+          setOtpTimer(60)
+          setCurrentLoginData({ ...loginData, email: cleanEmail })
+          toast.success('OTP sent to your email address')
+        } else {
+          toast.error(response?.message || 'Failed to send OTP. Please try again.')
+        }
+      } catch (error) {
+        console.error('Send Email OTP error:', error)
+        const errorMessage = error.response?.data?.message || error.message || 'An error occurred. Please try again.'
+        toast.error(errorMessage)
+      } finally {
+        setIsSendingOtp(false)
+      }
+      return
+    }
+
     // Clean phone number (remove spaces, dashes, etc.)
-    const cleanPhone = loginData.phone.replace(/\D/g, '')
+    const cleanPhone = (loginData.phone || '').replace(/\D/g, '')
 
     if (!cleanPhone || cleanPhone.length < 10) {
       toast.error('Please enter a valid mobile number')
@@ -689,16 +742,34 @@ const DoctorLogin = ({ embedded = false, initialMode, initialRole }) => {
 
     const loginData = getCurrentLoginData()
 
-    // If OTP not sent, send it first
-    if (!otpSent) {
-      await handleSendOtp()
-      return
-    }
+    let credentials
+    if (loginMethod === 'password') {
+      const identifier = (loginData.identifier || '').trim()
+      if (!identifier) {
+        toast.error('Please enter your email or mobile number')
+        return
+      }
+      if (!loginData.password) {
+        toast.error('Please enter your password')
+        return
+      }
+      credentials = { identifier, password: loginData.password }
+    } else {
+      // If OTP not sent, send it first
+      if (!otpSent) {
+        await handleSendOtp()
+        return
+      }
 
-    // Verify OTP
-    if (!loginData.otp || loginData.otp.length !== OTP_LENGTH) {
-      toast.error('Please enter the 4-digit OTP')
-      return
+      // Verify OTP
+      if (!loginData.otp || loginData.otp.length !== OTP_LENGTH) {
+        toast.error('Please enter the 4-digit OTP')
+        return
+      }
+
+      credentials = loginMethod === 'email_otp'
+        ? { email: (loginData.email || '').trim().toLowerCase(), otp: loginData.otp }
+        : { phone: loginData.phone, otp: loginData.otp }
     }
 
     setIsSubmitting(true)
@@ -706,16 +777,17 @@ const DoctorLogin = ({ embedded = false, initialMode, initialRole }) => {
     try {
       if (userRole === 'patient' || userRole === 'supporting_partner') {
         // Patient / Referring Doctor / Supporting Partner login flow
-        const response = await loginPatientFromDoctor({ phone: loginData.phone, otp: loginData.otp })
+        const response = await loginPatientFromDoctor(credentials)
 
         if (response && response.tokens) {
           storePatientTokensFromDoctor(response.tokens, loginData.remember)
 
           // Handle Remember Me logic
-          if (loginData.remember) {
-            localStorage.setItem('rememberedPatientPhone', loginData.phone)
+          const phoneToRemember = loginData.phone || response.patient?.phone || ''
+          if (loginData.remember && phoneToRemember) {
+            localStorage.setItem('rememberedPatientPhone', phoneToRemember)
             localStorage.setItem('patientRememberMe', 'true')
-          } else {
+          } else if (!loginData.remember) {
             localStorage.removeItem('rememberedPatientPhone')
             localStorage.setItem('patientRememberMe', 'false')
           }
@@ -726,7 +798,10 @@ const DoctorLogin = ({ embedded = false, initialMode, initialRole }) => {
           // Register FCM token after patient login (fire-and-forget)
           registerFCMToken('patient', true).catch(() => { })
           setCurrentLoginData({
-            phone: loginData.remember ? loginData.phone : '',
+            phone: loginData.remember ? (loginData.phone || '') : '',
+            email: '',
+            identifier: '',
+            password: '',
             otp: '',
             remember: loginData.remember
           })
@@ -741,16 +816,17 @@ const DoctorLogin = ({ embedded = false, initialMode, initialRole }) => {
         }
       } else {
         // Doctor login flow (existing)
-        const response = await loginDoctor({ phone: loginData.phone, otp: loginData.otp })
+        const response = await loginDoctor(credentials)
 
         if (response && response.tokens) {
           storeDoctorTokens(response.tokens, loginData.remember)
 
           // Handle Remember Me logic
-          if (loginData.remember) {
-            localStorage.setItem('rememberedDoctorPhone', loginData.phone)
+          const phoneToRemember = loginData.phone || response.doctor?.phone || ''
+          if (loginData.remember && phoneToRemember) {
+            localStorage.setItem('rememberedDoctorPhone', phoneToRemember)
             localStorage.setItem('doctorRememberMe', 'true')
-          } else {
+          } else if (!loginData.remember) {
             localStorage.removeItem('rememberedDoctorPhone')
             localStorage.setItem('doctorRememberMe', 'false')
           }
@@ -761,7 +837,10 @@ const DoctorLogin = ({ embedded = false, initialMode, initialRole }) => {
           // Register FCM token after doctor login (fire-and-forget)
           registerFCMToken('doctor', true).catch(() => { })
           setCurrentLoginData({
-            phone: loginData.remember ? loginData.phone : '',
+            phone: loginData.remember ? (loginData.phone || '') : '',
+            email: '',
+            identifier: '',
+            password: '',
             otp: '',
             remember: loginData.remember
           })
@@ -861,6 +940,11 @@ const DoctorLogin = ({ embedded = false, initialMode, initialRole }) => {
       return
     }
 
+    if (!patientSignupData.password || patientSignupData.password.length < 8) {
+      toast.error('Password must be at least 8 characters')
+      return
+    }
+
     if (patientSignupData.referralCode) {
       const code = normalizeReferralCode(patientSignupData.referralCode)
       if (code.length < 4) {
@@ -890,6 +974,8 @@ const DoctorLogin = ({ embedded = false, initialMode, initialRole }) => {
         lastName: patientSignupData.lastName || '',
         email: patientSignupData.email,
         phone: patientSignupData.phone,
+        password: patientSignupData.password,
+        referenceName: patientSignupData.referenceName?.trim() || undefined,
         referralCode: patientSignupData.referralCode || undefined,
         registeringAs: effectiveRegisteringAs,
         degree: effectiveRegisteringAs === 'doctor' ? patientSignupData.degree.trim() : '',
@@ -1324,6 +1410,11 @@ const DoctorLogin = ({ embedded = false, initialMode, initialRole }) => {
       return
     }
 
+    if (!doctorSignupData.password || doctorSignupData.password.length < 8) {
+      toast.error('Password must be at least 8 characters')
+      return
+    }
+
     if (isConsultantDoctorType && !selectedSpec) {
       toast.error('Please select a specialization from the list.')
       return
@@ -1358,6 +1449,7 @@ const DoctorLogin = ({ embedded = false, initialMode, initialRole }) => {
         lastName: doctorSignupData.lastName.trim() || '',
         email: doctorSignupData.email.trim(),
         phone: doctorSignupData.phone,
+        password: doctorSignupData.password,
         providerType: inferProviderTypeFromSpecialization(doctorSignupData.specialization),
         specialtyId: doctorSignupData.specialtyId || selectedSpec?._id || undefined,
         specialization: isConsultantDoctorType ? doctorSignupData.specialization : undefined,
@@ -1393,6 +1485,7 @@ const DoctorLogin = ({ embedded = false, initialMode, initialRole }) => {
           : undefined,
         clinicImages: doctorSignupData.clinicImages.length > 0 ? doctorSignupData.clinicImages : undefined,
         documents: doctorSignupData.documents.length > 0 ? doctorSignupData.documents : undefined,
+        referenceName: doctorSignupData.referenceName?.trim() || undefined,
         referralCode: doctorSignupData.referralCode || undefined,
       }
 
@@ -1577,35 +1670,144 @@ const DoctorLogin = ({ embedded = false, initialMode, initialRole }) => {
                 className="flex flex-col gap-5 sm:gap-6"
                 onSubmit={handleLoginSubmit}
               >
-                {/* Mobile Number Input */}
-                <div className="flex flex-col gap-1.5">
-                  <label htmlFor="login-phone" className="text-sm font-semibold text-slate-700">
-                    Mobile Number
-                  </label>
-                  <div className="relative">
-                    <span className="absolute inset-y-0 left-3 flex items-center text-primary">
-                      <IoCallOutline className="h-5 w-5" aria-hidden="true" />
-                    </span>
-                    <input
-                      id="login-phone"
-                      name="phone"
-                      type="tel"
-                      value={getCurrentLoginData().phone}
-                      onChange={handleLoginChange}
-                      autoComplete="tel"
-                      required
-                      placeholder="9876543210"
-                      maxLength={10}
-                      inputMode="numeric"
-                      disabled={otpSent}
-                      className="w-full rounded-xl border border-slate-200 bg-white px-4 py-3.5 pl-11 text-base text-slate-900 shadow-sm outline-none transition focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20 disabled:bg-slate-50 disabled:cursor-not-allowed"
-                      style={{ '--tw-ring-color': 'var(--color-primary-border)' }}
-                    />
-                  </div>
+                {/* Login Method Selector */}
+                <div className="grid grid-cols-3 gap-1.5 rounded-xl bg-slate-100 p-1">
+                  {[
+                    { id: 'mobile_otp', label: 'Mobile OTP' },
+                    { id: 'email_otp', label: 'Email OTP' },
+                    { id: 'password', label: 'Password' },
+                  ].map((tab) => (
+                    <button
+                      key={tab.id}
+                      type="button"
+                      onClick={() => handleLoginMethodChange(tab.id)}
+                      className={`rounded-lg px-2 py-2 text-xs font-semibold transition ${
+                        loginMethod === tab.id
+                          ? 'bg-white text-primary shadow-sm'
+                          : 'text-slate-600 hover:text-slate-900'
+                      }`}
+                    >
+                      {tab.label}
+                    </button>
+                  ))}
                 </div>
 
+                {loginMethod === 'mobile_otp' && (
+                  /* Mobile Number Input */
+                  <div className="flex flex-col gap-1.5">
+                    <label htmlFor="login-phone" className="text-sm font-semibold text-slate-700">
+                      Mobile Number
+                    </label>
+                    <div className="relative">
+                      <span className="absolute inset-y-0 left-3 flex items-center text-primary">
+                        <IoCallOutline className="h-5 w-5" aria-hidden="true" />
+                      </span>
+                      <input
+                        id="login-phone"
+                        name="phone"
+                        type="tel"
+                        value={getCurrentLoginData().phone}
+                        onChange={handleLoginChange}
+                        autoComplete="tel"
+                        required
+                        placeholder="9876543210"
+                        maxLength={10}
+                        inputMode="numeric"
+                        disabled={otpSent}
+                        className="w-full rounded-xl border border-slate-200 bg-white px-4 py-3.5 pl-11 text-base text-slate-900 shadow-sm outline-none transition focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20 disabled:bg-slate-50 disabled:cursor-not-allowed"
+                        style={{ '--tw-ring-color': 'var(--color-primary-border)' }}
+                      />
+                    </div>
+                  </div>
+                )}
+
+                {loginMethod === 'email_otp' && (
+                  /* Email OTP Input */
+                  <div className="flex flex-col gap-1.5">
+                    <label htmlFor="login-email" className="text-sm font-semibold text-slate-700">
+                      Email Address
+                    </label>
+                    <div className="relative">
+                      <span className="absolute inset-y-0 left-3 flex items-center text-primary">
+                        <IoMailOutline className="h-5 w-5" aria-hidden="true" />
+                      </span>
+                      <input
+                        id="login-email"
+                        name="email"
+                        type="email"
+                        value={getCurrentLoginData().email || ''}
+                        onChange={handleLoginChange}
+                        autoComplete="email"
+                        required
+                        placeholder="you@example.com"
+                        disabled={otpSent}
+                        className="w-full rounded-xl border border-slate-200 bg-white px-4 py-3.5 pl-11 text-base text-slate-900 shadow-sm outline-none transition focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20 disabled:bg-slate-50 disabled:cursor-not-allowed"
+                        style={{ '--tw-ring-color': 'var(--color-primary-border)' }}
+                      />
+                    </div>
+                  </div>
+                )}
+
+                {loginMethod === 'password' && (
+                  <>
+                    <div className="flex flex-col gap-1.5">
+                      <label htmlFor="login-identifier" className="text-sm font-semibold text-slate-700">
+                        Email or Mobile Number
+                      </label>
+                      <div className="relative">
+                        <span className="absolute inset-y-0 left-3 flex items-center text-primary">
+                          <IoPersonOutline className="h-5 w-5" aria-hidden="true" />
+                        </span>
+                        <input
+                          id="login-identifier"
+                          name="identifier"
+                          type="text"
+                          value={getCurrentLoginData().identifier || ''}
+                          onChange={handleLoginChange}
+                          autoComplete="username"
+                          required
+                          placeholder="you@example.com or 9876543210"
+                          className="w-full rounded-xl border border-slate-200 bg-white px-4 py-3.5 pl-11 text-base text-slate-900 shadow-sm outline-none transition focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
+                          style={{ '--tw-ring-color': 'var(--color-primary-border)' }}
+                        />
+                      </div>
+                    </div>
+
+                    <div className="flex flex-col gap-1.5">
+                      <label htmlFor="login-password" className="text-sm font-semibold text-slate-700">
+                        Password
+                      </label>
+                      <div className="relative">
+                        <span className="absolute inset-y-0 left-3 flex items-center text-primary">
+                          <IoLockClosedOutline className="h-5 w-5" aria-hidden="true" />
+                        </span>
+                        <input
+                          id="login-password"
+                          name="password"
+                          type={showLoginPassword ? 'text' : 'password'}
+                          value={getCurrentLoginData().password || ''}
+                          onChange={handleLoginChange}
+                          autoComplete="current-password"
+                          required
+                          placeholder="Enter your password"
+                          className="w-full rounded-xl border border-slate-200 bg-white px-4 py-3.5 pl-11 pr-11 text-base text-slate-900 shadow-sm outline-none transition focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
+                          style={{ '--tw-ring-color': 'var(--color-primary-border)' }}
+                        />
+                        <button
+                          type="button"
+                          onClick={() => setShowLoginPassword((prev) => !prev)}
+                          className="absolute inset-y-0 right-3 flex items-center text-slate-400 hover:text-slate-600"
+                          aria-label={showLoginPassword ? 'Hide password' : 'Show password'}
+                        >
+                          {showLoginPassword ? <IoEyeOffOutline className="h-5 w-5" /> : <IoEyeOutline className="h-5 w-5" />}
+                        </button>
+                      </div>
+                    </div>
+                  </>
+                )}
+
                 {/* OTP Input Section - Show after OTP is sent */}
-                {otpSent && (
+                {loginMethod !== 'password' && otpSent && (
                   <motion.div
                     initial={{ opacity: 0, height: 0 }}
                     animate={{ opacity: 1, height: 'auto' }}
@@ -1655,7 +1857,7 @@ const DoctorLogin = ({ embedded = false, initialMode, initialRole }) => {
                         }}
                         className="font-semibold text-primary hover:text-primary-dark transition"
                       >
-                        Change Number
+                        {loginMethod === 'email_otp' ? 'Change Email' : 'Change Number'}
                       </button>
                     </div>
                   </motion.div>
@@ -1681,7 +1883,14 @@ const DoctorLogin = ({ embedded = false, initialMode, initialRole }) => {
                   className="flex h-12 items-center justify-center gap-2 rounded-xl bg-primary text-base font-semibold text-white shadow-md shadow-[rgba(27, 154, 47,0.25)] transition hover:bg-primary-dark focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-70"
                   style={{ boxShadow: '0 4px 6px -1px rgba(27, 154, 47, 0.25)' }}
                 >
-                  {isSubmitting ? (
+                  {loginMethod === 'password' ? (
+                    isSubmitting ? 'Signing in...' : (
+                      <>
+                        Sign In
+                        <IoArrowForwardOutline className="h-5 w-5" aria-hidden="true" />
+                      </>
+                    )
+                  ) : isSubmitting ? (
                     otpSent ? 'Verifying...' : 'Sending OTP...'
                   ) : isSendingOtp ? (
                     'Sending OTP...'
@@ -1846,58 +2055,64 @@ const DoctorLogin = ({ embedded = false, initialMode, initialRole }) => {
                 </div>
 
                 <div className="flex flex-col gap-1.5">
-                  <label htmlFor="patient-referralCode" className="text-sm font-semibold text-slate-700">
-                    Referral Code (Optional)
+                  <label htmlFor="patient-password" className="text-sm font-semibold text-slate-700">
+                    Password <span className="text-red-500">*</span>
                   </label>
                   <div className="relative">
                     <span className="absolute inset-y-0 left-3 flex items-center text-primary">
-                      <IoGiftOutline className="h-5 w-5" aria-hidden="true" />
+                      <IoLockClosedOutline className="h-5 w-5" aria-hidden="true" />
                     </span>
                     <input
-                      id="patient-referralCode"
-                      name="referralCode"
-                      type="text"
-                      value={patientSignupData.referralCode}
+                      id="patient-password"
+                      name="password"
+                      type={showSignupPassword ? 'text' : 'password'}
+                      value={patientSignupData.password}
                       onChange={handlePatientSignupChange}
-                      placeholder="Enter referral code (e.g. RFX7K9M2)"
-                      maxLength={16}
-                      className={`w-full rounded-xl border bg-white px-4 py-3.5 pl-11 pr-10 text-sm uppercase tracking-wider text-slate-900 shadow-sm outline-none transition focus:outline-none focus:ring-2 ${
-                        referralStatus.error
-                          ? 'border-red-400 focus:border-red-500 focus:ring-red-200'
-                          : referralStatus.valid
-                            ? 'border-emerald-400 focus:border-emerald-500 focus:ring-emerald-200'
-                            : 'border-slate-200 focus:border-primary focus:ring-primary/20'
-                      }`}
+                      required
+                      minLength={8}
+                      placeholder="Minimum 8 characters"
+                      className="w-full rounded-xl border border-slate-200 bg-white px-4 py-3.5 pl-11 pr-11 text-sm text-slate-900 shadow-sm outline-none transition focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
                     />
-                    {patientSignupData.referralCode && (
+                    <button
+                      type="button"
+                      onClick={() => setShowSignupPassword((prev) => !prev)}
+                      className="absolute inset-y-0 right-3 flex items-center text-slate-400 hover:text-slate-600"
+                      aria-label={showSignupPassword ? 'Hide password' : 'Show password'}
+                    >
+                      {showSignupPassword ? <IoEyeOffOutline className="h-5 w-5" /> : <IoEyeOutline className="h-5 w-5" />}
+                    </button>
+                  </div>
+                </div>
+
+                <div className="flex flex-col gap-1.5">
+                  <label htmlFor="patient-referenceName" className="text-sm font-semibold text-slate-700">
+                    Reference Name (Optional)
+                  </label>
+                  <div className="relative">
+                    <span className="absolute inset-y-0 left-3 flex items-center text-primary">
+                      <IoPersonOutline className="h-5 w-5" aria-hidden="true" />
+                    </span>
+                    <input
+                      id="patient-referenceName"
+                      name="referenceName"
+                      type="text"
+                      value={patientSignupData.referenceName}
+                      onChange={handlePatientSignupChange}
+                      placeholder="Enter reference name"
+                      maxLength={100}
+                      className="w-full rounded-xl border border-slate-200 bg-white px-4 py-3.5 pl-11 pr-10 text-sm text-slate-900 shadow-sm outline-none transition focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
+                    />
+                    {patientSignupData.referenceName && (
                       <button
                         type="button"
-                        onClick={() => {
-                          setPatientSignupData((prev) => ({ ...prev, referralCode: '' }))
-                          clearPendingReferralCode()
-                        }}
+                        onClick={() => setPatientSignupData((prev) => ({ ...prev, referenceName: '' }))}
                         className="absolute inset-y-0 right-3 flex items-center text-slate-400 hover:text-slate-600"
-                        aria-label="Clear referral code"
+                        aria-label="Clear reference name"
                       >
                         <IoCloseOutline className="h-4 w-4" />
                       </button>
                     )}
                   </div>
-                  {patientSignupData.referralCode && (
-                    referralStatus.loading ? (
-                      <p className="text-xs text-slate-500">Checking referral code...</p>
-                    ) : referralStatus.valid ? (
-                      <p className="flex items-center gap-1.5 text-xs font-medium text-emerald-600">
-                        <IoCheckmarkCircleOutline className="h-4 w-4 shrink-0" />
-                        Referred by {referralStatus.referrerName}
-                      </p>
-                    ) : referralStatus.error ? (
-                      <p className="flex items-center gap-1.5 text-xs font-medium text-red-500">
-                        <IoAlertCircleOutline className="h-4 w-4 shrink-0" />
-                        {referralStatus.error}
-                      </p>
-                    ) : null
-                  )}
                 </div>
 
                 {userRole === 'patient' && (
@@ -2203,59 +2418,66 @@ const DoctorLogin = ({ embedded = false, initialMode, initialRole }) => {
                       <section className="grid gap-3 sm:gap-4">
 
                         <div className="flex flex-col gap-1.5">
-                          <label htmlFor="doctor-referralCode" className="text-sm font-semibold text-slate-700">
-                            Referral Code (Optional)
+                          <label htmlFor="doctor-password" className="text-sm font-semibold text-slate-700">
+                            Password <span className="text-red-500">*</span>
                           </label>
                           <div className="relative">
                             <span className="absolute inset-y-0 left-3 flex items-center text-primary">
-                              <IoGiftOutline className="h-5 w-5" aria-hidden="true" />
+                              <IoLockClosedOutline className="h-5 w-5" aria-hidden="true" />
                             </span>
                             <input
-                              id="doctor-referralCode"
-                              name="referralCode"
-                              type="text"
-                              value={doctorSignupData.referralCode}
+                              id="doctor-password"
+                              name="password"
+                              type={showSignupPassword ? 'text' : 'password'}
+                              value={doctorSignupData.password}
                               onChange={handleDoctorSignupChange}
-                              placeholder="Enter referral code (e.g. RFX7K9M2)"
-                              maxLength={16}
-                              className={`w-full rounded-xl border bg-white px-4 py-3.5 pl-11 pr-10 text-sm uppercase tracking-wider text-slate-900 shadow-sm outline-none transition focus:outline-none focus:ring-2 ${
-                                referralStatus.error
-                                  ? 'border-red-400 focus:border-red-500 focus:ring-red-200'
-                                  : referralStatus.valid
-                                    ? 'border-emerald-400 focus:border-emerald-500 focus:ring-emerald-200'
-                                    : 'border-slate-200 focus:border-primary focus:ring-primary/20'
-                              }`}
+                              required
+                              minLength={8}
+                              placeholder="Minimum 8 characters"
+                              className="w-full rounded-xl border border-slate-200 bg-white px-4 py-3.5 pl-11 pr-11 text-sm text-slate-900 shadow-sm outline-none transition focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
                               style={{ '--tw-ring-color': 'var(--color-primary-border)' }}
                             />
-                            {doctorSignupData.referralCode && (
+                            <button
+                              type="button"
+                              onClick={() => setShowSignupPassword((prev) => !prev)}
+                              className="absolute inset-y-0 right-3 flex items-center text-slate-400 hover:text-slate-600"
+                              aria-label={showSignupPassword ? 'Hide password' : 'Show password'}
+                            >
+                              {showSignupPassword ? <IoEyeOffOutline className="h-5 w-5" /> : <IoEyeOutline className="h-5 w-5" />}
+                            </button>
+                          </div>
+                        </div>
+
+                        <div className="flex flex-col gap-1.5">
+                          <label htmlFor="doctor-referenceName" className="text-sm font-semibold text-slate-700">
+                            Reference Name (Optional)
+                          </label>
+                          <div className="relative">
+                            <span className="absolute inset-y-0 left-3 flex items-center text-primary">
+                              <IoPersonOutline className="h-5 w-5" aria-hidden="true" />
+                            </span>
+                            <input
+                              id="doctor-referenceName"
+                              name="referenceName"
+                              type="text"
+                              value={doctorSignupData.referenceName}
+                              onChange={handleDoctorSignupChange}
+                              placeholder="Enter reference name"
+                              maxLength={100}
+                              className="w-full rounded-xl border border-slate-200 bg-white px-4 py-3.5 pl-11 pr-10 text-sm text-slate-900 shadow-sm outline-none transition focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
+                              style={{ '--tw-ring-color': 'var(--color-primary-border)' }}
+                            />
+                            {doctorSignupData.referenceName && (
                               <button
                                 type="button"
-                                onClick={() => {
-                                  setDoctorSignupData((prev) => ({ ...prev, referralCode: '' }))
-                                  clearPendingReferralCode()
-                                }}
+                                onClick={() => setDoctorSignupData((prev) => ({ ...prev, referenceName: '' }))}
                                 className="absolute inset-y-0 right-3 flex items-center text-slate-400 hover:text-slate-600"
-                                aria-label="Clear referral code"
+                                aria-label="Clear reference name"
                               >
                                 <IoCloseOutline className="h-4 w-4" />
                               </button>
                             )}
                           </div>
-                          {doctorSignupData.referralCode && (
-                            referralStatus.loading ? (
-                              <p className="text-xs text-slate-500">Checking referral code...</p>
-                            ) : referralStatus.valid ? (
-                              <p className="flex items-center gap-1.5 text-xs font-medium text-emerald-600">
-                                <IoCheckmarkCircleOutline className="h-4 w-4 shrink-0" />
-                                Referred by {referralStatus.referrerName}
-                              </p>
-                            ) : referralStatus.error ? (
-                              <p className="flex items-center gap-1.5 text-xs font-medium text-red-500">
-                                <IoAlertCircleOutline className="h-4 w-4 shrink-0" />
-                                {referralStatus.error}
-                              </p>
-                            ) : null
-                          )}
                         </div>
 
                         <label className="flex items-start gap-3 rounded-xl bg-slate-50 px-4 py-4 text-sm text-slate-600">

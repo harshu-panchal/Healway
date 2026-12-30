@@ -104,7 +104,7 @@ const ReferralPhotoPicker = ({
   }
 
   const pickerButtonClass =
-    'relative inline-flex select-none items-center gap-2 overflow-hidden rounded-xl border border-dashed border-slate-300 bg-white px-4 py-2.5 text-sm font-semibold text-secondary transition hover:border-primary hover:bg-primary/5'
+    'relative inline-flex select-none items-center gap-2 rounded-xl border border-dashed border-slate-300 bg-white px-4 py-2.5 text-sm font-semibold text-secondary transition hover:border-primary hover:bg-primary/5 cursor-pointer disabled:cursor-not-allowed disabled:opacity-50'
 
   return (
     <div>
@@ -115,90 +115,48 @@ const ReferralPhotoPicker = ({
         Capture a photo with the camera or upload prescription, report, or clinical images.
       </p>
 
-      {flutterWebView ? (
-        <>
-          <input
-            ref={cameraInputRef}
-            id={cameraInputId}
-            type="file"
-            accept="image/*"
-            capture="environment"
-            className="pointer-events-none fixed -top-full h-0 w-0 opacity-0"
-            onChange={handleInputChange}
-          />
-          <input
-            ref={galleryInputRef}
-            id={galleryInputId}
-            type="file"
-            accept="image/*"
-            multiple
-            className="pointer-events-none fixed -top-full h-0 w-0 opacity-0"
-            onChange={handleInputChange}
-          />
+      <input
+        ref={cameraInputRef}
+        id={cameraInputId}
+        type="file"
+        accept="image/*"
+        capture="environment"
+        disabled={remaining <= 0}
+        className="sr-only"
+        onChange={handleInputChange}
+      />
+      <input
+        ref={galleryInputRef}
+        id={galleryInputId}
+        type="file"
+        accept="image/*"
+        multiple
+        disabled={remaining <= 0}
+        className="sr-only"
+        onChange={handleInputChange}
+      />
 
-          <div className="flex flex-wrap gap-2.5">
-            <button
-              type="button"
-              onClick={handleCameraClick}
-              disabled={remaining <= 0}
-              className={`${pickerButtonClass} disabled:cursor-not-allowed disabled:opacity-50`}
-            >
-              <IoCameraOutline className="h-5 w-5 text-primary" />
-              Camera
-            </button>
+      <div className="flex flex-wrap gap-2.5">
+        <button
+          type="button"
+          onClick={handleCameraClick}
+          disabled={remaining <= 0}
+          className={pickerButtonClass}
+        >
+          <IoCameraOutline className="h-5 w-5 text-primary" />
+          Camera
+        </button>
 
-            <button
-              type="button"
-              onClick={handleGalleryClick}
-              disabled={remaining <= 0}
-              className={`${pickerButtonClass} disabled:cursor-not-allowed disabled:opacity-50`}
-            >
-              <IoImagesOutline className="h-5 w-5 text-primary" />
-              Upload Image
-            </button>
-          </div>
-        </>
-      ) : (
-        <div className="flex flex-wrap gap-2.5">
-          <label
-            htmlFor={cameraInputId}
-            aria-disabled={remaining <= 0}
-            className={`${pickerButtonClass} ${remaining <= 0 ? 'cursor-not-allowed opacity-50' : 'cursor-pointer'}`}
-          >
-            <input
-              ref={cameraInputRef}
-              id={cameraInputId}
-              type="file"
-              accept="image/*"
-              capture="environment"
-              disabled={remaining <= 0}
-              onChange={handleInputChange}
-              className="absolute inset-0 h-full w-full cursor-pointer opacity-0 file:cursor-pointer disabled:cursor-not-allowed"
-            />
-            <IoCameraOutline className="h-5 w-5 text-primary" />
-            <span>Camera</span>
-          </label>
-
-          <label
-            htmlFor={galleryInputId}
-            aria-disabled={remaining <= 0}
-            className={`${pickerButtonClass} ${remaining <= 0 ? 'cursor-not-allowed opacity-50' : 'cursor-pointer'}`}
-          >
-            <input
-              ref={galleryInputRef}
-              id={galleryInputId}
-              type="file"
-              accept="image/*"
-              multiple
-              disabled={remaining <= 0}
-              onChange={handleInputChange}
-              className="absolute inset-0 h-full w-full cursor-pointer opacity-0 file:cursor-pointer disabled:cursor-not-allowed"
-            />
-            <IoImagesOutline className="h-5 w-5 text-primary" />
-            <span>Upload Image</span>
-          </label>
-        </div>
-      )}
+        <button
+          type="button"
+          onClick={handleGalleryClick}
+          disabled={remaining <= 0}
+          className={pickerButtonClass}
+        >
+          <IoImagesOutline className="h-5 w-5 text-primary" />
+          Upload Image
+        </button>
+      </div>
 
       {totalCount > 0 && (
         <div className="mt-3 flex flex-wrap gap-2.5">

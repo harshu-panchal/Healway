@@ -189,6 +189,85 @@ RefNex Platform`;
   });
 };
 
+const sendLoginOtpEmail = async ({ role, email, otp, name, registeringAs }) => {
+  const isSupportingPartner = role === 'patient' && registeringAs && registeringAs !== 'doctor';
+  const roleLabel =
+    role === 'doctor'
+      ? 'Consultant Doctor'
+      : isSupportingPartner
+        ? 'Supporting Partner'
+        : 'Referring Doctor';
+
+  const cleanName = String(name || '').trim();
+  const greetingName = cleanName
+    ? (isSupportingPartner || /^dr\.?\s/i.test(cleanName) ? cleanName : `Dr. ${cleanName}`)
+    : roleLabel;
+
+  const transporter = ensureTransporter();
+
+  if (!transporter) {
+    const error = new Error('Email service is not configured on the server.');
+    error.status = 500;
+    throw error;
+  }
+
+  const expiryMinutes = OTP_CONFIG.OTP_EXPIRY_MINUTES;
+  const fromAddress = process.env.EMAIL_FROM || process.env.EMAIL_USER;
+
+  const text = [
+    `Hello ${greetingName},`,
+    '',
+    `Your RefNex ${roleLabel} sign-in verification code is: ${otp}`,
+    '',
+    `This code is valid for ${expiryMinutes} minutes. Do not share this code with anyone.`,
+    'If you did not request to sign in, you can safely ignore this email.',
+    '',
+    'Regards,',
+    'RefNex Support Team',
+  ].join('\n');
+
+  const html = `<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="UTF-8" /></head>
+<body style="margin:0;padding:24px;background-color:#f8fafc;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif;color:#1e293b;">
+  <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:520px;margin:0 auto;background:#ffffff;border:1px solid #e2e8f0;border-radius:12px;overflow:hidden;">
+    <tr>
+      <td style="padding:20px 24px;background:#0f172a;color:#ffffff;font-size:18px;font-weight:700;">RefNex</td>
+    </tr>
+    <tr>
+      <td style="padding:24px;">
+        <p style="margin:0 0 12px;font-size:15px;">Hello ${greetingName},</p>
+        <p style="margin:0 0 16px;font-size:14px;line-height:1.5;color:#475569;">Use the verification code below to sign in to your <strong>RefNex ${roleLabel}</strong> account:</p>
+        <div style="margin:0 0 18px;padding:14px 20px;background:#f1f5f9;border-radius:8px;text-align:center;">
+          <span style="font-size:26px;font-weight:700;letter-spacing:6px;color:#0f172a;">${otp}</span>
+        </div>
+        <p style="margin:0 0 8px;font-size:13px;color:#64748b;">This code expires in ${expiryMinutes} minutes. Please do not share it with anyone.</p>
+        <p style="margin:0 0 20px;font-size:13px;color:#64748b;">If you did not request this sign-in code, you can safely ignore this email.</p>
+        <p style="margin:0;font-size:14px;color:#334155;">Regards,<br/><strong>RefNex Support Team</strong></p>
+      </td>
+    </tr>
+  </table>
+</body>
+</html>`;
+
+  try {
+    return await transporter.sendMail({
+      from: fromAddress,
+      replyTo: process.env.EMAIL_USER,
+      to: email,
+      subject: `RefNex Sign-In Verification Code (${otp})`,
+      text,
+      html,
+    });
+  } catch (err) {
+    console.error(`Failed to send login OTP email to ${email}:`, err.message || err);
+    const detail = process.env.NODE_ENV === 'development' && err?.message ? ` (${err.message})` : '';
+    const error = new Error(`Failed to send login OTP email${detail}. Please try again or use another login method.`);
+    error.status = 502;
+    throw error;
+  }
+};
+
 const sendPasswordResetOtpEmail = async ({ role, email, otp }) => {
   const readableRole = formatRoleName(role);
 
@@ -260,6 +339,7 @@ module.exports = {
   sendRoleApprovalEmail,
   sendSignupAcknowledgementEmail,
   sendAdminPendingApprovalEmail,
+  sendLoginOtpEmail,
   sendPasswordResetOtpEmail,
   sendAdminPatientRequestEmail,
 };
