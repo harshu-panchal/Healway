@@ -108,6 +108,10 @@ const AppShell = ({ role, children, bare = false }) => {
           ? `Dr. ${fullName}`
           : fullName
 
+  const canSwitchRole =
+    role === 'doctor' ||
+    (role === 'patient' && Boolean(profile) && (profile.registeringAs || 'doctor') === 'doctor')
+
   const handleLogout = async () => {
     try {
       if (role === 'patient') {
@@ -156,7 +160,7 @@ const AppShell = ({ role, children, bare = false }) => {
           </nav>
 
           <div className="ml-auto flex items-center gap-2 sm:gap-3">
-            <RoleSwitcher currentRole={role} />
+            {canSwitchRole && <RoleSwitcher currentRole={role} />}
             <NotificationBell />
             <div className="relative" ref={menuRef}>
               <button
@@ -179,7 +183,9 @@ const AppShell = ({ role, children, bare = false }) => {
                   <div className="p-1.5 text-sm">
                     <Link role="menuitem" to={`/${role}/profile`} className="flex items-center gap-2.5 rounded-lg px-3 py-2.5 font-medium text-slate-700 hover:bg-slate-50"><IoPersonOutline className="h-4 w-4" /> My profile</Link>
                     <Link role="menuitem" to={meta.support} className="flex items-center gap-2.5 rounded-lg px-3 py-2.5 font-medium text-slate-700 hover:bg-slate-50"><IoHelpCircleOutline className="h-4 w-4" /> Help &amp; support</Link>
-                    <div className="px-1.5 py-1.5 md:hidden"><RoleSwitcher currentRole={role} className="w-full justify-center py-2.5 text-sm" /></div>
+                    {canSwitchRole && (
+                      <div className="px-1.5 py-1.5 md:hidden"><RoleSwitcher currentRole={role} className="w-full justify-center py-2.5 text-sm" /></div>
+                    )}
                     <button role="menuitem" onClick={handleLogout} className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2.5 font-medium text-red-600 hover:bg-red-50"><IoLogOutOutline className="h-4 w-4" /> Sign out</button>
                   </div>
                 </div>

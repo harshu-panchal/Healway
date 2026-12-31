@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { IoChevronBackOutline, IoChevronForwardOutline, IoGridOutline, IoMedkitOutline } from 'react-icons/io5'
 import { getDiscoveryDoctors, getSpecialties } from '../patient-services/patientService'
+import { getFileUrl } from '../../../utils/apiClient'
 import DoctorCard from './DoctorCard'
 import Pagination from '../../../components/Pagination'
 import { Card } from '../../../components/ui'
@@ -9,12 +10,16 @@ import { Card } from '../../../components/ui'
 const PREVIEW = 4
 const PAGE_SIZE = 6 // two rows of three on desktop
 
-const iconUrl = (icon) => (/^(https?:|data:)/.test(icon) ? icon : `${(import.meta.env.VITE_API_BASE_URL || 'http://localhost:5000/api').replace(/\/api\/?$/, '')}${icon}`)
-
 export const SpecialityIcon = ({ icon }) => {
+  const resolvedUrl = getFileUrl(icon)
   const [failed, setFailed] = useState(false)
-  if (!icon || failed) return <IoMedkitOutline className="h-8 w-8 sm:h-9 sm:w-9" />
-  return <img src={iconUrl(icon)} alt="" onError={() => setFailed(true)} className="h-full w-full rounded-full object-cover" />
+
+  useEffect(() => {
+    setFailed(false)
+  }, [resolvedUrl])
+
+  if (!resolvedUrl || failed) return <IoMedkitOutline className="h-8 w-8 sm:h-9 sm:w-9" />
+  return <img src={resolvedUrl} alt="" onError={() => setFailed(true)} className="h-full w-full rounded-full object-cover" />
 }
 
 /** Round speciality buttons in a swipeable row with previous / next arrows. */

@@ -2084,37 +2084,6 @@ const DoctorLogin = ({ embedded = false, initialMode, initialRole }) => {
                   </div>
                 </div>
 
-                <div className="flex flex-col gap-1.5">
-                  <label htmlFor="patient-referenceName" className="text-sm font-semibold text-slate-700">
-                    Reference Name (Optional)
-                  </label>
-                  <div className="relative">
-                    <span className="absolute inset-y-0 left-3 flex items-center text-primary">
-                      <IoPersonOutline className="h-5 w-5" aria-hidden="true" />
-                    </span>
-                    <input
-                      id="patient-referenceName"
-                      name="referenceName"
-                      type="text"
-                      value={patientSignupData.referenceName}
-                      onChange={handlePatientSignupChange}
-                      placeholder="Enter reference name"
-                      maxLength={100}
-                      className="w-full rounded-xl border border-slate-200 bg-white px-4 py-3.5 pl-11 pr-10 text-sm text-slate-900 shadow-sm outline-none transition focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
-                    />
-                    {patientSignupData.referenceName && (
-                      <button
-                        type="button"
-                        onClick={() => setPatientSignupData((prev) => ({ ...prev, referenceName: '' }))}
-                        className="absolute inset-y-0 right-3 flex items-center text-slate-400 hover:text-slate-600"
-                        aria-label="Clear reference name"
-                      >
-                        <IoCloseOutline className="h-4 w-4" />
-                      </button>
-                    )}
-                  </div>
-                </div>
-
                 {userRole === 'patient' && (
                   <>
                     <div className="flex flex-col gap-1.5">
@@ -2152,6 +2121,37 @@ const DoctorLogin = ({ embedded = false, initialMode, initialRole }) => {
                     </div>
                   </>
                 )}
+
+                <div className="flex flex-col gap-1.5">
+                  <label htmlFor="patient-referenceName" className="text-sm font-semibold text-slate-700">
+                    Reference Name (Optional)
+                  </label>
+                  <div className="relative">
+                    <span className="absolute inset-y-0 left-3 flex items-center text-primary">
+                      <IoPersonOutline className="h-5 w-5" aria-hidden="true" />
+                    </span>
+                    <input
+                      id="patient-referenceName"
+                      name="referenceName"
+                      type="text"
+                      value={patientSignupData.referenceName}
+                      onChange={handlePatientSignupChange}
+                      placeholder="Enter reference name"
+                      maxLength={100}
+                      className="w-full rounded-xl border border-slate-200 bg-white px-4 py-3.5 pl-11 pr-10 text-sm text-slate-900 shadow-sm outline-none transition focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
+                    />
+                    {patientSignupData.referenceName && (
+                      <button
+                        type="button"
+                        onClick={() => setPatientSignupData((prev) => ({ ...prev, referenceName: '' }))}
+                        className="absolute inset-y-0 right-3 flex items-center text-slate-400 hover:text-slate-600"
+                        aria-label="Clear reference name"
+                      >
+                        <IoCloseOutline className="h-4 w-4" />
+                      </button>
+                    )}
+                  </div>
+                </div>
 
                 {/* Terms */}
                 <div className="flex items-start gap-2 text-sm">

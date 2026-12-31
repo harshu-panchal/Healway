@@ -171,12 +171,14 @@ const PatientProfile = () => {
             </div>
           </Card>
 
-          <Card className="p-5">
-            <h3 className="mb-1 text-sm font-bold uppercase tracking-wide text-slate-400">Account</h3>
-            <div className="space-y-2.5 pt-2">
-              <RoleSwitcher currentRole="patient" className="w-full justify-center py-2.5 text-sm" />
-            </div>
-          </Card>
+          {isDoctor && (
+            <Card className="p-5">
+              <h3 className="mb-1 text-sm font-bold uppercase tracking-wide text-slate-400">Account</h3>
+              <div className="space-y-2.5 pt-2">
+                <RoleSwitcher currentRole="patient" className="w-full justify-center py-2.5 text-sm" />
+              </div>
+            </Card>
+          )}
 
           <ShareReferralCard
             referralCode={profile?.referralCode}
